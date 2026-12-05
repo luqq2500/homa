@@ -1,5 +1,21 @@
 {
+  "customer.domain": {
+    "score": 100.0,
+    "strength": 100.0
+  },
+  "customer.usecase": {
+    "score": 100.0,
+    "strength": 100.0
+  },
   "kernel": {
+    "score": 100.0,
+    "strength": 100.0
+  },
+  "payment.domain": {
+    "score": 100.0,
+    "strength": 100.0
+  },
+  "payment.usecase": {
     "score": 100.0,
     "strength": 100.0
   },
@@ -8,6 +24,14 @@
     "strength": 100.0
   },
   "provider.usecase": {
+    "score": 100.0,
+    "strength": 100.0
+  },
+  "reservation.domain": {
+    "score": 100.0,
+    "strength": 100.0
+  },
+  "reservation.usecase": {
     "score": 100.0,
     "strength": 100.0
   }
