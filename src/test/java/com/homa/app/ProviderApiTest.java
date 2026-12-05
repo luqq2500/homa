@@ -99,7 +99,7 @@ class ProviderApiTest {
         Response offering = app.homa.put("/provider/offering", app.azman(), HomaApp.kemasHomeOffering());
 
         assertThat(registered.status()).isEqualTo(201);
-        assertThat(offering.status()).isEqualTo(200);
+        assertThat(offering.status()).isEqualTo(204);
         assertThat(jdbc().sql("SELECT count(*) FROM provider WHERE id = :id")
                         .param("id", providerId)
                         .query(Integer.class)
