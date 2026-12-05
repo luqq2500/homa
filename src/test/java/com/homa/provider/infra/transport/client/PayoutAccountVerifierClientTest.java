@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.homa.provider.domain.AccountReference;
 import com.homa.provider.domain.IdentityNumber;
 import com.homa.provider.usecase.port.out.PayoutAccountCheck;
+import com.homa.testsupport.StubGateway;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -35,6 +36,17 @@ class PayoutAccountVerifierClientTest {
             PayoutAccountVerifierClient client = new PayoutAccountVerifierClient(gateway.url(), "k");
 
             assertThat(client.check("tok", "Azman", new IdentityNumber("800101141234")).heldInOwnersName()).isFalse();
+        }
+    }
+
+    @Test
+    void anAnswerWithoutAnAccountIsAGatewayFailure() {
+        try (StubGateway gateway = new StubGateway().answers("/payout-accounts/check", 200, "{\"holderMatches\": true}")) {
+            PayoutAccountVerifierClient client = new PayoutAccountVerifierClient(gateway.url(), "k");
+
+            org.assertj.core.api.Assertions.assertThatThrownBy(
+                            () -> client.check("tok", "Azman", new IdentityNumber("800101141234")))
+                    .isInstanceOf(GatewayFailure.class);
         }
     }
 }

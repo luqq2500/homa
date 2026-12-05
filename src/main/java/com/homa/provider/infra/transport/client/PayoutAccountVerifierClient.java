@@ -29,10 +29,10 @@ public final class PayoutAccountVerifierClient implements PayoutAccountVerifier 
 
     @Override
     public PayoutAccountCheck check(String accountToken, String ownerName, IdentityNumber ownerNumber) {
-        CheckResponse response = gateway.post(
+        return gateway.post(
                 "/payout-accounts/check",
                 new CheckRequest(accountToken, ownerName, ownerNumber.digits()),
-                CheckResponse.class);
-        return new PayoutAccountCheck(new AccountReference(response.accountReference()), response.holderMatches());
+                CheckResponse.class,
+                response -> new PayoutAccountCheck(new AccountReference(response.accountReference()), response.holderMatches()));
     }
 }

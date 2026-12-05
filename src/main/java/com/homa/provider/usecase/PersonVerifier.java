@@ -8,6 +8,7 @@ import com.homa.provider.usecase.port.out.PersonRepository;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.Optional;
 
 /**
  * Turns a finished identity verification into a verified person. The number recognises a person Homa already
@@ -30,10 +31,12 @@ public final class PersonVerifier {
     Person verify(String verificationId) {
         IdentityCheck check = verification.check(verificationId);
         LocalDate today = LocalDate.now(clock.withZone(MALAYSIA));
-        Person person = persons.findByIdentityNumber(check.number())
-                .map(known -> {
-                    known.verifyAgain(check, today);
-                    return known;
+        // A check that did not pass has no number. Person.verify turns it down.
+        Optional<Person> known = check.passed() ? persons.findByIdentityNumber(check.number()) : Optional.empty();
+        Person person = known
+                .map(recognised -> {
+                    recognised.verifyAgain(check, today);
+                    return recognised;
                 })
                 .orElseGet(() -> Person.verify(PersonId.generate(), check, today));
         persons.save(person);

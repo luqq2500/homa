@@ -9,6 +9,7 @@ import com.homa.provider.domain.PhotoRef;
 import com.homa.provider.domain.Residency;
 import java.time.Instant;
 import java.time.LocalDate;
+import com.homa.testsupport.StubGateway;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -39,6 +40,46 @@ class IdentityVerificationClientTest {
                             Instant.parse("2026-12-05T02:00:00Z")));
             assertThat(gateway.lastReceived().authorization()).isEqualTo("Bearer secret-key");
             assertThat(gateway.lastReceived().body()).isEqualTo("{\"verificationId\":\"v-siti\"}");
+        }
+    }
+
+    @Test
+    @Tag("SETUP-1")
+    void aVerificationThatDidNotPassComesBackWithNoFacts() {
+        try (StubGateway gateway = new StubGateway().answers("/verifications/result", 200, "{\"passed\": false}")) {
+            IdentityVerificationClient client = new IdentityVerificationClient(gateway.url(), "k");
+
+            assertThat(client.check("v-failed")).isEqualTo(IdentityCheck.notPassed());
+        }
+    }
+
+    @Test
+    void aResultThatLeavesOutAgreementToThePrivacyNoticeCountsAsNotAgreed() {
+        String result = SITI_RESULT.replace("\"agreedToPrivacyNotice\": true,", "");
+        try (StubGateway gateway = new StubGateway().answers("/verifications/result", 200, result)) {
+            IdentityVerificationClient client = new IdentityVerificationClient(gateway.url(), "k");
+
+            assertThat(client.check("v-siti").agreedToPrivacyNotice()).isFalse();
+        }
+    }
+
+    @Test
+    void aResultHomaCannotReadIsAGatewayFailure() {
+        for (String unreadable : new String[] {
+            "this is not json",
+            "{\"passed\": true}",
+            SITI_RESULT.replace("PERMANENT_RESIDENT", "ALIEN"),
+            SITI_RESULT.replace("1995-03-10", "10 March 1995"),
+            SITI_RESULT.replace("950310105678", "12345")
+        }) {
+            try (StubGateway gateway = new StubGateway().answers("/verifications/result", 200, unreadable)) {
+                IdentityVerificationClient client = new IdentityVerificationClient(gateway.url(), "k");
+
+                assertThatThrownBy(() -> client.check("v-siti"))
+                        .as(unreadable)
+                        .isInstanceOf(GatewayFailure.class)
+                        .hasMessageContaining("Homa cannot read");
+            }
         }
     }
 
@@ -91,9 +132,9 @@ class IdentityVerificationClientTest {
     @Test
     void aGatewayThatIsNotConfiguredFailsAtTheFirstCall() {
         assertThatThrownBy(() -> new IdentityVerificationClient("", "k").check("v-siti"))
-                .isInstanceOf(IllegalStateException.class)
+                .isInstanceOf(GatewayFailure.class)
                 .hasMessage("The identity verification service is not configured");
         assertThatThrownBy(() -> new IdentityVerificationClient(null, "k").check("v-siti"))
-                .isInstanceOf(IllegalStateException.class);
+                .isInstanceOf(GatewayFailure.class);
     }
 }

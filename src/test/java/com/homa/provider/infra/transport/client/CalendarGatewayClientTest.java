@@ -7,6 +7,7 @@ import com.homa.kernel.TimeInterval;
 import com.homa.provider.domain.CalendarConnection;
 import com.homa.provider.usecase.exception.CalendarUnavailable;
 import java.time.Instant;
+import com.homa.testsupport.StubGateway;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 

@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.homa.provider.domain.CheckBuilder;
+import com.homa.provider.domain.IdentityCheck;
 import com.homa.provider.domain.IdentityNumber;
 import com.homa.provider.domain.Person;
 import com.homa.provider.domain.PersonId;
@@ -149,5 +150,19 @@ class OnboardProviderTest {
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(world.providers.count()).isZero();
+    }
+
+    @Test
+    @Tag("SETUP-1")
+    void aVerificationThatDidNotPassHasNoNumberAndOpensNothing() {
+        world.verification.finished("v-failed", IdentityCheck.notPassed());
+
+        assertThatThrownBy(() -> world.onboarder.onboard(
+                        new OnboardProviderRequest(GOOGLE, AZMAN, "Kemas Home", "v-failed")))
+                .isInstanceOf(ProviderRuleViolation.class)
+                .hasMessage("The identity check did not pass");
+
+        assertThat(world.providers.count()).isZero();
+        assertThat(world.persons.count()).isZero();
     }
 }

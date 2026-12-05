@@ -5,13 +5,16 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.time.DateTimeException;
 import java.time.Duration;
+import java.util.function.Function;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Posts JSON to one of Homa's external-service gateways and reads JSON back. The gateway is a small service in front of
- * the vendor, so the vendor can change without Homa changing. It fails loudly when it is not configured, so a missing
- * setting is found at the first call.
+ * the vendor, so the vendor can change without Homa changing. It fails at the first call when it is not configured, so a
+ * missing setting is found, not hidden.
  */
 final class GatewayHttp {
 
@@ -27,9 +30,19 @@ final class GatewayHttp {
         this.apiKey = apiKey;
     }
 
-    <T> T post(String path, Object body, Class<T> responseType) {
+    /** Posts {@code body} and turns the JSON answer into {@code T}. An answer Homa cannot read is a gateway failure. */
+    <R, T> T post(String path, Object body, Class<R> responseType, Function<R, T> reading) {
+        R response = post(path, body, responseType);
+        try {
+            return reading.apply(response);
+        } catch (IllegalArgumentException | DateTimeException | NullPointerException e) {
+            throw new GatewayFailure("The " + name + " answered something Homa cannot read at " + path, e);
+        }
+    }
+
+    private <T> T post(String path, Object body, Class<T> responseType) {
         if (baseUrl == null || baseUrl.isBlank()) {
-            throw new IllegalStateException("The " + name + " is not configured");
+            throw new GatewayFailure("The " + name + " is not configured");
         }
         try {
             HttpRequest request = HttpRequest.newBuilder(URI.create(baseUrl + path))
@@ -43,6 +56,8 @@ final class GatewayHttp {
                 throw new GatewayFailure("The " + name + " answered " + response.statusCode() + " to " + path);
             }
             return json.readValue(response.body(), responseType);
+        } catch (JacksonException e) {
+            throw new GatewayFailure("The " + name + " answered something Homa cannot read at " + path, e);
         } catch (IOException e) {
             throw new GatewayFailure("The " + name + " could not be reached: " + e.getMessage(), e);
         } catch (InterruptedException e) {

@@ -28,6 +28,7 @@
         <pitest.version>1.19.1</pitest.version>
         <pitest.junit5.version>1.2.2</pitest.junit5.version>
         <spring-boot.version>4.1.3</spring-boot.version>
+        <nimbus-jose-jwt.version>10.3</nimbus-jose-jwt.version>
 
         <!--
             Mutation gate: at least 90% for kernel and domain, at least 80% for usecase. This project-wide floor is
@@ -93,6 +94,12 @@
             <groupId>org.postgresql</groupId>
             <artifactId>postgresql</artifactId>
             <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <!-- Checks the Google and Apple sign-in tokens: signature, issuer, audience and expiry. -->
+            <groupId>com.nimbusds</groupId>
+            <artifactId>nimbus-jose-jwt</artifactId>
+            <version>${nimbus-jose-jwt.version}</version>
         </dependency>
         <dependency>
             <groupId>org.testcontainers</groupId>

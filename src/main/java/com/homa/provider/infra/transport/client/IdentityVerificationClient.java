@@ -13,6 +13,7 @@ import java.time.LocalDate;
  *
  * <pre>
  * POST /verifications/result  {"verificationId": "..."}
+ *   -> {"passed": false}   when the person did not pass
  *   -> {"passed": true, "name": "...", "identityNumber": "800101141234", "dateOfBirth": "1980-01-01",
  *       "residency": "CITIZEN|PERMANENT_RESIDENT|FOREIGNER", "facePhotoKey": "...",
  *       "agreedToPrivacyNotice": true, "checkedAt": "2026-12-05T02:00:00Z"}
@@ -25,6 +26,7 @@ public final class IdentityVerificationClient implements IdentityVerificationSer
 
     record ResultRequest(String verificationId) {}
 
+    /** Only {@code passed} is always there: a verification that did not pass has no facts. */
     record ResultResponse(
             boolean passed,
             String name,
@@ -32,7 +34,7 @@ public final class IdentityVerificationClient implements IdentityVerificationSer
             String dateOfBirth,
             String residency,
             String facePhotoKey,
-            boolean agreedToPrivacyNotice,
+            Boolean agreedToPrivacyNotice,
             String checkedAt) {}
 
     record FaceMatchRequest(String identityNumber, String photoKey) {}
@@ -47,24 +49,34 @@ public final class IdentityVerificationClient implements IdentityVerificationSer
 
     @Override
     public IdentityCheck check(String verificationId) {
-        ResultResponse result = gateway.post("/verifications/result", new ResultRequest(verificationId), ResultResponse.class);
+        return gateway.post(
+                "/verifications/result",
+                new ResultRequest(verificationId),
+                ResultResponse.class,
+                IdentityVerificationClient::toCheck);
+    }
+
+    private static IdentityCheck toCheck(ResultResponse result) {
+        if (!result.passed()) {
+            return IdentityCheck.notPassed();
+        }
         return new IdentityCheck(
-                result.passed(),
+                true,
                 result.name(),
                 new IdentityNumber(result.identityNumber()),
                 LocalDate.parse(result.dateOfBirth()),
                 Residency.valueOf(result.residency()),
                 new PhotoRef(result.facePhotoKey()),
-                result.agreedToPrivacyNotice(),
+                Boolean.TRUE.equals(result.agreedToPrivacyNotice()),
                 Instant.parse(result.checkedAt()));
     }
 
     @Override
     public boolean faceMatches(IdentityNumber number, PhotoRef photo) {
         return gateway.post(
-                        "/verifications/face-match",
-                        new FaceMatchRequest(number.digits(), photo.key()),
-                        FaceMatchResponse.class)
-                .matches();
+                "/verifications/face-match",
+                new FaceMatchRequest(number.digits(), photo.key()),
+                FaceMatchResponse.class,
+                FaceMatchResponse::matches);
     }
 }

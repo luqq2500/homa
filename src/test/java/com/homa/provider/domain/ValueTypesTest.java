@@ -91,4 +91,14 @@ class ValueTypesTest {
                 .isThrownBy(() -> new IdentityCheck(true, "A", number, born, Residency.CITIZEN, photo, true, null))
                 .withMessage("checkedAt");
     }
+
+    @Test
+    void aCheckThatDidNotPassNeedsNoFacts() {
+        IdentityCheck notPassed = IdentityCheck.notPassed();
+
+        assertThat(notPassed.passed()).isFalse();
+        assertThat(notPassed.name()).isNull();
+        assertThat(notPassed.number()).isNull();
+        assertThat(new IdentityCheck(false, null, null, null, null, null, false, null)).isEqualTo(notPassed);
+    }
 }

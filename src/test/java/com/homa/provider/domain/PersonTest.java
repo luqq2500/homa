@@ -43,6 +43,14 @@ class PersonTest {
 
     @Test
     @Tag("SETUP-1")
+    void aCheckWithNoFactsAtAllVerifiesNobody() {
+        assertThatThrownBy(() -> Person.verify(PersonId.generate(), IdentityCheck.notPassed(), TODAY))
+                .isInstanceOf(ProviderRuleViolation.class)
+                .hasMessage("The identity check did not pass");
+    }
+
+    @Test
+    @Tag("SETUP-1")
     void aCitizenAndAPermanentResidentCanBeVerifiedButAForeignerCannot() {
         assertThat(Person.verify(PersonId.generate(), CheckBuilder.azman().residing(Residency.CITIZEN).build(), TODAY))
                 .isNotNull();

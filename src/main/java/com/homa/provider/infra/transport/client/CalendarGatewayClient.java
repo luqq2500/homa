@@ -34,19 +34,21 @@ public final class CalendarGatewayClient implements ExternalCalendarReader {
 
     @Override
     public CalendarConnection connect(String authorizationCode) {
-        return new CalendarConnection(
-                gateway.post("/calendars/connect", new ConnectRequest(authorizationCode), ConnectResponse.class)
-                        .calendarReference());
+        return gateway.post(
+                "/calendars/connect",
+                new ConnectRequest(authorizationCode),
+                ConnectResponse.class,
+                response -> new CalendarConnection(response.calendarReference()));
     }
 
     @Override
     public List<TimeInterval> busyTimes(CalendarConnection calendar, TimeInterval window) {
         try {
             return gateway.post(
-                            "/calendars/busy",
-                            new BusyRequest(calendar.reference(), window.start(), window.end()),
-                            BusyResponse.class)
-                    .busy();
+                    "/calendars/busy",
+                    new BusyRequest(calendar.reference(), window.start(), window.end()),
+                    BusyResponse.class,
+                    BusyResponse::busy);
         } catch (GatewayFailure e) {
             throw new CalendarUnavailable("The calendar " + calendar.reference() + " could not be read", e);
         }

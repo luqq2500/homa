@@ -1,0 +1,125 @@
+package com.homa.testsupport;
+
+import com.homa.app.HomaApplication;
+import java.io.IOException;
+import java.net.ServerSocket;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.util.Base64;
+import java.util.List;
+import org.springframework.boot.builder.SpringApplicationBuilder;
+import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * The whole application, started against the shared Postgres, with Google's keys, Support's email and the three
+ * gateways pointed at stand-ins. Tests talk to it over real HTTP.
+ */
+public final class RunningHoma implements AutoCloseable {
+
+    public static final String SUPPORT_EMAIL = "support@homa.test";
+
+    /** What the application answered. */
+    public record Response(int status, String body) {
+
+        public JsonNode json() {
+            return new JsonMapper().readTree(body);
+        }
+    }
+
+    private final ConfigurableApplicationContext application;
+    private final int port;
+    private final HttpClient http = HttpClient.newHttpClient();
+
+    private RunningHoma(ConfigurableApplicationContext application, int port) {
+        this.application = application;
+        this.port = port;
+    }
+
+    public static RunningHoma start(
+            StubGateway googleKeys, StubGateway identity, StubGateway payments, StubGateway calendar) {
+        PostgresTestDatabase.emptySchema();
+        int port = freePort();
+        String key = Base64.getEncoder().encodeToString("0123456789abcdef0123456789abcdef".getBytes());
+        ConfigurableApplicationContext application = new SpringApplicationBuilder(HomaApplication.class)
+                .run(
+                        "--server.port=" + port,
+                        "--spring.datasource.url=" + PostgresTestDatabase.jdbcUrl(),
+                        "--spring.datasource.username=" + PostgresTestDatabase.username(),
+                        "--spring.datasource.password=" + PostgresTestDatabase.password(),
+                        "--spring.datasource.hikari.connection-timeout=2000",
+                        "--homa.provider.identity-number-key=" + key,
+                        "--homa.provider.support-agents=" + SUPPORT_EMAIL,
+                        "--homa.provider.calendar-sync-delay=PT1H",
+                        "--homa.signin.google.audience=" + TestSignIn.CLIENT,
+                        "--homa.signin.google.keys-url=" + googleKeys.url() + "/keys",
+                        "--homa.gateway.identity.url=" + identity.url(),
+                        "--homa.gateway.identity.api-key=identity-key",
+                        "--homa.gateway.payments.url=" + payments.url(),
+                        "--homa.gateway.payments.api-key=payments-key",
+                        "--homa.gateway.calendar.url=" + calendar.url(),
+                        "--homa.gateway.calendar.api-key=calendar-key");
+        return new RunningHoma(application, port);
+    }
+
+    private static int freePort() {
+        try (ServerSocket socket = new ServerSocket(0)) {
+            return socket.getLocalPort();
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    public <T> T bean(Class<T> type) {
+        return application.getBean(type);
+    }
+
+    /** Empties every table except Homa's presets, so the next test starts with nothing. */
+    public void forgetEverything() {
+        JdbcClient jdbc = bean(JdbcClient.class);
+        List<String> tables = jdbc.sql("SELECT tablename FROM pg_tables WHERE schemaname = 'public'"
+                        + " AND tablename NOT IN ('preset', 'flyway_schema_history')")
+                .query(String.class)
+                .list();
+        jdbc.sql("TRUNCATE " + String.join(", ", tables) + " CASCADE").update();
+    }
+
+    public Response get(String path, String token) {
+        return send("GET", path, token, null);
+    }
+
+    public Response post(String path, String token, String json) {
+        return send("POST", path, token, json);
+    }
+
+    public Response put(String path, String token, String json) {
+        return send("PUT", path, token, json);
+    }
+
+    private Response send(String method, String path, String token, String json) {
+        HttpRequest.Builder request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
+                .header("Content-Type", "application/json")
+                .method(method, json == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(json));
+        if (token != null) {
+            request.header("Authorization", "Bearer " + token);
+        }
+        try {
+            HttpResponse<String> response = http.send(request.build(), HttpResponse.BodyHandlers.ofString());
+            return new Response(response.statusCode(), response.body());
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(e);
+        }
+    }
+
+    @Override
+    public void close() {
+        application.close();
+    }
+}

@@ -1,26 +1,28 @@
-package com.homa.provider.infra.transport.client;
+package com.homa.testsupport;
 
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 
 /** A local HTTP server that answers each path as the test says and remembers what it was sent. */
-final class StubGateway implements AutoCloseable {
+public final class StubGateway implements AutoCloseable {
 
-    record Received(String path, String authorization, String body) {}
+    public record Received(String path, String authorization, String body) {}
+
+    public record Reply(int status, String body) {}
 
     private record Answer(int status, String body) {}
 
     private final HttpServer server;
-    private final Map<String, Answer> answers = new HashMap<>();
+    private final Map<String, Function<String, Answer>> answers = new java.util.concurrent.ConcurrentHashMap<>();
     private final List<Received> received = new ArrayList<>();
 
-    StubGateway() {
+    public StubGateway() {
         try {
             server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         } catch (IOException e) {
@@ -32,7 +34,7 @@ final class StubGateway implements AutoCloseable {
             synchronized (received) {
                 received.add(new Received(path, exchange.getRequestHeaders().getFirst("Authorization"), body));
             }
-            Answer answer = answers.getOrDefault(path, new Answer(404, "{}"));
+            Answer answer = answers.getOrDefault(path, request -> new Answer(404, "{}")).apply(body);
             byte[] bytes = answer.body().getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().add("Content-Type", "application/json");
             exchange.sendResponseHeaders(answer.status(), bytes.length);
@@ -42,22 +44,38 @@ final class StubGateway implements AutoCloseable {
         server.start();
     }
 
-    StubGateway answers(String path, int status, String body) {
-        answers.put(path, new Answer(status, body));
+    /** Every request to {@code path} gets this status and body. */
+    public StubGateway answers(String path, int status, String body) {
+        answers.put(path, request -> new Answer(status, body));
         return this;
     }
 
-    String url() {
+    /** Every request to {@code path} gets the status and body the function makes from the request's body. */
+    public StubGateway repliesWith(String path, Function<String, Reply> replyToRequest) {
+        answers.put(path, request -> {
+            Reply reply = replyToRequest.apply(request);
+            return new Answer(reply.status(), reply.body());
+        });
+        return this;
+    }
+
+    /** Every request to {@code path} gets a 200 whose body is made from the request's body. */
+    public StubGateway answersWith(String path, Function<String, String> bodyOfRequest) {
+        answers.put(path, request -> new Answer(200, bodyOfRequest.apply(request)));
+        return this;
+    }
+
+    public String url() {
         return "http://127.0.0.1:" + server.getAddress().getPort();
     }
 
-    List<Received> received() {
+    public List<Received> received() {
         synchronized (received) {
             return List.copyOf(received);
         }
     }
 
-    Received lastReceived() {
+    public Received lastReceived() {
         List<Received> all = received();
         return all.get(all.size() - 1);
     }
