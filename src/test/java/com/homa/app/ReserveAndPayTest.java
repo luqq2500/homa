@@ -216,7 +216,9 @@ class ReserveAndPayTest {
 
     @Test
     @Tag("RES-13")
-    void aCheckoutPaidTwiceCountsTheFirstConfirmedPaymentAndRefundsTheOther() {
+    @Tag("RES-8")
+    @Tag("CHANGE-7")
+    void paymentProviderAdapterMapsConfirmationsAndRefunds() {
         String checkoutId = startCheckout(app.aisyah(), "10:00");
         openThePaymentPage(app.aisyah(), checkoutId);
         String card = newReference("card");

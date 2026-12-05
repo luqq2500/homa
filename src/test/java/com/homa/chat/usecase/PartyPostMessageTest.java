@@ -33,7 +33,7 @@ class PartyPostMessageTest {
 
     @Test
     @Tag("CHAT-1")
-    void aisyahAsksAboutALadderAndAzmanReplies() {
+    void providerCanReplyToAnEnquiry() {
         String enquiry = anEnquiry();
 
         PostMessageResponse question = says(ChatWorld.AISYAH, enquiry, "Do you bring a ladder?", null);
@@ -47,7 +47,7 @@ class PartyPostMessageTest {
 
     @Test
     @Tag("CHAT-3")
-    void everyMessageComesBackWithTheOffPlatformReminder() {
+    void everyChatResponseCarriesTheOffPlatformReminder() {
         PostMessageResponse message = says(ChatWorld.AISYAH, anEnquiry(), "Hello", null);
 
         assertThat(message.reminder()).isEqualTo(Chat.OFF_PLATFORM_REMINDER);

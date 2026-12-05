@@ -121,4 +121,40 @@ class ReservationEventListenersTest {
 
         assertThat(handled).hasSize(3);
     }
+
+    @Test
+    @Tag("RES-1")
+    @Tag("RES-8")
+    @Tag("RES-9")
+    @Tag("RES-10")
+    void listenerDeliversEachEventToItsHandler() {
+        transaction.executeWithoutResult(status -> {
+            listeners.on(payment());
+            listeners.on(terms());
+            listeners.on(calendar());
+            listeners.on(profile());
+        });
+
+        assertThat(handled).containsExactly(payment(), terms(), calendar(), profile());
+    }
+
+    @Test
+    @Tag("RES-1")
+    @Tag("RES-8")
+    @Tag("RES-9")
+    @Tag("RES-10")
+    void replayedEventIsIgnoredByEveryHandler() {
+        transaction.executeWithoutResult(status -> {
+            listeners.on(payment());
+            listeners.on(terms());
+            listeners.on(calendar());
+            listeners.on(profile());
+            listeners.on(payment());
+            listeners.on(terms());
+            listeners.on(calendar());
+            listeners.on(profile());
+        });
+
+        assertThat(handled).containsExactly(payment(), terms(), calendar(), profile());
+    }
 }

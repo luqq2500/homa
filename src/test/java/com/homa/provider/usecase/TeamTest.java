@@ -156,7 +156,8 @@ class TeamTest {
 
     @Test
     @Tag("TEAM-1")
-    void everyTeamChangeIsAnnouncedWithTheLatestCount() {
+    @Tag("RES-18")
+    void teamChangesRepublishTheActiveHelperCount() {
         ProviderId id = world.kemasHomeGoesLive();
         String nurul = world.azmanAddsNurul();
         assertThat(world.events.last(ProviderTermsChangedIE.class).activeHelperCount()).isEqualTo(2);

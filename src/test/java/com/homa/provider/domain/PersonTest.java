@@ -52,7 +52,7 @@ class PersonTest {
 
     @Test
     @Tag("SETUP-1")
-    void aCitizenAndAPermanentResidentCanBeVerifiedButAForeignerCannot() {
+    void providerMustBeACitizenOrPermanentResident() {
         assertThat(Person.verify(PersonId.generate(), CheckBuilder.azman().residing(Residency.CITIZEN).build(), TODAY))
                 .isNotNull();
         assertThat(Person.verify(
@@ -69,12 +69,22 @@ class PersonTest {
     @Test
     @Tag("SETUP-1")
     @Tag("TEAM-1")
-    void aPersonIsVerifiedOnTheirEighteenthBirthdayButNotTheDayBefore() {
+    void helperMustBeEighteenOrAbove() {
         CheckBuilder turnsEighteenToday = CheckBuilder.siti().bornOn(TODAY.minusYears(18));
         CheckBuilder turnsEighteenTomorrow = CheckBuilder.siti().bornOn(TODAY.minusYears(18).plusDays(1));
 
         assertThat(Person.verify(PersonId.generate(), turnsEighteenToday.build(), TODAY)).isNotNull();
         assertThatThrownBy(() -> Person.verify(PersonId.generate(), turnsEighteenTomorrow.build(), TODAY))
+                .isInstanceOf(ProviderRuleViolation.class)
+                .hasMessage("A person must be aged 18 or above");
+    }
+
+    @Test
+    @Tag("SETUP-1")
+    void providerMustBeEighteenOrAbove() {
+        CheckBuilder seventeen = CheckBuilder.azman().bornOn(TODAY.minusYears(17));
+
+        assertThatThrownBy(() -> Person.verify(PersonId.generate(), seventeen.build(), TODAY))
                 .isInstanceOf(ProviderRuleViolation.class)
                 .hasMessage("A person must be aged 18 or above");
     }
@@ -107,9 +117,10 @@ class PersonTest {
 
     @Test
     @Tag("SETUP-4")
-    void aVerifiedNewPhotoReplacesTheOldOne() {
+    void newPhotoReplacesTheOldOneOnlyOnceVerified() {
         Person azman = CheckBuilder.azman().verifiedPerson();
         azman.proposePhoto(new PhotoRef("photos/azman-2"));
+        assertThat(azman.photo()).isEqualTo(new PhotoRef("photos/azman-1"));
 
         azman.approvePendingPhoto();
 
@@ -163,7 +174,7 @@ class PersonTest {
 
     @Test
     @Tag("SETUP-6")
-    void aSupportAgentWhoOpensTheNumberIsRecorded() {
+    void revealingAnIdentityNumberRecordsTheView() {
         Person siti = CheckBuilder.siti().verifiedPerson();
         Instant at = Instant.parse("2026-12-06T03:00:00Z");
 
@@ -201,7 +212,7 @@ class PersonTest {
 
     @Test
     @Tag("TEAM-4")
-    void aHelperWhoComesBackIsVerifiedAgainAndTheNewCheckReplacesWhatHomaHolds() {
+    void removedHelperReturnsOnlyThroughNewVerification() {
         Person nurul = CheckBuilder.siti().named("Nurul").verifiedPerson();
         nurul.proposePhoto(new PhotoRef("photos/nurul-old-pending"));
         nurul.revealNumberTo(agent, NOW);

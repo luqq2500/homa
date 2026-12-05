@@ -68,7 +68,7 @@ class ExecuteMoneyOutcomeTest {
     @Test
     @Tag("CHANGE-7")
     @Tag("PAID-4")
-    void aisyahCancelsOnFridayAndRm170GoesBackAtOnceWhileKemasHomesRm50Waits() {
+    void refundIsSentAsSoonAsTheOutcomeArrives() {
         world.aisyahPays();
 
         world.reservationEnds("CANCELLED", Money.ofRinggit(170), Money.ofRinggit(50));

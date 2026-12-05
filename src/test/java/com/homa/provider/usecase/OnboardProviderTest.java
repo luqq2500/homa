@@ -94,7 +94,7 @@ class OnboardProviderTest {
 
     @Test
     @Tag("SETUP-9")
-    void oneGoogleAccountCannotOpenTwoProviders() {
+    void oneSignInHoldsOneProvider() {
         world.azmanOpensKemasHome();
         world.verification.finished("v-second", CheckBuilder.siti().build());
 

@@ -78,7 +78,7 @@ class HomaApplicationTest {
     }
 
     @Test
-    void migratesTheDatabaseAndReportsItselfUp() throws Exception {
+    void healthEndpointReportsReady() throws Exception {
         HttpResponse<String> health = get("/health");
 
         assertThat(health.statusCode()).isEqualTo(200);

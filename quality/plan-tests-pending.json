@@ -1,1 +1,204 @@
-{"pending": []}
+{
+  "pending": [
+    {
+      "test": "confirmedProviderNoShowRefundsInFull",
+      "slice": 6,
+      "reason": "Report and suspension (slice 6): the Support context, report events and suspension are not built yet"
+    },
+    {
+      "test": "completedReservationBecomesCancelledOnConfirmedProviderNoShow",
+      "slice": 6,
+      "reason": "Report and suspension (slice 6): the Support context, report events and suspension are not built yet"
+    },
+    {
+      "test": "confirmedCustomerNoShowEndsCancelledAndPaysSeventy",
+      "slice": 6,
+      "reason": "Report and suspension (slice 6): the Support context, report events and suspension are not built yet"
+    },
+    {
+      "test": "suspensionCancelsUnstartedReservationsWithFullRefund",
+      "slice": 6,
+      "reason": "Report and suspension (slice 6): the Support context, report events and suspension are not built yet"
+    },
+    {
+      "test": "suspensionEndsEveryAffectedReservation",
+      "slice": 6,
+      "reason": "Report and suspension (slice 6): the Support context, report events and suspension are not built yet"
+    },
+    {
+      "test": "suspensionStopsAJobInProgressWithFullRefund",
+      "slice": 6,
+      "reason": "Report and suspension (slice 6): the Support context, report events and suspension are not built yet"
+    },
+    {
+      "test": "suspendedProviderIsNotReservable",
+      "slice": 6,
+      "reason": "Report and suspension (slice 6): the Support context, report events and suspension are not built yet"
+    },
+    {
+      "test": "releaseJobTransfersEveryDuePayout",
+      "slice": 7,
+      "reason": "Payment's release is built, but the plan test also checks the Ledger entry of each transfer, and the Ledger comes in slice 7"
+    },
+    {
+      "test": "reportEventsHoldAndFreeThePayout",
+      "slice": 6,
+      "reason": "Report and suspension (slice 6): the Support context, report events and suspension are not built yet"
+    },
+    {
+      "test": "payoutIsCancelledWhenACompletedReservationIsCancelled",
+      "slice": 6,
+      "reason": "Report and suspension (slice 6): the Support context, report events and suspension are not built yet"
+    },
+    {
+      "test": "reportBeforeTheJobStartIsRefused",
+      "slice": 6,
+      "reason": "Report and suspension (slice 6): the Support context, report events and suspension are not built yet"
+    },
+    {
+      "test": "reportAtTheEndOfTheProtectionWindowIsRefused",
+      "slice": 6,
+      "reason": "Report and suspension (slice 6): the Support context, report events and suspension are not built yet"
+    },
+    {
+      "test": "reservationEndedBeforeItsStartCannotBeReported",
+      "slice": 6,
+      "reason": "Report and suspension (slice 6): the Support context, report events and suspension are not built yet"
+    },
+    {
+      "test": "onlyThePartiesOfAReservationCanReport",
+      "slice": 6,
+      "reason": "Report and suspension (slice 6): the Support context, report events and suspension are not built yet"
+    },
+    {
+      "test": "customerCannotFileACustomerNoShow",
+      "slice": 6,
+      "reason": "Report and suspension (slice 6): the Support context, report events and suspension are not built yet"
+    },
+    {
+      "test": "providerCannotFileAProviderNoShow",
+      "slice": 6,
+      "reason": "Report and suspension (slice 6): the Support context, report events and suspension are not built yet"
+    },
+    {
+      "test": "bothPartiesCanFileDamageMisconductAndOther",
+      "slice": 6,
+      "reason": "Report and suspension (slice 6): the Support context, report events and suspension are not built yet"
+    },
+    {
+      "test": "reportNeedsOneCategoryAndADescription",
+      "slice": 6,
+      "reason": "Report and suspension (slice 6): the Support context, report events and suspension are not built yet"
+    },
+    {
+      "test": "providerNoShowCoversNoArrivalAndLeavingEarly",
+      "slice": 6,
+      "reason": "Report and suspension (slice 6): the Support context, report events and suspension are not built yet"
+    },
+    {
+      "test": "providerCanAnswerAProviderNoShowWithPhotoAndLocation",
+      "slice": 6,
+      "reason": "Report and suspension (slice 6): the Support context, report events and suspension are not built yet"
+    },
+    {
+      "test": "eitherSideCanAnswerAReport",
+      "slice": 6,
+      "reason": "Report and suspension (slice 6): the Support context, report events and suspension are not built yet"
+    },
+    {
+      "test": "supportConfirmingAProviderNoShowPublishesIt",
+      "slice": 6,
+      "reason": "Report and suspension (slice 6): the Support context, report events and suspension are not built yet"
+    },
+    {
+      "test": "customerNoShowNeedsAPhotoAndLocation",
+      "slice": 6,
+      "reason": "Report and suspension (slice 6): the Support context, report events and suspension are not built yet"
+    },
+    {
+      "test": "resolvingAnOtherReportMovesNoMoney",
+      "slice": 6,
+      "reason": "Report and suspension (slice 6): the Support context, report events and suspension are not built yet"
+    },
+    {
+      "test": "suspensionLastsUntilLifted",
+      "slice": 6,
+      "reason": "Report and suspension (slice 6): the Support context, report events and suspension are not built yet"
+    },
+    {
+      "test": "supportSeesCancellationsAndNoShowsBeforeSuspending",
+      "slice": 6,
+      "reason": "Report and suspension (slice 6): the Support context, report events and suspension are not built yet"
+    },
+    {
+      "test": "suspensionCancellationsDoNotCountAsProviderCancellations",
+      "slice": 6,
+      "reason": "Report and suspension (slice 6): the Support context, report events and suspension are not built yet"
+    },
+    {
+      "test": "supportCanReadCompletionPhotosAsEvidence",
+      "slice": 6,
+      "reason": "Report and suspension (slice 6): the Support context, report events and suspension are not built yet"
+    },
+    {
+      "test": "ratingBeforeCompletionIsRefused",
+      "slice": 7,
+      "reason": "Rate Homa and compliance (slice 7): the Feedback context, the retention jobs and the Ledger are not built yet"
+    },
+    {
+      "test": "eachPartyRatesHomaOncePerReservation",
+      "slice": 7,
+      "reason": "Rate Homa and compliance (slice 7): the Feedback context, the retention jobs and the Ledger are not built yet"
+    },
+    {
+      "test": "onlyThePartiesOfACompletedReservationCanRate",
+      "slice": 7,
+      "reason": "Rate Homa and compliance (slice 7): the Feedback context, the retention jobs and the Ledger are not built yet"
+    },
+    {
+      "test": "starsMustBeOneToFive",
+      "slice": 7,
+      "reason": "Rate Homa and compliance (slice 7): the Feedback context, the retention jobs and the Ledger are not built yet"
+    },
+    {
+      "test": "onlyHomaStaffCanReadRatings",
+      "slice": 7,
+      "reason": "Rate Homa and compliance (slice 7): the Feedback context, the retention jobs and the Ledger are not built yet"
+    },
+    {
+      "test": "reservationDataIsAnonymisedTwelveMonthsAfterTheProtectionWindow",
+      "slice": 7,
+      "reason": "Rate Homa and compliance (slice 7): the Feedback context, the retention jobs and the Ledger are not built yet"
+    },
+    {
+      "test": "anonymiserSkipsAReservationWithAnOpenReport",
+      "slice": 7,
+      "reason": "Rate Homa and compliance (slice 7): the Feedback context, the retention jobs and the Ledger are not built yet"
+    },
+    {
+      "test": "departedHelperIdentityDataIsPurgedAfterTwelveMonths",
+      "slice": 7,
+      "reason": "Rate Homa and compliance (slice 7): the Feedback context, the retention jobs and the Ledger are not built yet"
+    },
+    {
+      "test": "customerDeletionKeepsPaymentRecords",
+      "slice": 7,
+      "reason": "Rate Homa and compliance (slice 7): the Feedback context, the retention jobs and the Ledger are not built yet"
+    },
+    {
+      "test": "ledgerHoldsNoAddressOrIdentityNumber",
+      "slice": 7,
+      "reason": "Rate Homa and compliance (slice 7): the Feedback context, the retention jobs and the Ledger are not built yet"
+    },
+    {
+      "test": "dataExportCollectsEveryContextsPersonalData",
+      "slice": 7,
+      "reason": "Rate Homa and compliance (slice 7): the Feedback context, the retention jobs and the Ledger are not built yet"
+    },
+    {
+      "test": "privacyNoticeExistsInMalayAndEnglish",
+      "slice": 7,
+      "reason": "Rate Homa and compliance (slice 7): the Feedback context, the retention jobs and the Ledger are not built yet"
+    }
+  ]
+}

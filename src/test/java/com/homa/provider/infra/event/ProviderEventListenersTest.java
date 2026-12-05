@@ -102,4 +102,31 @@ class ProviderEventListenersTest {
 
         assertThat(handled).containsExactly(ended());
     }
+
+    @Test
+    @Tag("SETUP-8")
+    void listenerDeliversEachEventToItsHandler() {
+        ProviderEventListeners listeners = listeners();
+
+        listeners.on(requested());
+        listeners.on(ended());
+        listeners.on(completed());
+
+        assertThat(handled).containsExactly(requested(), ended(), completed());
+    }
+
+    @Test
+    @Tag("SETUP-8")
+    void replayedEventIsIgnoredByEveryHandler() {
+        ProviderEventListeners listeners = listeners();
+
+        listeners.on(requested());
+        listeners.on(ended());
+        listeners.on(completed());
+        listeners.on(requested());
+        listeners.on(ended());
+        listeners.on(completed());
+
+        assertThat(handled).containsExactly(requested(), ended(), completed());
+    }
 }

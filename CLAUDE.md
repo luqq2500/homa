@@ -31,6 +31,9 @@ Two skills live in the repository, in `.github/skills/`, so every contributor an
 - A domain type the plan does not name (an ID, a status, an exception) is declared in `quality/plan-additions.json` with the
   reason it is needed. `python3 tools/plan_check.py` fails otherwise.
 - Test names are camelCase sentences in the features' language, each tagged `@Tag("RULE-ID")` (`tools/rule_tags.py`).
+- The plan's "Test cases" section names every test. Write the test under that exact name; `python3 tools/plan_tests.py` fails
+  when a plan test has no method. A test that needs a later slice waits in `quality/plan-tests-pending.json` with its reason,
+  and the entry goes when the slice builds it.
 - Words: a **user** signs in with Google or Apple; a user is a **customer**, a **provider**, or both. Never "owner" or "homeowner".
 
 ## Before a slice is called done
@@ -40,6 +43,7 @@ Run, and fix what fails: the skill's final self-check, then
 ```bash
 python3 tools/plan_check.py
 python3 tools/rule_tags.py
+python3 tools/plan_tests.py
 python3 -m unittest discover -s tools -p 'test_*.py'
 mvn verify
 python3 tools/quality_gates.py

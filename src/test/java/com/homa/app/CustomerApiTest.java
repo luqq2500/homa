@@ -2,6 +2,7 @@ package com.homa.app;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.homa.customer.usecase.dto.RegisterCustomerRequest;
 import com.homa.testsupport.RunningHoma.Response;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -54,11 +55,28 @@ class CustomerApiTest {
 
     @Test
     @Tag("RES-1")
-    void whoAisyahIsComesFromHerSignInAndNotFromWhatSheSends() {
+    @Tag("RES-2")
+    void googleAndAppleTokensMapToTheCustomer() {
         app.homa.post("/customer", app.aisyah(), HomaApp.aisyahRegisters());
 
         assertThat(jdbc().sql("SELECT account FROM customer").query(String.class).single())
                 .isEqualTo("GOOGLE:" + HomaApp.AISYAH);
+        assertThat(app.homa.post("/customer", "not-a-valid-token", HomaApp.aisyahRegisters()).status()).isEqualTo(401);
+    }
+
+    @Test
+    @Tag("RES-1")
+    void registrationAsksForNoPhoneOrId() {
+        assertThat(RegisterCustomerRequest.class.getRecordComponents())
+                .extracting(java.lang.reflect.RecordComponent::getName)
+                .noneMatch(name -> name.toLowerCase().contains("phone") || name.toLowerCase().contains("identity"));
+        assertThat(jdbc().sql("""
+                        SELECT column_name FROM information_schema.columns
+                        WHERE table_name = 'customer'
+                          AND (column_name LIKE '%phone%' OR column_name LIKE '%identity%' OR column_name LIKE '%mykad%')""")
+                        .query(String.class)
+                        .list())
+                .isEmpty();
     }
 
     @Test

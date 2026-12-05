@@ -27,7 +27,7 @@ SLICES = ROOT / "quality" / "slices.json"
 
 PREFIXES = "FIND|RES|CHAT|CHANGE|JOB|REPORT|RATE|SETUP|TEAM|OFFER|HANDLE|PAID"
 RULE_ROW = re.compile(rf"^\| ((?:{PREFIXES})-\d+) \|", re.M)
-RULE_LIKE = re.compile(rf"^(?:{PREFIXES})-\d+$")
+RULE_LIKE = re.compile(r"^[A-Z]+-\d+$")
 TAG = re.compile(r'@Tag\(\s*"([^"]+)"\s*\)')
 RANGE = re.compile(r"^([A-Z]+)-(\d+)\.\.(\d+)$")
 TEST_METHOD = re.compile(r"@(?:Parameterized)?Test\b[^\n]*\n(?:\s*@[^\n]*\n)*\s*(?:public |protected |private )?void (\w+)\(")

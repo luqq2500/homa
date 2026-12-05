@@ -75,7 +75,7 @@ class ProviderApiTest {
     @Test
     @Tag("SETUP-9")
     @Tag("SETUP-3")
-    void anProviderIsKnownByTheirGoogleAccount() {
+    void onlyTheProvidersOwnSignInCanActForIt() {
         app.openKemasHome();
 
         Response otherAccount = app.homa.put("/provider/offering", app.zainab(), HomaApp.kemasHomeOffering());
@@ -88,6 +88,23 @@ class ProviderApiTest {
     @Tag("FIND-1")
     void customersLookAtProvidersWithoutSigningIn() {
         assertThat(app.homa.get("/providers?city=Salak%20Tinggi", null).status()).isEqualTo(200);
+    }
+
+    @Test
+    @Tag("SETUP-9")
+    void sameSignInCanHoldACustomerAndAProvider() {
+        String providerId = app.openKemasHome();
+
+        Response registered = app.homa.post("/customer", app.azman(), HomaApp.aisyahRegisters());
+        Response offering = app.homa.put("/provider/offering", app.azman(), HomaApp.kemasHomeOffering());
+
+        assertThat(registered.status()).isEqualTo(201);
+        assertThat(offering.status()).isEqualTo(200);
+        assertThat(jdbc().sql("SELECT count(*) FROM provider WHERE id = :id")
+                        .param("id", providerId)
+                        .query(Integer.class)
+                        .single())
+                .isOne();
     }
 
     // Opening a provider
@@ -409,6 +426,25 @@ class ProviderApiTest {
         Response noProvider = app.homa.post("/provider/close", app.azman(), null);
 
         assertThat(noProvider.status()).isEqualTo(404);
+    }
+
+    @Test
+    @Tag("SETUP-6")
+    void providerPageNeverContainsAnIdentityNumber() {
+        String providerId = app.openKemasHomeOnSaturdays();
+        Response added = app.homa.post("/provider/team/helpers", app.azman(), "{\"verificationId\": \"v-nurul\"}");
+
+        for (Response response : new Response[] {
+            app.homa.get("/providers/" + providerId, null),
+            app.homa.get("/providers?city=Salak%20Tinggi", null),
+            added
+        }) {
+            assertThat(response.json().toString())
+                    .doesNotContain("800101141234")
+                    .doesNotContain("950310105678")
+                    .doesNotContain("990909101111")
+                    .doesNotContainIgnoringCase("identityNumber");
+        }
     }
 
     @Test

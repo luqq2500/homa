@@ -31,7 +31,7 @@ class FindProvidersTest {
 
     @Test
     @Tag("FIND-1")
-    void aisyahInSalakTinggiSeesKemasHomeButHerSisterInShahAlamDoesNot() {
+    void findingProvidersReturnsOnlyReservableProvidersInTheCity() {
         ProviderId kemasHome = world.kemasHomeGoesLive();
 
         assertThat(findIn("Salak Tinggi").providers())
@@ -145,7 +145,7 @@ class FindProvidersTest {
 
     @Test
     @Tag("FIND-2")
-    void aisyahSeesRm25PerHelperPerHourRm20TravelAndRequestOnKemasHomesPage() {
+    void providerPageShowsJobsToolsRateTravelFeeAndPolicy() {
         ProviderId kemasHome = world.kemasHomeGoesLive();
 
         ProviderPageResponse page = world.providerPageViewer.view(new ViewProviderPageRequest(kemasHome.value()));

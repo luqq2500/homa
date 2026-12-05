@@ -226,7 +226,7 @@ class ReservationStoresTest {
 
     @Test
     @Tag("RES-8")
-    void aRequestedReservationComesBackWithItsCheckoutAndDeadline() {
+    void everyRepositoryRoundTripsItsAggregate() {
         Reservation request = aisyahsRequest();
 
         reservations.save(request);

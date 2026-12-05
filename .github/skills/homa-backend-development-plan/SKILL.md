@@ -13,6 +13,7 @@ the checks read them, so a second copy would drift.
 | [`docs/homa-mvp-backend-development-plan.md`](../../../docs/homa-mvp-backend-development-plan.md) | The 7 bounded contexts and who owns each rule, the 16 integration events, each context's domain model, the use cases, the 8 build slices and their exit checks, and the quality gates |
 | [`docs/homa-mvp-features.md`](../../../docs/homa-mvp-features.md) | The 81 rules (FIND, RES, CHANGE, HANDLE, JOB, PAID, REPORT, SETUP, TEAM, OFFER, CHAT, RATE) and the language they are written in |
 | [`quality/slices.json`](../../../quality/slices.json) | Which rules each slice delivers, and which slices are done |
+| [`quality/plan-tests-pending.json`](../../../quality/plan-tests-pending.json) | The plan's tests that wait for a later slice, each with its slice and reason |
 | [`quality/plan-additions.json`](../../../quality/plan-additions.json) | The domain types the plan does not name, each with the reason it is needed |
 
 Both docs are snapshots of pages that are edited in Notion. If they and Notion disagree, ask before building.
@@ -24,7 +25,10 @@ Both docs are snapshots of pages that are edited in Notion. If they and Notion d
    context", "Use cases per context".
 3. Apply the `backend-module-discipline` skill (the sibling folder) to every class before writing it: which layer owns
    it, why, and what must not be in that layer.
-4. Use the plan's names. Where the plan names a use case (`CheckoutStarter` → `CustomerStartCheckout`,
+4. Read the plan's "Test cases" section for the slice's rules. Each test is written under the exact name the plan gives it,
+   with the rule IDs it proves as `@Tag`s. `python3 tools/plan_tests.py` fails when a plan test has no method. When a slice
+   builds a waiting test, delete its entry from `quality/plan-tests-pending.json`.
+5. Use the plan's names. Where the plan names a use case (`CheckoutStarter` → `CustomerStartCheckout`,
    `ReservationEndedIEHandler` → `ExecuteMoneyOutcome`), that is its name. If the plan and a skill example disagree on a
    name, the plan wins.
 
@@ -40,6 +44,7 @@ plan does not name and the file does not declare.
 ```bash
 python3 tools/plan_check.py
 python3 tools/rule_tags.py
+python3 tools/plan_tests.py
 python3 -m unittest discover -s tools -p 'test_*.py'
 mvn verify
 python3 tools/quality_gates.py

@@ -34,9 +34,11 @@ src/test/java/com/homa/
   sample/, other/            deliberately good and bad classes that prove the rules flag what they should
 tools/quality_gates.py       CRAP, mutation score per layer, ratchet
 tools/rule_tags.py           every rule is tested under its ID; the slices cover the features page
+tools/plan_tests.py          every test the plan's Test cases section names exists, or waits for its slice
 tools/plan_check.py          contexts, integration events and domain types are the plan's
 quality/ratchet.json         last passing mutation score per layer
 quality/slices.json          the plan's build slices, with the rules each delivers
+quality/plan-tests-pending.json  the plan tests that wait for a later slice, each with its reason
 quality/plan-additions.json  the domain types the plan does not name, each with its reason (tools/plan_check.py)
 docs/                        the features and the backend development plan
 ```
@@ -50,6 +52,7 @@ python3 tools/quality_gates.py --update          # after a pass: raise the ratch
 python3 tools/plan_check.py                      # contexts, integration events and domain types are the plan's
 python3 tools/rule_tags.py                       # rule tags are real; finished slices are fully tagged
 python3 tools/rule_tags.py --all                 # every one of the 81 rules is tagged: the gate for the finished MVP
+python3 tools/plan_tests.py                      # every test the plan names exists, or waits for its slice
 python3 -m unittest discover -s tools -p 'test_*.py'
 ```
 

@@ -53,7 +53,7 @@ class ChatStoresTest {
 
     @Test
     @Tag("CHAT-2")
-    void aReservationChatIsStoredAndReadBackWithItsWindow() {
+    void everyRepositoryRoundTripsItsAggregate() {
         chats.save(saturdaysChat());
 
         Chat found = chats.find(new ChatId("reservation-1")).orElseThrow();

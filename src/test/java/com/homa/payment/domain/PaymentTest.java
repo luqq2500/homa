@@ -39,7 +39,7 @@ class PaymentTest {
 
     @Test
     @Tag("PAID-1")
-    void aisyahsPaymentIsHeldFromTheMomentItIsConfirmed() {
+    void confirmedPaymentIsHeld() {
         Payment payment = aisyahsCheckout();
 
         Confirmation confirmation = payment.confirm(CARD, MONDAY_20_00);
@@ -53,7 +53,7 @@ class PaymentTest {
 
     @Test
     @Tag("RES-13")
-    void aisyahsBankPaymentConfirmedAfterHerCardRetryIsToBeRefundedInFullAtOnce() {
+    void secondPaymentOfOneCheckoutIsRefunded() {
         Payment payment = aisyahsCheckout();
         payment.confirm(CARD, MONDAY_20_00.plus(Duration.ofMinutes(4)));
 

@@ -125,9 +125,12 @@ class ChatTest {
 
     @Test
     @Tag("CHAT-2")
-    void theChatIsStillOpenOneSecondBeforeTheProtectionWindowEnds() {
+    void reservationChatIsOpenFromRequestedToTheWindowEnd() {
         Chat chat = saturdaysChat();
 
+        assertThat(chat.isOpen(FRIDAY_18_00)).isTrue();
+        assertThat(chat.post(Party.PROVIDER, "On our way", Optional.empty(), FRIDAY_18_00)).isNotNull();
+        assertThat(chat.isOpen(SUNDAY_14_00.minusSeconds(60))).isTrue();
         assertThat(chat.isOpen(SUNDAY_14_00.minusSeconds(1))).isTrue();
         assertThat(chat.readOnlyFrom()).contains(SUNDAY_14_00);
     }
@@ -158,11 +161,15 @@ class ChatTest {
 
     @Test
     @Tag("CHAT-5")
-    void theChatTurnsReadOnlyAtExactlyTheEndOfTheProtectionWindow() {
+    void chatIsReadOnlyOnceTheWindowEnds() {
         Chat chat = saturdaysChat();
 
         assertThat(chat.isOpen(SUNDAY_14_00)).isFalse();
         assertThatThrownBy(() -> chat.post(Party.CUSTOMER, "One more thing", Optional.empty(), SUNDAY_14_00))
+                .isInstanceOf(ChatRuleViolation.class);
+        assertThat(chat.isOpen(SUNDAY_14_00.plus(java.time.Duration.ofDays(1)))).isFalse();
+        assertThatThrownBy(() -> chat.post(
+                        Party.PROVIDER, "Sorry", Optional.empty(), SUNDAY_14_00.plus(java.time.Duration.ofDays(1))))
                 .isInstanceOf(ChatRuleViolation.class);
     }
 
@@ -182,7 +189,7 @@ class ChatTest {
 
     @Test
     @Tag("CHAT-5")
-    void aReservationThatEndsAfterItsJobStartedKeepsItsChatOpenUntilTheWindowEnds() {
+    void chatStaysOpenAfterACancellationDuringTheJob() {
         Chat chat = saturdaysChat();
 
         chat.reservationEnded(false, SATURDAY_10_00.plusSeconds(1800));

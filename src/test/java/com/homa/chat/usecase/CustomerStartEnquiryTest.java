@@ -71,7 +71,7 @@ class CustomerStartEnquiryTest {
 
     @Test
     @Tag("CHAT-1")
-    void onlyACustomerCanStartAChatSoAzmanCannotAskAnyone() {
+    void providerCannotStartAChat() {
         assertThatThrownBy(() -> asks(ChatWorld.AZMAN))
                 .isInstanceOf(CustomerNotRegistered.class)
                 .hasMessage("Register as a customer before you start a chat");

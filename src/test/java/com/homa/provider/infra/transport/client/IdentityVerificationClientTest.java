@@ -45,6 +45,23 @@ class IdentityVerificationClientTest {
     }
 
     @Test
+    @Tag("SETUP-5")
+    void verificationResultKeepsNoDocumentImages() {
+        String withImages = SITI_RESULT.replace(
+                "\"extra\": \"ignored\"",
+                "\"documentFrontImage\": \"ZmFrZS1pbWFnZQ==\", \"documentBackImage\": \"ZmFrZS1pbWFnZQ==\"");
+        try (StubGateway gateway = new StubGateway().answers("/verifications/result", 200, withImages)) {
+            IdentityVerificationClient client = new IdentityVerificationClient(gateway.url(), "k");
+
+            IdentityCheck check = client.check("v-siti");
+
+            assertThat(check.toString()).doesNotContain("ZmFrZS1pbWFnZQ").doesNotContainIgnoringCase("image");
+            assertThat(check.name()).isEqualTo("Siti");
+            assertThat(check.facePhoto()).isEqualTo(new PhotoRef("photos/siti-1"));
+        }
+    }
+
+    @Test
     @Tag("SETUP-1")
     void aVerificationThatDidNotPassComesBackWithNoFacts() {
         try (StubGateway gateway = new StubGateway().answers("/verifications/result", 200, "{\"passed\": false}")) {

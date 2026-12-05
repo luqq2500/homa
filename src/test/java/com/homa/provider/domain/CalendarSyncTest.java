@@ -87,7 +87,7 @@ class CalendarSyncTest {
 
     @Test
     @Tag("OFFER-5")
-    void whenSyncFailsTheLastSyncedBusyTimeStaysInUse() {
+    void failedSyncKeepsTheLastBlocks() {
         CalendarSync sync = CalendarSync.notConnected(providerId);
         sync.synced(List.of(TUESDAY_AFTERNOON), FIRST_SYNC);
 

@@ -16,7 +16,7 @@ class HandleCheckoutRejectedIETest {
 
     @Test
     @Tag("RES-12")
-    void meiGetsHerRm220BackStraightAwayWhenHerPaidCheckoutLostTheTime() {
+    void rejectedCheckoutIsRefundedInFullAtOnce() {
         world.aisyahPays();
 
         world.checkoutIsRejected();

@@ -32,7 +32,7 @@ class JdbcPayoutsTest {
 
     @Test
     @Tag("PAID-2")
-    void aWaitingPayoutComesBackAsItWasMade() {
+    void everyRepositoryRoundTripsItsAggregate() {
         payouts.save(owed("reservation-1", Money.ofRinggit(220), SUNDAY_14_00));
 
         Payout found = payouts.find(RESERVATION).orElseThrow();

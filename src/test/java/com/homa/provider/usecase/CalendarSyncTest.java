@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.homa.ie.events.ProviderCalendarSyncedIE;
+import com.homa.ie.events.ProviderTermsChangedIE;
 import com.homa.kernel.TimeInterval;
 import com.homa.provider.domain.CalendarConnection;
 import com.homa.provider.domain.CalendarSync;
@@ -13,6 +14,7 @@ import com.homa.provider.domain.PersonId;
 import com.homa.provider.domain.Provider;
 import com.homa.provider.domain.ProviderId;
 import com.homa.provider.usecase.dto.ConnectCalendarRequest;
+import com.homa.provider.usecase.dto.SetWorkingHoursRequest;
 import com.homa.provider.usecase.exception.ProviderNotFound;
 import java.time.Duration;
 import java.time.Instant;
@@ -137,6 +139,28 @@ class CalendarSyncTest {
 
     @Test
     @Tag("OFFER-4")
+    void workingHoursAndSyncedEventsArePublished() {
+        kemasHomeIsLive();
+        world.workingHoursSetter.set(new SetWorkingHoursRequest(
+                GOOGLE,
+                AZMAN,
+                List.of(
+                        new SetWorkingHoursRequest.Day("MONDAY", "08:00", "18:00"),
+                        new SetWorkingHoursRequest.Day("TUESDAY", "08:00", "18:00"))));
+        azmanConnects("google-cal");
+        world.calendarReader.busyIn("google-cal", TUESDAY_AFTERNOON);
+
+        world.calendarSyncer.syncAll();
+
+        assertThat(world.events.last(ProviderTermsChangedIE.class).workingHours())
+                .containsExactly(
+                        new ProviderTermsChangedIE.WorkingDay("MONDAY", "08:00", "18:00"),
+                        new ProviderTermsChangedIE.WorkingDay("TUESDAY", "08:00", "18:00"));
+        assertThat(world.events.last(ProviderCalendarSyncedIE.class).busy()).containsExactly(TUESDAY_AFTERNOON);
+    }
+
+    @Test
+    @Tag("OFFER-4")
     void aSyncThatFreesTimeTellsReservationToo() {
         kemasHomeIsLive();
         azmanConnects("google-cal");
@@ -152,7 +176,7 @@ class CalendarSyncTest {
 
     @Test
     @Tag("OFFER-5")
-    void whenSyncFailsTheLastSyncedCalendarStaysInUseAndTheProviderIsTold() {
+    void providerIsToldWhenCalendarSyncFails() {
         kemasHomeIsLive();
         azmanConnects("google-cal");
         world.calendarReader.busyIn("google-cal", TUESDAY_AFTERNOON);

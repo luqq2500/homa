@@ -121,4 +121,38 @@ class ChatEventListenersTest {
 
         assertThat(handled).containsExactly(ended());
     }
+
+    @Test
+    @Tag("CHAT-1")
+    @Tag("CHAT-2")
+    @Tag("CHAT-5")
+    void listenerDeliversEachEventToItsHandler() {
+        ChatEventListeners listeners = listeners();
+
+        listeners.on(requested());
+        listeners.on(ended());
+        listeners.on(customer());
+        listeners.on(provider());
+
+        assertThat(handled).containsExactly(requested(), ended(), customer(), provider());
+    }
+
+    @Test
+    @Tag("CHAT-1")
+    @Tag("CHAT-2")
+    @Tag("CHAT-5")
+    void replayedEventIsIgnoredByEveryHandler() {
+        ChatEventListeners listeners = listeners();
+
+        listeners.on(requested());
+        listeners.on(ended());
+        listeners.on(customer());
+        listeners.on(provider());
+        listeners.on(requested());
+        listeners.on(ended());
+        listeners.on(customer());
+        listeners.on(provider());
+
+        assertThat(handled).containsExactly(requested(), ended(), customer(), provider());
+    }
 }

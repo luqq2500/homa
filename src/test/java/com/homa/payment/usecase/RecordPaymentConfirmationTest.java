@@ -74,7 +74,7 @@ class RecordPaymentConfirmationTest {
 
     @Test
     @Tag("RES-13")
-    void thePaymentProviderRepeatingAConfirmationRefundsNothingAndTellsNoOne() {
+    void duplicateWebhookIsNotASecondPayment() {
         world.aisyahStartsHerCheckout();
         world.paymentIsConfirmed("card-1");
         world.paymentIsConfirmed("bank-1");

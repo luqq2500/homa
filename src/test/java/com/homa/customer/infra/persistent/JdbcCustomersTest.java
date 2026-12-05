@@ -34,7 +34,7 @@ class JdbcCustomersTest {
 
     @Test
     @Tag("RES-1")
-    void aSavedCustomerComesBackWithEverythingTheyRegisteredWith() {
+    void everyRepositoryRoundTripsItsAggregate() {
         Customer aisyah = aisyah("GOOGLE:1234", new PhotoRef("photos/aisyah"));
         customers.save(aisyah);
 

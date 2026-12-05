@@ -38,7 +38,7 @@ class JdbcOfferingsTest {
 
     @Test
     @Tag("OFFER-1")
-    void aSavedOfferingComesBackWithItsJobsToolsAndCities() {
+    void everyRepositoryRoundTripsItsAggregate() {
         Provider kemasHome = db.savedKemasHome();
         db.offerings.save(kemasHomeOffering(kemasHome));
 

@@ -52,7 +52,7 @@ class CustomerTest {
 
     @Test
     @Tag("RES-1")
-    void aCustomerNeedsEveryDetailTheRuleAsksFor() {
+    void registrationNeedsNameAddressCityArrivalNoteAndTerms() {
         CustomerId id = CustomerId.generate();
 
         for (String missing : new String[] {null, "", " "}) {

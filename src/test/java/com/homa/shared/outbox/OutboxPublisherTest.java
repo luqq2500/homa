@@ -60,7 +60,7 @@ class OutboxPublisherTest {
     }
 
     @Test
-    void aRolledBackTransactionLeavesNoEventAndDeliversNothing() {
+    void eventIsWrittenInTheSameTransactionAsTheChange() {
         transaction.executeWithoutResult(status -> {
             publisher.publish(event);
             status.setRollbackOnly();

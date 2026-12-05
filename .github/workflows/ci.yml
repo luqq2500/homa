@@ -40,6 +40,10 @@ jobs:
       - name: Rule tags
         run: python3 tools/rule_tags.py
 
+      # Every test the plan's Test cases section names exists, or waits for a slice that is not built yet.
+      - name: Plan tests
+        run: python3 tools/plan_tests.py
+
       - name: Upload reports
         if: always()
         uses: actions/upload-artifact@v4

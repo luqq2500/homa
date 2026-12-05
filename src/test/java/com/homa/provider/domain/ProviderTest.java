@@ -88,15 +88,19 @@ class ProviderTest {
 
     @Test
     @Tag("SETUP-2")
-    void kemasHomeGoesLiveOnceTheBankAccountIsVerifiedAndSitiIsAdded() {
+    void providerIsReservableOnlyWithVerifiedPayoutAccountAndActiveHelper() {
         Provider kemasHome = kemasHome();
-
-        kemasHome.changePayoutAccount(maybank);
-        kemasHome.verifyPayoutAccount(maybank, true);
+        kemasHome.addHelper(siti);
         assertThat(kemasHome.reservable()).isFalse();
 
-        kemasHome.addHelper(siti);
+        kemasHome.changePayoutAccount(maybank);
+        assertThat(kemasHome.reservable()).isFalse();
+
+        kemasHome.verifyPayoutAccount(maybank, true);
         assertThat(kemasHome.reservable()).isTrue();
+
+        kemasHome.deactivateHelper(siti);
+        assertThat(kemasHome.reservable()).isFalse();
     }
 
     @Test
@@ -149,7 +153,7 @@ class ProviderTest {
 
     @Test
     @Tag("SETUP-7")
-    void aChangedPayoutAccountIsPendingUntilItIsVerified() {
+    void changedPayoutAccountStaysPendingUntilVerified() {
         Provider kemasHome = kemasHomeOnTheMap();
 
         kemasHome.changePayoutAccount(cimb);
@@ -221,7 +225,7 @@ class ProviderTest {
 
     @Test
     @Tag("TEAM-2")
-    void theProviderCanAlsoWorkAsAHelperInTheirOwnTeam() {
+    void providerCanJoinAsAHelper() {
         Provider kemasHome = kemasHomeOnTheMap();
 
         kemasHome.providerJoinsAsHelper();
@@ -245,7 +249,7 @@ class ProviderTest {
 
     @Test
     @Tag("TEAM-3")
-    void nurulIsDeactivatedForLeaveAndReactivatedWhenSheIsBack() {
+    void deactivatedHelperDoesNotCount() {
         Provider kemasHome = kemasHomeOnTheMap();
         kemasHome.addHelper(nurul);
 
@@ -322,7 +326,7 @@ class ProviderTest {
 
     @Test
     @Tag("TEAM-4")
-    void aRemovedHelperIsNotReactivated() {
+    void removedHelperCannotBeReactivated() {
         Provider kemasHome = kemasHomeOnTheMap();
         kemasHome.removeHelper(siti);
 
@@ -389,7 +393,7 @@ class ProviderTest {
 
     @Test
     @Tag("SETUP-8")
-    void kemasHomeMustCancelAisyahsSaturdayReservationBeforeItCanClose() {
+    void providerWithOpenReservationsCannotClose() {
         Provider kemasHome = kemasHomeOnTheMap();
 
         assertThatThrownBy(() -> kemasHome.close(1))
@@ -399,6 +403,10 @@ class ProviderTest {
                 .hasMessage("Cancel or finish your open reservations before you close your account. Open now: 3");
         assertThat(kemasHome.closed()).isFalse();
         assertThat(kemasHome.reservable()).isTrue();
+
+        kemasHome.close(0);
+
+        assertThat(kemasHome.closed()).isTrue();
     }
 
     @Test

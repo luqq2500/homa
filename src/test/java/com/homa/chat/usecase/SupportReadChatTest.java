@@ -27,7 +27,7 @@ class SupportReadChatTest {
 
     @Test
     @Tag("CHAT-4")
-    void supportReadsWhenTheTeamSaidItArrived() {
+    void supportCanReadAReservationChat() {
         world.aisyahsSaturdayJobIsRequested();
         world.clockMovesTo(SATURDAY_9_50);
         world.post.post(new PostMessageRequest(ChatWorld.AZMAN, ChatWorld.RESERVATION, "We have arrived at the gate", null));

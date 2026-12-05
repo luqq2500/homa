@@ -69,7 +69,7 @@ class OutboxRelayTest {
     }
 
     @Test
-    void anEventPastTheGraceIsDeliveredAndMarkedDelivered() {
+    void relayRedeliversUndeliveredEvents() {
         append("event-1");
         clock.advance(GRACE.plusSeconds(1));
 

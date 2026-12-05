@@ -25,7 +25,7 @@ class JdbcCalendarsTest {
 
     @Test
     @Tag("OFFER-4")
-    void theConnectionsAndTheBusyTimeComeBackExactly() {
+    void everyRepositoryRoundTripsItsAggregate() {
         Provider kemasHome = db.savedKemasHome();
         CalendarSync sync = CalendarSync.notConnected(kemasHome.id());
         sync.connect(new CalendarConnection("cal-google"));

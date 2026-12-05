@@ -73,7 +73,8 @@ class ChangePayoutAccountTest {
 
     @Test
     @Tag("SETUP-2")
-    void anAccountInSomeoneElsesNameIsRefusedAndNothingChanges() {
+    @Tag("SETUP-6")
+    void payoutAccountHolderMustMatchTheProvider() {
         ProviderId id = world.kemasHomeGoesLive();
         int eventsBefore = world.events.all().size();
         int notificationsBefore = world.notifier.payoutChanges().size();
@@ -122,7 +123,7 @@ class ChangePayoutAccountTest {
 
     @Test
     @Tag("SETUP-7")
-    void theProviderIsToldOfEveryChange() {
+    void providerIsToldOfEveryPayoutAccountChange() {
         ProviderId id = world.kemasHomeGoesLive();
         PersonId azman = provider(id).personId();
         assertThat(world.notifier.payoutChanges()).containsExactly(azman);

@@ -71,7 +71,7 @@ class OfferingTest {
 
     @Test
     @Tag("OFFER-1")
-    void aJobToolOrCityOutsideThePresetsIsRefused() {
+    void offeringAcceptsOnlyHomaPresets() {
         Offering offering = kemasHome();
         Set<String> jobs = Set.of("kitchen cleaning");
         Set<String> tools = Set.of("mop");
@@ -129,7 +129,7 @@ class OfferingTest {
 
     @Test
     @Tag("OFFER-2")
-    void kemasHomeSetsTwentyFiveRinggitPerHelperPerHour() {
+    void rateIsPerHelperPerHour() {
         Offering offering = kemasHome();
 
         offering.setHourlyRate(Money.ofRinggit(30));
@@ -154,7 +154,7 @@ class OfferingTest {
 
     @Test
     @Tag("OFFER-3")
-    void kemasHomeSetsATwentyRinggitTravelFeeForEveryJob() {
+    void travelFeeIsOneFlatAmount() {
         Offering offering = kemasHome();
 
         offering.setTravelFee(Money.ofRinggit(20));
@@ -214,7 +214,7 @@ class OfferingTest {
 
     @Test
     @Tag("OFFER-6")
-    void kemasHomeChoosesRequestAndAnInstantProviderChoosesInstant() {
+    void providerHasExactlyOneAcceptancePolicy() {
         Offering request = kemasHome();
         request.acceptWith(AcceptancePolicy.REQUEST, Duration.ofHours(2));
         Offering instant = kemasHome();
@@ -229,13 +229,13 @@ class OfferingTest {
 
     @Test
     @Tag("OFFER-7")
-    void kemasHomeKeepsTwoHoursOfMinimumNoticeByDefault() {
+    void defaultMinimumNoticeIsTwoHours() {
         assertThat(kemasHome().minimumNotice()).isEqualTo(Duration.ofHours(2));
     }
 
     @Test
     @Tag("OFFER-7")
-    void anInstantProviderSetsOneHourOfMinimumNotice() {
+    void instantMinimumNoticeCanBeOneHour() {
         Offering offering = kemasHome();
 
         offering.acceptWith(AcceptancePolicy.INSTANT, Duration.ofHours(1));
@@ -256,7 +256,7 @@ class OfferingTest {
 
     @Test
     @Tag("OFFER-7")
-    void aRequestProviderCannotSetLessThanTwoHoursOfNotice() {
+    void requestMinimumNoticeBelowTwoHoursIsRefused() {
         Offering offering = kemasHome();
 
         assertThatThrownBy(() -> offering.acceptWith(AcceptancePolicy.REQUEST, Duration.ofHours(1)))
@@ -289,7 +289,7 @@ class OfferingTest {
 
     @Test
     @Tag("OFFER-8")
-    void kemasHomeKeepsAThirtyMinuteBufferByDefault() {
+    void defaultBufferIsThirtyMinutes() {
         assertThat(kemasHome().buffer()).isEqualTo(Duration.ofMinutes(30));
     }
 
@@ -313,7 +313,7 @@ class OfferingTest {
 
     @Test
     @Tag("OFFER-9")
-    void aProviderTakesOneHelperAndOneHourByDefault() {
+    void defaultMinimumsAreOneHelperAndOneHour() {
         Offering offering = kemasHome();
 
         assertThat(offering.minimumHelpers()).isEqualTo(1);
@@ -333,7 +333,7 @@ class OfferingTest {
 
     @Test
     @Tag("OFFER-9")
-    void theMinimumDurationCannotBeLessThanOneHour() {
+    void minimumDurationBelowOneHourIsRefused() {
         Offering offering = kemasHome();
 
         offering.setMinimums(1, Duration.ofHours(1));

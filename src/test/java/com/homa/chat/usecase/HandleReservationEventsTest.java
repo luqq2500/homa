@@ -43,7 +43,7 @@ class HandleReservationEventsTest {
 
     @Test
     @Tag("CHAT-1")
-    void whenAisyahReservesANewChatOpensAndTheEnquiryStaysAsItWas() {
+    void reservingOpensANewChatAndLeavesTheEnquiryOpen() {
         String enquiry = world.startEnquiry.start(new StartEnquiryRequest(ChatWorld.AISYAH, ChatWorld.KEMAS_HOME)).chatId();
         world.post.post(new PostMessageRequest(ChatWorld.AISYAH, enquiry, "Do you bring a ladder?", null));
 
@@ -71,7 +71,7 @@ class HandleReservationEventsTest {
 
     @Test
     @Tag("CHAT-5")
-    void aReservationCancelledOnFridayClosesItsChatAtOnce() {
+    void chatIsReadOnlyWhenTheReservationEndsBeforeItsStart() {
         world.aisyahsSaturdayJobIsRequested();
         world.clockMovesTo(FRIDAY_18_00);
 

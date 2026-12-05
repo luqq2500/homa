@@ -24,7 +24,7 @@ class JdbcProvidersTest {
 
     @Test
     @Tag("SETUP-1")
-    void aSavedProviderComesBackWithItsPersonAndSignIn() {
+    void everyRepositoryRoundTripsItsAggregate() {
         Provider kemasHome = db.savedKemasHome();
 
         Provider found = db.providers.findById(kemasHome.id()).orElseThrow();

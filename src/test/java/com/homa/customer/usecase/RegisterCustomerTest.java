@@ -96,7 +96,7 @@ class RegisterCustomerTest {
 
     @Test
     @Tag("RES-2")
-    void oneGoogleOrAppleAccountHoldsOneCustomerAccount() {
+    void oneSignInHoldsOneCustomer() {
         register.register(aisyah("GOOGLE:1234"));
 
         assertThatThrownBy(() -> register.register(aisyah("GOOGLE:1234")))

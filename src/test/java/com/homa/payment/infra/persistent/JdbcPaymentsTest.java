@@ -54,7 +54,7 @@ class JdbcPaymentsTest {
 
     @Test
     @Tag("PAID-1")
-    void aHeldPaymentComesBackWithTheOneThatCountedAndWhenItWasConfirmed() {
+    void everyRepositoryRoundTripsItsAggregate() {
         payments.save(aisyahsCheckout());
         Payment loaded = payments.find(CHECKOUT).orElseThrow();
         loaded.confirm(CARD, MONDAY_20_00);

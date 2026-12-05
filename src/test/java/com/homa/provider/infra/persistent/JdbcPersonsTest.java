@@ -21,7 +21,7 @@ class JdbcPersonsTest {
 
     @Test
     @Tag("SETUP-5")
-    void aSavedPersonComesBackWithEverythingHomaHolds() {
+    void everyRepositoryRoundTripsItsAggregate() {
         Person azman = db.savedAzman();
 
         Person found = db.persons.findById(azman.id()).orElseThrow();
@@ -34,6 +34,17 @@ class JdbcPersonsTest {
         assertThat(found.verifiedAt()).isEqualTo(CheckBuilder.NOW);
         assertThat(found.privacyNoticeAgreedAt()).isEqualTo(CheckBuilder.NOW);
         assertThat(found.numberViews()).isEmpty();
+    }
+
+    @Test
+    @Tag("SETUP-5")
+    void aPersonIsStoredWithOnlyTheirNamePhotoResultAndNumber() {
+        assertThat(db.jdbc.sql("""
+                        SELECT column_name FROM information_schema.columns
+                        WHERE table_name = 'person' AND (column_name LIKE '%image%' OR column_name LIKE '%document%')""")
+                        .query(String.class)
+                        .list())
+                .isEmpty();
     }
 
     @Test

@@ -7,6 +7,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.homa.kernel.Money;
 import com.homa.payment.domain.exception.PaymentRuleViolation;
+import java.time.Duration;
 import java.time.Instant;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -43,8 +44,39 @@ class PayoutTest {
 
     @Test
     @Tag("PAID-3")
+    @Tag("REPORT-8")
+    void customerNoShowFeePaysFiftyNineFifteen() {
+        Payout payout = owedFor(Money.ofRinggit(70));
+
+        assertThat(payout.fee()).isEqualTo(Money.ofSen(1_085));
+        assertThat(payout.net()).isEqualTo(Money.ofSen(5_915));
+    }
+
+    @Test
+    @Tag("PAID-5")
+    void netPlusFeeAlwaysEqualsGross() {
+        Payout payout = owedFor(Money.ofSen(5_125));
+
+        assertThat(payout.fee()).isEqualTo(Money.ofSen(794));
+        assertThat(payout.net()).isEqualTo(Money.ofSen(4_331));
+        assertThat(payout.fee().plus(payout.net())).isEqualTo(payout.earning());
+    }
+
+    @Test
+    @Tag("PAID-2")
+    @Tag("HANDLE-4")
+    void payoutWaitsUntilTheJobIsCompleted() {
+        Instant mondayNoon = SUNDAY_14_00.plus(Duration.ofHours(22));
+
+        Payout markedCompletedOnMonday = aisyahsJob();
+
+        assertThat(markedCompletedOnMonday.amountToSend(mondayNoon, VERIFIED)).contains(Money.ofSen(18_590));
+    }
+
+    @Test
+    @Tag("PAID-3")
     @Tag("PAID-4")
-    void aFiftyRinggitCancellationFeePaysKemasHomeFortyTwoTwentyFive() {
+    void feePayoutOfFiftyPaysFortyTwoTwentyFive() {
         Payout payout = owedFor(Money.ofRinggit(50));
 
         assertThat(payout.fee()).isEqualTo(Money.ofSen(775));
@@ -60,7 +92,7 @@ class PayoutTest {
 
     @Test
     @Tag("PAID-3")
-    void aPayoutKeepsTheFeeItWasMadeWithWhateverTheFeeIsLater() {
+    void payoutUsesTheFeeInForceAtCheckout() {
         Payout older = Payout.restore(
                 RESERVATION, KEMAS_HOME, Money.ofRinggit(220), new Percentage(1_000), SUNDAY_14_00, 0, PayoutStatus.WAITING, 3);
 
@@ -95,7 +127,7 @@ class PayoutTest {
 
     @Test
     @Tag("PAID-2")
-    void withNoReportKemasHomeIsPaidAtSundayFourteenHundred() {
+    void payoutIsReleasableFromTheWindowEndWithNoReport() {
         Payout payout = aisyahsJob();
 
         assertThat(payout.amountToSend(SUNDAY_14_00.minusSeconds(1), VERIFIED)).isEmpty();
@@ -127,7 +159,7 @@ class PayoutTest {
 
     @Test
     @Tag("PAID-2")
-    void thePayoutGoesOnceEveryReportIsResolved() {
+    void payoutWaitsUntilEveryReportIsResolved() {
         Payout payout = aisyahsJob();
         payout.reportOpened();
         payout.reportOpened();
@@ -153,7 +185,7 @@ class PayoutTest {
 
     @Test
     @Tag("PAID-4")
-    void aCancellationFeeIsPaidLikeAJobWhenTheProtectionWindowEnds() {
+    void cancellationFeeIsReleasableWhenTheProtectionWindowEnds() {
         Payout fee = owedFor(Money.ofRinggit(50));
 
         assertThat(fee.amountToSend(SUNDAY_14_00.minusSeconds(1), VERIFIED)).isEmpty();
@@ -164,7 +196,7 @@ class PayoutTest {
 
     @Test
     @Tag("SETUP-7")
-    void nothingIsSentToAPayoutAccountThatIsNotVerified() {
+    void payoutWaitsWhileThePayoutAccountIsUnverified() {
         Payout payout = aisyahsJob();
 
         assertThat(payout.amountToSend(SUNDAY_14_00, PENDING)).isEmpty();
@@ -200,7 +232,7 @@ class PayoutTest {
 
     @Test
     @Tag("PAID-6")
-    void aTransferThatFailsIsTriedOnceMore() {
+    void failedTransferIsRetriedOnce() {
         Payout payout = aisyahsJob();
 
         payout.transferFailed();
@@ -222,7 +254,7 @@ class PayoutTest {
 
     @Test
     @Tag("PAID-6")
-    void aTransferThatFailsAgainGoesToSupport() {
+    void secondTransferFailureGoesToSupport() {
         Payout payout = aisyahsJob();
         payout.transferFailed();
 

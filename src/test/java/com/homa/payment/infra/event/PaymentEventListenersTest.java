@@ -133,4 +133,45 @@ class PaymentEventListenersTest {
 
         assertThat(handled).containsExactly(rejected());
     }
+
+    @Test
+    @Tag("PAID-1")
+    @Tag("PAID-2")
+    @Tag("RES-12")
+    @Tag("RES-17")
+    @Tag("SETUP-7")
+    void listenerDeliversEachEventToItsHandler() {
+        PaymentEventListeners listeners = listeners();
+
+        listeners.on(checkout());
+        listeners.on(rejected());
+        listeners.on(ended());
+        listeners.on(completed());
+        listeners.on(accountChanged());
+
+        assertThat(handled).containsExactly(checkout(), rejected(), ended(), completed(), accountChanged());
+    }
+
+    @Test
+    @Tag("PAID-1")
+    @Tag("PAID-2")
+    @Tag("RES-12")
+    @Tag("RES-17")
+    @Tag("SETUP-7")
+    void replayedEventIsIgnoredByEveryHandler() {
+        PaymentEventListeners listeners = listeners();
+
+        listeners.on(checkout());
+        listeners.on(rejected());
+        listeners.on(ended());
+        listeners.on(completed());
+        listeners.on(accountChanged());
+        listeners.on(checkout());
+        listeners.on(rejected());
+        listeners.on(ended());
+        listeners.on(completed());
+        listeners.on(accountChanged());
+
+        assertThat(handled).containsExactly(checkout(), rejected(), ended(), completed(), accountChanged());
+    }
 }

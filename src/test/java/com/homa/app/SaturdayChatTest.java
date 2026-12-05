@@ -87,6 +87,23 @@ class SaturdayChatTest {
     }
 
     @Test
+    @Tag("CHAT-4")
+    void onlyThePartiesAndSupportCanReadAChat() {
+        String reservationId = aReservedJob();
+        Eventually.within(Duration.ofSeconds(10), () ->
+                assertThat(viewedBy(app.aisyah(), reservationId).status()).isEqualTo(200));
+
+        assertThat(viewedBy(app.azman(), reservationId).status()).isEqualTo(200);
+        assertThat(viewedBy(app.farid(), reservationId).status()).isEqualTo(404);
+        assertThat(app.homa.get("/support/reservations/" + reservationId + "/chat", app.farid()).status())
+                .isEqualTo(403);
+        assertThat(app.homa.get("/support/reservations/" + reservationId + "/chat", app.aisyah()).status())
+                .isEqualTo(403);
+        Response bySupport = app.homa.get("/support/reservations/" + reservationId + "/chat", support);
+        assertThat(bySupport.status()).as(bySupport.body()).isEqualTo(200);
+    }
+
+    @Test
     @Tag("CHAT-2")
     @Tag("CHAT-3")
     @Tag("CHAT-4")

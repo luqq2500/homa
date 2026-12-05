@@ -65,13 +65,18 @@ def check(planned, existing, pending, done_slices):
     return failures
 
 
-def main():
+def repository_check():
+    """The plan, the tests and the waiting list as they stand: (planned, existing, pending, failures)."""
     planned = plan_tests(PLAN.read_text(encoding="utf-8"))
     existing = tests_in(TESTS)
     pending = {e["test"]: e for e in json.loads(PENDING.read_text(encoding="utf-8"))["pending"]}
     slices = json.loads(SLICES.read_text(encoding="utf-8"))["slices"]
     done = {s["id"] for s in slices if s["done"]}
-    failures = check(planned, existing, pending, done)
+    return planned, existing, pending, check(planned, existing, pending, done)
+
+
+def main():
+    planned, existing, pending, failures = repository_check()
 
     built = sum(1 for name, _ in planned if name in existing)
     print(f"{len(planned)} tests in the plan: {built} built, {len(pending)} waiting for a later slice.")

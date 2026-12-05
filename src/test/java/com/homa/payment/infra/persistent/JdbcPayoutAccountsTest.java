@@ -26,7 +26,7 @@ class JdbcPayoutAccountsTest {
 
     @Test
     @Tag("SETUP-7")
-    void kemasHomesVerifiedAccountComesBackAsItWasAnnounced() {
+    void everyRepositoryRoundTripsItsAggregate() {
         accounts.save(new PayoutAccount(KEMAS_HOME, "acct_maybank", true, MONDAY));
 
         PayoutAccount found = accounts.find(KEMAS_HOME).orElseThrow();

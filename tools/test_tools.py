@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 
 import plan_check
+import plan_tests
 import quality_gates
 import rule_tags
 
@@ -127,6 +128,11 @@ class CheckTest(unittest.TestCase):
         slices = [slice_of(1, ["FIND-1..2", "RES-1"])]
         failures = self.failures(slices, tags={"RES-99": {"XTest.java"}})
         self.assertEqual(failures, ['@Tag("RES-99") is not a rule on the features page (XTest.java)'])
+
+    def test_a_stale_tag_from_an_old_prefix_fails_too(self):
+        slices = [slice_of(1, ["FIND-1..2", "RES-1"])]
+        failures = self.failures(slices, tags={"BOOK-3": {"XTest.java"}})
+        self.assertEqual(failures, ['@Tag("BOOK-3") is not a rule on the features page (XTest.java)'])
 
     def test_other_tags_are_left_alone(self):
         slices = [slice_of(1, ["FIND-1..2", "RES-1"])]
@@ -255,3 +261,71 @@ class PlanCheckTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PlanTestsTest(unittest.TestCase):
+    PLAN = """## Test cases
+| Test | Layer | Case |
+| --- | --- | --- |
+| `moneyIsEqualByValue()` | D | Money |
+| `reportBeforeTheJobStartIsRefused()` | U | Report |
+### Rule gaps found by the tests
+| `proposedTestIsNotChecked()` | D | later |
+"""
+
+    def failures(self, existing, pending=None, done=()):
+        planned = plan_tests.plan_tests(self.PLAN)
+        return plan_tests.check(planned, set(existing), pending or {}, set(done))
+
+    def waiting(self, slice_id=6, reason="Support is not built"):
+        return {"reportBeforeTheJobStartIsRefused": {"slice": slice_id, "reason": reason}}
+
+    def test_the_plan_names_the_tests_between_its_test_cases_and_its_rule_gaps(self):
+        self.assertEqual(
+            plan_tests.plan_tests(self.PLAN),
+            [("moneyIsEqualByValue", "D"), ("reportBeforeTheJobStartIsRefused", "U")])
+
+    def test_a_method_is_a_test_when_it_has_a_test_annotation(self):
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / "XTest.java").write_text(
+                '@Test\n@Tag("RES-1")\nvoid moneyIsEqualByValue() {}\n@ArchTest\nstatic void kernelImportsOnlyTheJdk() {}\n'
+                "void helper() {}\n",
+                encoding="utf-8")
+            self.assertEqual(plan_tests.tests_in(Path(folder)), {"moneyIsEqualByValue", "kernelImportsOnlyTheJdk"})
+
+    def test_every_plan_test_built_or_waiting_passes(self):
+        self.assertEqual(self.failures(["moneyIsEqualByValue"], self.waiting()), [])
+
+    def test_a_plan_test_with_no_method_and_no_waiting_entry_fails(self):
+        self.assertEqual(
+            self.failures(["moneyIsEqualByValue"]),
+            ["reportBeforeTheJobStartIsRefused: the plan names it but no test has that name"])
+
+    def test_a_waiting_test_that_now_exists_fails(self):
+        failures = self.failures(["moneyIsEqualByValue", "reportBeforeTheJobStartIsRefused"], self.waiting())
+        self.assertEqual(
+            failures,
+            ["reportBeforeTheJobStartIsRefused: exists now, so remove it from quality/plan-tests-pending.json"])
+
+    def test_a_waiting_test_whose_slice_is_done_fails(self):
+        failures = self.failures(["moneyIsEqualByValue"], self.waiting(), done=[6])
+        self.assertEqual(failures, ["reportBeforeTheJobStartIsRefused: waits for slice 6, which is done: build it"])
+
+    def test_a_waiting_test_the_plan_does_not_name_fails(self):
+        pending = {"ghost": {"slice": 7, "reason": "gone"}}
+        failures = self.failures(["moneyIsEqualByValue"], {**self.waiting(), **pending})
+        self.assertEqual(failures, ["ghost: pending but the plan does not name it"])
+
+    def test_a_waiting_test_needs_its_reason(self):
+        failures = self.failures(["moneyIsEqualByValue"], self.waiting(reason=""))
+        self.assertEqual(failures, ["reportBeforeTheJobStartIsRefused: a pending test needs its reason"])
+
+    def test_a_test_named_twice_in_the_plan_fails(self):
+        planned = [("moneyIsEqualByValue", "D"), ("moneyIsEqualByValue", "U")]
+        failures = plan_tests.check(planned, {"moneyIsEqualByValue"}, {}, set())
+        self.assertEqual(failures, ["moneyIsEqualByValue: named more than once in the plan"])
+
+    def test_the_real_plan_is_met_by_the_real_tests(self):
+        planned, _, _, failures = plan_tests.repository_check()
+        self.assertGreater(len(planned), 150)
+        self.assertEqual(failures, [])

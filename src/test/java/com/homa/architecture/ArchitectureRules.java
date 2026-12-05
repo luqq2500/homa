@@ -24,6 +24,34 @@ final class ArchitectureRules {
             .because("kernel, ie, domain and usecase must not know about frameworks, infra or other contexts")
             .allowEmptyShould(true);
 
+    static final ArchRule KERNEL_IMPORTS_ONLY_THE_JDK = dependenciesOf("com.homa.kernel..");
+
+    static final ArchRule IE_IMPORTS_ONLY_KERNEL = dependenciesOf("com.homa.ie..");
+
+    static final ArchRule DOMAIN_IMPORTS_ONLY_KERNEL = dependenciesOf("com.homa.(*).domain..");
+
+    static final ArchRule USECASE_IMPORTS_NO_INFRA_OR_FRAMEWORK = dependenciesOf("com.homa.(*).usecase..");
+
+    static final ArchRule NO_CONTEXT_IMPORTS_ANOTHER = classes()
+            .that()
+            .resideInAPackage("com.homa..")
+            .should(new ArchCondition<JavaClass>("not depend on another context") {
+                @Override
+                public void check(JavaClass item, ConditionEvents events) {
+                    DependencyRules.Place from = DependencyRules.placeOf(item.getName());
+                    for (Dependency dependency : item.getDirectDependenciesFromSelf()) {
+                        String target = dependency.getTargetClass().getBaseComponentType().getName();
+                        if (from.isContext()
+                                && DependencyRules.isHoma(target)
+                                && DependencyRules.placeOf(target).isContext()
+                                && !DependencyRules.placeOf(target).module().equals(from.module())) {
+                            events.add(SimpleConditionEvent.violated(dependency, dependency.getDescription()));
+                        }
+                    }
+                }
+            })
+            .allowEmptyShould(true);
+
     static final ArchRule EVERY_CONTEXT_CLASS_IS_IN_A_LAYER = classes()
             .that()
             .resideInAPackage("com.homa..")
@@ -67,6 +95,15 @@ final class ArchitectureRules {
                 }
             })
             .allowEmptyShould(true);
+
+    /** The classes under {@code packageIdentifier} keep to what their module and layer may import. */
+    private static ArchRule dependenciesOf(String packageIdentifier) {
+        return classes()
+                .that()
+                .resideInAPackage(packageIdentifier)
+                .should(onlyDependOn("what their module and layer may import", DependencyRules::allows))
+                .allowEmptyShould(true);
+    }
 
     private static ArchCondition<JavaClass> onlyDependOn(String description, BiPredicate<String, String> allows) {
         return new ArchCondition<>("only depend on " + description) {
