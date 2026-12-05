@@ -9,6 +9,8 @@ backend.
 What the MVP does is in [`docs/homa-mvp-features.md`](docs/homa-mvp-features.md) (v1.0, 81 rules). How it is built is in
 [`docs/homa-mvp-backend-development-plan.md`](docs/homa-mvp-backend-development-plan.md): 7 bounded contexts, 16
 integration events and 8 build slices. Both are snapshots of pages that are edited in Notion.
+Where the code goes beyond the plan, differs from it or doesn't yet do what it says, the reason is in
+[`docs/homa-mvp-plan-deviations.md`](docs/homa-mvp-plan-deviations.md).
 
 The earlier domain code is not on this branch. It is in git history up to `ec2fd24`, as reference only.
 
@@ -42,7 +44,7 @@ quality/ratchet.json         last passing mutation score per layer
 quality/slices.json          the plan's build slices, with the rules each delivers
 quality/plan-tests-pending.json  the plan tests that wait for a later slice, each with its reason
 quality/plan-additions.json  the domain types the plan does not name, each with its reason (tools/plan_check.py)
-docs/                        the features and the backend development plan
+docs/                        the features, the backend development plan, and where the build differs from it
 ```
 
 ## Running the gates

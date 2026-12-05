@@ -30,6 +30,9 @@ Two skills live in the repository, in `.github/skills/`, so every contributor an
   of the business does not belong in a domain.
 - A domain type the plan does not name (an ID, a status, an exception) is declared in `quality/plan-additions.json` with the
   reason it is needed. `python3 tools/plan_check.py` fails otherwise.
+- Anything else that goes beyond the plan or differs from it (a rule, a use case, an event field, a module, a test at
+  another layer), or a plan item not built yet, is recorded with its reason in
+  [`docs/homa-mvp-plan-deviations.md`](docs/homa-mvp-plan-deviations.md).
 - Test names are camelCase sentences in the features' language, each tagged `@Tag("RULE-ID")` (`tools/rule_tags.py`). They say customer, provider and helper, never the example setup's names (Aisyah, Azman, Kemas Home, Siti, Nurul).
 - The plan's "Test cases" section names every test. Write the test under that exact name; `python3 tools/plan_tests.py` fails
   when a plan test has no method. A test that needs a later slice waits in `quality/plan-tests-pending.json` with its reason,
