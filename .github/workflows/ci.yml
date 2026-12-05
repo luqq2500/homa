@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Tool tests
+        run: python3 -m unittest discover -s tools -p 'test_*.py'
+
+      # Unit tests, ArchUnit dependency rules, JaCoCo coverage and the PIT mutation floor.
+      # Testcontainers needs Docker, which the hosted runner has.
+      - name: Build and verify
+        run: mvn -B verify
+
+      # CRAP, mutation score per layer and the ratchet, read from the reports above.
+      - name: Quality gates
+        run: python3 tools/quality_gates.py
+
+      # Every rule tag is real, the slices cover the features page, and each finished slice is fully tagged.
+      - name: Rule tags
+        run: python3 tools/rule_tags.py
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports
+          path: |
+            target/site/jacoco
+            target/pit-reports
+            target/surefire-reports
+          if-no-files-found: ignore

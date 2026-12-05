@@ -1,0 +1,139 @@
+"""Tests for the quality tools. Run: python3 -m unittest discover -s tools -p 'test_*.py'"""
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+import quality_gates
+import rule_tags
+
+
+def slice_of(slice_id, rules, done=False):
+    return {"id": slice_id, "name": f"slice {slice_id}", "rules": rules, "done": done}
+
+
+class ExpandTest(unittest.TestCase):
+    def test_a_range_expands_to_every_rule_in_it(self):
+        self.assertEqual(rule_tags.expand("SETUP-1..3"), ["SETUP-1", "SETUP-2", "SETUP-3"])
+
+    def test_a_single_rule_is_itself(self):
+        self.assertEqual(rule_tags.expand("SETUP-9"), ["SETUP-9"])
+
+    def test_a_range_of_one_is_that_rule(self):
+        self.assertEqual(rule_tags.expand("HANDLE-5..5"), ["HANDLE-5"])
+
+
+class PageTest(unittest.TestCase):
+    def test_rules_are_the_ids_that_start_a_table_row(self):
+        page = (
+            "| ID | Rule |\n"
+            "| FIND-1 | A homeowner finds a provider. |\n"
+            "| RES-2 | See FIND-1 in a sentence. |\n"
+            "Some text FIND-9 | not a row\n"
+        )
+        self.assertEqual(rule_tags.rules_on_page(page), ["FIND-1", "RES-2"])
+
+    def test_the_real_features_page_has_eighty_one_rules(self):
+        rules = rule_tags.rules_on_page(rule_tags.FEATURES.read_text(encoding="utf-8"))
+        self.assertEqual(len(rules), 81)
+        self.assertEqual(len(set(rules)), 81)
+
+    def test_the_real_slices_cover_the_real_page_exactly(self):
+        rules = rule_tags.rules_on_page(rule_tags.FEATURES.read_text(encoding="utf-8"))
+        slices = json.loads(rule_tags.SLICES.read_text(encoding="utf-8"))["slices"]
+        failures, _ = rule_tags.check(rules, slices, {}, require_all=False)
+        self.assertEqual(failures, [])
+
+
+class TagsInTest(unittest.TestCase):
+    def test_tags_are_read_from_every_java_test_with_the_files_using_them(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tests = Path(tmp)
+            (tests / "a").mkdir()
+            (tests / "a" / "OneTest.java").write_text('@Tag("CHANGE-5")\n@Tag( "PAID-3" )\nvoid x() {}\n')
+            (tests / "TwoTest.java").write_text('@Tag("CHANGE-5") void y() {}\n// not a tag: Tag("RES-1")\n')
+            found = rule_tags.tags_in(tests)
+        self.assertEqual(found["CHANGE-5"], {"a/OneTest.java", "TwoTest.java"})
+        self.assertEqual(found["PAID-3"], {"a/OneTest.java"})
+        self.assertNotIn("RES-1", found)
+
+
+class CheckTest(unittest.TestCase):
+    PAGE = ["FIND-1", "FIND-2", "RES-1"]
+
+    def failures(self, slices, tags=None, require_all=False, page=None):
+        return rule_tags.check(page or self.PAGE, slices, tags or {}, require_all)[0]
+
+    def test_slices_that_cover_the_page_once_each_pass(self):
+        self.assertEqual(self.failures([slice_of(1, ["FIND-1..2"]), slice_of(2, ["RES-1"])]), [])
+
+    def test_a_rule_in_no_slice_fails(self):
+        self.assertIn("RES-1: belongs to no slice in quality/slices.json", self.failures([slice_of(1, ["FIND-1..2"])]))
+
+    def test_a_rule_in_two_slices_fails(self):
+        failures = self.failures([slice_of(1, ["FIND-1..2", "RES-1"]), slice_of(2, ["RES-1"])])
+        self.assertIn("RES-1: belongs to more than one slice (1, 2)", failures)
+
+    def test_a_slice_rule_that_is_not_on_the_page_fails(self):
+        failures = self.failures([slice_of(1, ["FIND-1..2", "RES-1", "RES-2"])])
+        self.assertIn("slice 1: RES-2 is not a rule on the features page", failures)
+
+    def test_a_rule_listed_twice_on_the_page_fails(self):
+        failures = self.failures([slice_of(1, ["FIND-1..2", "RES-1"])], page=self.PAGE + ["RES-1"])
+        self.assertIn("RES-1: appears more than once on the features page", failures)
+
+    def test_a_tag_that_looks_like_a_rule_but_is_not_on_the_page_fails(self):
+        slices = [slice_of(1, ["FIND-1..2", "RES-1"])]
+        failures = self.failures(slices, tags={"RES-99": {"XTest.java"}})
+        self.assertEqual(failures, ['@Tag("RES-99") is not a rule on the features page (XTest.java)'])
+
+    def test_other_tags_are_left_alone(self):
+        slices = [slice_of(1, ["FIND-1..2", "RES-1"])]
+        self.assertEqual(self.failures(slices, tags={"Compliance": {"XTest.java"}, "slow": {"YTest.java"}}), [])
+
+    def test_a_done_slice_needs_every_one_of_its_rules_tagged(self):
+        slices = [slice_of(1, ["FIND-1..2"], done=True), slice_of(2, ["RES-1"])]
+        failures = self.failures(slices, tags={"FIND-1": {"T.java"}})
+        self.assertEqual(failures, ["slice 1 is done but FIND-2 has no test tagged with it"])
+
+    def test_an_open_slice_may_have_untagged_rules(self):
+        self.assertEqual(self.failures([slice_of(1, ["FIND-1..2"]), slice_of(2, ["RES-1"])]), [])
+
+    def test_all_needs_every_rule_on_the_page_tagged(self):
+        slices = [slice_of(1, ["FIND-1..2"]), slice_of(2, ["RES-1"])]
+        failures = self.failures(slices, tags={"FIND-1": {"T.java"}}, require_all=True)
+        self.assertEqual(failures, ["FIND-2: no test is tagged with it", "RES-1: no test is tagged with it"])
+
+    def test_coverage_rows_count_the_tagged_rules_per_slice(self):
+        slices = [slice_of(1, ["FIND-1..2"], done=False), slice_of(2, ["RES-1"], done=True)]
+        _, rows = rule_tags.check(self.PAGE, slices, {"FIND-1": {"T.java"}, "RES-1": {"T.java"}}, False)
+        self.assertEqual(rows, [(1, "slice 1", 1, 2, False), (2, "slice 2", 1, 1, True)])
+
+
+class QualityGatesTest(unittest.TestCase):
+    def test_a_class_belongs_to_its_module_or_its_contexts_layer(self):
+        self.assertEqual(quality_gates.layer_of("com/homa/kernel/Money"), "kernel")
+        self.assertEqual(quality_gates.layer_of("com.homa.kernel.Money$1"), "kernel")
+        self.assertEqual(quality_gates.layer_of("com/homa/reservation/domain/Reservation"), "reservation.domain")
+        self.assertEqual(quality_gates.layer_of("com.homa.reservation.usecase.port.in.Starter"), "reservation.usecase")
+        self.assertEqual(quality_gates.layer_of("com.homa.reservation.infra.persistent.Repo"), "reservation.infra")
+        self.assertEqual(quality_gates.layer_of("com.homa.shared.push.Push"), "shared")
+
+    def test_thresholds_are_ninety_for_kernel_and_domain_and_eighty_for_usecase(self):
+        self.assertEqual(quality_gates.threshold_of("kernel"), 90.0)
+        self.assertEqual(quality_gates.threshold_of("reservation.domain"), 90.0)
+        self.assertEqual(quality_gates.threshold_of("reservation.usecase"), 80.0)
+
+    def test_infra_shared_app_and_ie_have_no_mutation_gate(self):
+        for layer in ("reservation.infra", "shared", "app", "ie"):
+            self.assertIsNone(quality_gates.threshold_of(layer))
+
+    def test_crap_is_the_complexity_when_fully_covered_and_grows_when_not(self):
+        self.assertEqual(quality_gates.crap(3, 1.0), 3)
+        self.assertEqual(quality_gates.crap(3, 0.0), 3 ** 2 + 3)
+        self.assertLess(quality_gates.crap(5, 1.0), quality_gates.CRAP_LIMIT)
+        self.assertGreaterEqual(quality_gates.crap(6, 1.0), quality_gates.CRAP_LIMIT)
+
+
+if __name__ == "__main__":
+    unittest.main()
