@@ -29,8 +29,8 @@ class HandleReservationEventsTest {
 
     @Test
     @Tag("CHAT-2")
-    void aRequestedReservationOpensItsChatBetweenAisyahAndKemasHomeUntilTheWindowEnds() {
-        world.aisyahsSaturdayJobIsRequested();
+    void aRequestedReservationOpensItsChatBetweenTheCustomerAndTheProviderUntilTheWindowEnds() {
+        world.theCustomersSaturdayJobIsRequested();
 
         Chat chat = chat();
 
@@ -47,7 +47,7 @@ class HandleReservationEventsTest {
         String enquiry = world.startEnquiry.start(new StartEnquiryRequest(ChatWorld.AISYAH, ChatWorld.KEMAS_HOME)).chatId();
         world.post.post(new PostMessageRequest(ChatWorld.AISYAH, enquiry, "Do you bring a ladder?", null));
 
-        world.aisyahsSaturdayJobIsRequested();
+        world.theCustomersSaturdayJobIsRequested();
 
         assertThat(world.chats.count()).isEqualTo(2);
         Chat theEnquiry = world.chats.find(new ChatId(enquiry)).orElseThrow();
@@ -60,10 +60,10 @@ class HandleReservationEventsTest {
     @Test
     @Tag("CHAT-1")
     void toldTwiceTheReservationOpensOneChatAndKeepsItsMessages() {
-        world.aisyahsSaturdayJobIsRequested();
+        world.theCustomersSaturdayJobIsRequested();
         world.post.post(new PostMessageRequest(ChatWorld.AISYAH, ChatWorld.RESERVATION, "Hello", null));
 
-        world.aisyahsSaturdayJobIsRequested();
+        world.theCustomersSaturdayJobIsRequested();
 
         assertThat(world.chats.count()).isEqualTo(1);
         assertThat(chat().messages()).hasSize(1);
@@ -72,10 +72,10 @@ class HandleReservationEventsTest {
     @Test
     @Tag("CHAT-5")
     void chatIsReadOnlyWhenTheReservationEndsBeforeItsStart() {
-        world.aisyahsSaturdayJobIsRequested();
+        world.theCustomersSaturdayJobIsRequested();
         world.clockMovesTo(FRIDAY_18_00);
 
-        world.aisyahsSaturdayJobEnds(true);
+        world.theCustomersSaturdayJobEnds(true);
 
         assertThat(chat().readOnlyFrom()).contains(FRIDAY_18_00);
         assertThatThrownBy(() -> world.post.post(new PostMessageRequest(ChatWorld.AISYAH, ChatWorld.RESERVATION, "Why?", null)))
@@ -85,10 +85,10 @@ class HandleReservationEventsTest {
     @Test
     @Tag("CHAT-5")
     void aReservationStoppedAfterTheJobStartedKeepsItsChatOpenUntilTheWindowEnds() {
-        world.aisyahsSaturdayJobIsRequested();
+        world.theCustomersSaturdayJobIsRequested();
         world.clockMovesTo(SATURDAY_10_30);
 
-        world.aisyahsSaturdayJobEnds(false);
+        world.theCustomersSaturdayJobEnds(false);
 
         assertThat(chat().readOnlyFrom()).contains(ChatWorld.SUNDAY_14_00);
         assertThat(world.post
@@ -100,7 +100,7 @@ class HandleReservationEventsTest {
     @Test
     @Tag("CHAT-5")
     void aReservationThatEndsBeforeItsChatWasOpenedIsNotHandledSoItIsDeliveredAgain() {
-        assertThatThrownBy(() -> world.aisyahsSaturdayJobEnds(true))
+        assertThatThrownBy(() -> world.theCustomersSaturdayJobEnds(true))
                 .isInstanceOf(ChatNotFound.class)
                 .hasMessage("The chat of reservation reservation-1 is not opened yet");
         assertThat(world.chats.count()).isZero();

@@ -63,7 +63,7 @@ class ProviderScheduleTest {
 
     @Test
     @Tag("RES-4")
-    void kemasHomeWorksMondayToSaturdayFromEightToSixSoSaturdayTenToTwoIsFree() {
+    void theProviderWorksMondayToSaturdayFromEightToSixSoSaturdayTenToTwoIsFree() {
         ProviderSchedule schedule = kemasHomeWorkingMondayToSaturday();
 
         assertThatCode(() -> schedule.ensureFree(saturday(10, 14), BUFFER)).doesNotThrowAnyException();
@@ -260,7 +260,7 @@ class ProviderScheduleTest {
 
     @Test
     @Tag("RES-12")
-    void aisyahsPaymentConfirmsFirstSoMeiLosesTheSameTime() {
+    void theCustomersPaymentConfirmsFirstSoAnotherCustomerLosesTheSameTime() {
         ProviderSchedule schedule = kemasHomeWorkingMondayToSaturday();
         ReservationId aisyahs = ReservationId.generate();
         ReservationId meis = ReservationId.generate();
@@ -274,7 +274,7 @@ class ProviderScheduleTest {
 
     @Test
     @Tag("RES-12")
-    void meiLosesEvenWhenHerTimeOnlyOverlapsAisyahsByAMinute() {
+    void anotherCustomerLosesEvenWhenHerTimeOnlyOverlapsTheCustomersByAMinute() {
         ProviderSchedule schedule = kemasHomeWorkingMondayToSaturday();
         schedule.claim(ReservationId.generate(), saturday(10, 14), BUFFER);
 

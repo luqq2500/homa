@@ -33,7 +33,7 @@ class PaymentApiTest {
     private String checkoutId;
 
     @BeforeEach
-    void aisyahHasStartedACheckoutAtKemasHome() {
+    void theCustomerHasStartedACheckoutAtTheProvider() {
         app.homa.forgetEverything();
         String kemasHome = app.openKemasHomeOnSaturdays();
         app.homa.post("/customer", app.aisyah(), HomaApp.aisyahRegisters());
@@ -56,7 +56,7 @@ class PaymentApiTest {
 
     @Test
     @Tag("PAID-1")
-    void aisyahOpensThePaymentPageForTheAmountOfHerCheckout() {
+    void theCustomerOpensThePaymentPageForTheAmountOfHerCheckout() {
         Response page = app.homa.post("/payments/checkouts/" + checkoutId, app.aisyah(), null);
 
         assertThat(page.status()).isEqualTo(200);
@@ -94,7 +94,7 @@ class PaymentApiTest {
 
     @Test
     @Tag("PAID-1")
-    void aPaymentGatewayThatIsDownTellsAisyahToTryAgainWithoutRevealingWhatWentWrong() {
+    void aPaymentGatewayThatIsDownTellsTheCustomerToTryAgainWithoutRevealingWhatWentWrong() {
         app.payments.answers("/payments/start", 500, "{\"detail\": \"database password is hunter2\"}");
         try {
             Response unavailable = app.homa.post("/payments/checkouts/" + checkoutId, app.aisyah(), null);

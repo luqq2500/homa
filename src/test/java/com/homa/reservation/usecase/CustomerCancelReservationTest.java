@@ -37,7 +37,7 @@ class CustomerCancelReservationTest {
 
     @Test
     @Tag("CHANGE-4")
-    void aisyahCancelsOnWednesdayAndGetsRm220Back() {
+    void theCustomerCancelsOnWednesdayAndGetsRm220Back() {
         String reservationId = world.aisyahsJobIsReserved();
         world.clockMovesTo(WEDNESDAY_10_00);
 
@@ -86,7 +86,7 @@ class CustomerCancelReservationTest {
 
     @Test
     @Tag("CHANGE-6")
-    void aisyahStopsTheJobAt1030AndPaysRm70AndGetsRm150Back() {
+    void theCustomerStopsTheJobAt1030AndPaysRm70AndGetsRm150Back() {
         String reservationId = world.aisyahsJobIsReserved();
         world.clockMovesTo(Scenes.saturdayAt(10, 30));
 
@@ -98,7 +98,7 @@ class CustomerCancelReservationTest {
 
     @Test
     @Tag("CHANGE-7")
-    void paymentIsToldAtOnceToRefundRm170AndHoldRm50ForKemasHomeUntilTheProtectionWindowEnds() {
+    void paymentIsToldAtOnceToRefundRm170AndHoldRm50ForTheProviderUntilTheProtectionWindowEnds() {
         String reservationId = world.aisyahsJobIsReserved();
         world.clockMovesTo(FRIDAY_22_00);
 
@@ -117,7 +117,7 @@ class CustomerCancelReservationTest {
 
     @Test
     @Tag("CHANGE-4")
-    void cancellingFreesTheTimeOfBothAisyahAndKemasHome() {
+    void cancellingFreesTheTimeOfBothTheCustomerAndTheProvider() {
         String reservationId = world.aisyahsJobIsReserved();
         world.clockMovesTo(WEDNESDAY_10_00);
 
@@ -145,7 +145,7 @@ class CustomerCancelReservationTest {
     @Test
     @Tag("CHANGE-2")
     void aRequestStillWaitingForAnAnswerIsWithdrawnNotCancelled() {
-        String reservationId = world.aisyahPays();
+        String reservationId = world.theCustomerPays();
 
         assertThatThrownBy(() -> aisyahCancels(reservationId))
                 .isInstanceOf(ReservationRuleViolation.class)

@@ -33,7 +33,7 @@ class OnboardProviderTest {
 
     @Test
     @Tag("SETUP-1")
-    void azmanVerifiesWithHisMyKadAndOpensKemasHome() {
+    void aPersonVerifiesWithTheirMyKadAndOpensAProvider() {
         OnboardProviderResponse opened = world.azmanOpensKemasHome();
 
         Provider kemasHome = world.providers.findById(new ProviderId(opened.providerId())).orElseThrow();

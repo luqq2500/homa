@@ -39,7 +39,7 @@ class ProviderReadyTest {
     @Tag("OFFER-1")
     @Tag("FIND-1")
     @Tag("FIND-2")
-    void kemasHomeIsLiveAndFoundByACustomerInSalakTinggi() {
+    void theProviderIsLiveAndFoundByACustomerInSalakTinggi() {
         String azman = app.azman();
 
         // Azman signs in with Google, verifies with his MyKad and opens Kemas Home.
@@ -89,7 +89,7 @@ class ProviderReadyTest {
 
     @Test
     @Tag("SETUP-2")
-    void whatReservationNeedsToKnowIsAnnouncedThroughTheOutboxOnceKemasHomeIsLive() {
+    void whatReservationNeedsToKnowIsAnnouncedThroughTheOutboxOnceTheProviderIsLive() {
         app.openKemasHome();
         app.homa.put("/provider/payout-account", app.azman(), HomaApp.BANK_ACCOUNT);
         app.homa.post("/provider/team/helpers", app.azman(), "{\"verificationId\": \"v-siti\"}");

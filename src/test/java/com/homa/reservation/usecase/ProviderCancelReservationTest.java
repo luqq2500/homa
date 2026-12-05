@@ -35,7 +35,7 @@ class ProviderCancelReservationTest {
 
     @Test
     @Tag("HANDLE-2")
-    void kemasHomeCancelsOnFridayAt20AndAisyahGetsRm220Back() {
+    void theProviderCancelsOnFridayAt20AndTheCustomerGetsRm220Back() {
         String reservationId = world.aisyahsJobIsReserved();
         world.clockMovesTo(FRIDAY_20_00);
 
@@ -48,7 +48,7 @@ class ProviderCancelReservationTest {
 
     @Test
     @Tag("HANDLE-2")
-    void paymentIsToldToRefundAisyahInFullAndTheCancellationIsTheProvidersOwn() {
+    void paymentIsToldToRefundTheCustomerInFullAndTheCancellationIsTheProvidersOwn() {
         String reservationId = world.aisyahsJobIsReserved();
         world.clockMovesTo(FRIDAY_20_00);
 
@@ -65,7 +65,7 @@ class ProviderCancelReservationTest {
 
     @Test
     @Tag("HANDLE-2")
-    void cancellingFreesTheTimeOfBothKemasHomeAndAisyah() {
+    void cancellingFreesTheTimeOfBothTheProviderAndTheCustomer() {
         String reservationId = world.aisyahsJobIsReserved();
         world.clockMovesTo(FRIDAY_20_00);
 
@@ -93,7 +93,7 @@ class ProviderCancelReservationTest {
     @Test
     @Tag("HANDLE-1")
     void aRequestStillWaitingForAnAnswerIsDeclinedNotCancelled() {
-        String reservationId = world.aisyahPays();
+        String reservationId = world.theCustomerPays();
 
         assertThatThrownBy(() -> azmanCancels(reservationId))
                 .isInstanceOf(ReservationRuleViolation.class)

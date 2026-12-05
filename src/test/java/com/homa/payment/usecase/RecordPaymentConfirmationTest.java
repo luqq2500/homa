@@ -19,8 +19,8 @@ class RecordPaymentConfirmationTest {
 
     @Test
     @Tag("PAID-1")
-    void aisyahsRm220IsHeldFromMondayTwentyHundredWhenHerPaymentIsConfirmed() {
-        world.aisyahStartsHerCheckout();
+    void theCustomersRm220IsHeldFromMondayTwentyHundredWhenHerPaymentIsConfirmed() {
+        world.theCustomerStartsHerCheckout();
 
         world.paymentIsConfirmed("card-1");
 
@@ -33,7 +33,7 @@ class RecordPaymentConfirmationTest {
     @Test
     @Tag("RES-8")
     void reservationIsToldThatTheCheckoutWasPaidAndWhen() {
-        world.aisyahStartsHerCheckout();
+        world.theCustomerStartsHerCheckout();
         Instant confirmedAt = world.clock.instant().minusSeconds(5);
 
         world.record.record(new RecordPaymentConfirmationRequest("card-1", PaymentWorld.CHECKOUT, confirmedAt));
@@ -48,8 +48,8 @@ class RecordPaymentConfirmationTest {
 
     @Test
     @Tag("RES-13")
-    void aisyahsBankPaymentConfirmedAfterHerCardRetryIsRefundedInFullAtOnce() {
-        world.aisyahStartsHerCheckout();
+    void theCustomersBankPaymentConfirmedAfterHerCardRetryIsRefundedInFullAtOnce() {
+        world.theCustomerStartsHerCheckout();
         world.clock.advance(Duration.ofMinutes(4));
         world.paymentIsConfirmed("card-1");
         world.clock.advance(Duration.ofMinutes(2));
@@ -65,7 +65,7 @@ class RecordPaymentConfirmationTest {
     @Test
     @Tag("RES-13")
     void reservationIsToldOnlyOnceThatTheCheckoutWasPaid() {
-        world.aisyahStartsHerCheckout();
+        world.theCustomerStartsHerCheckout();
         world.paymentIsConfirmed("card-1");
         world.paymentIsConfirmed("bank-1");
 
@@ -75,7 +75,7 @@ class RecordPaymentConfirmationTest {
     @Test
     @Tag("RES-13")
     void duplicateWebhookIsNotASecondPayment() {
-        world.aisyahStartsHerCheckout();
+        world.theCustomerStartsHerCheckout();
         world.paymentIsConfirmed("card-1");
         world.paymentIsConfirmed("bank-1");
 

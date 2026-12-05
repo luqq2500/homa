@@ -9,8 +9,8 @@ The rules come from the features page (docs/homa-mvp-features.md). Tests name th
   * A tag that looks like a rule ID but is not on the page is a typo, and fails.
   * A slice marked "done" needs every one of its rules tagged by at least one test.
   * With --all, every rule on the page needs a tag: the gate for the finished MVP.
-  * Test method names are camelCase sentences in the project's language: no underscores, no "test" prefix, and acronyms
-    are written as words (`rm25`, not `RM25`).
+  * Test method names are camelCase sentences in the project's language: no underscores, no "test" prefix, acronyms
+    are written as words (`rm25`, not `RM25`), and the example setup's people (Aisyah, Azman, ...) are never named.
 
 Usage: python3 tools/rule_tags.py [--all]
 """
@@ -33,6 +33,9 @@ RANGE = re.compile(r"^([A-Z]+)-(\d+)\.\.(\d+)$")
 TEST_METHOD = re.compile(r"@(?:Parameterized)?Test\b[^\n]*\n(?:\s*@[^\n]*\n)*\s*(?:public |protected |private )?void (\w+)\(")
 CAMEL_CASE = re.compile(r"^[a-z][a-zA-Z0-9]*$")
 ACRONYM = re.compile(r"[A-Z]{3,}|[A-Z]{2}\d")
+# The example setup's people. Tests say customer, provider and helper, so a name does not tie a test to one example.
+PEOPLE = {"aisyah", "azman", "kemas", "siti", "nurul", "farid", "zainab", "mei"}
+WORD = re.compile(r"[A-Z][a-z]*\d*|[a-z]+\d*")
 
 
 def rules_on_page(text):
@@ -71,6 +74,8 @@ def badly_named_tests(tests_dir):
                 bad.append(f"{where} (not camelCase)")
             elif name.startswith("test"):
                 bad.append(f"{where} (starts with \"test\": say what the rule or behaviour is)")
+            elif PEOPLE & {w.lower() for w in WORD.findall(name)}:
+                bad.append(f"{where} (says a person of the example setup: say customer, provider or helper)")
             elif ACRONYM.search(name):
                 bad.append(f"{where} (write acronyms and amounts as words, such as Rm25)")
     return bad

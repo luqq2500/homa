@@ -71,7 +71,7 @@ class FindProvidersTest {
     void aProviderWithNoOfferingIsNotFoundAnywhere() {
         world.azmanOpensKemasHome();
         world.azmanAddsSiti();
-        world.azmanVerifiesHisBankAccount();
+        world.theProviderVerifiesHisBankAccount();
 
         assertThat(findIn("Salak Tinggi").providers()).isEmpty();
     }
@@ -177,7 +177,7 @@ class FindProvidersTest {
     void aReservableProviderWithoutAnOfferingHasNoPage() {
         ProviderId id = new ProviderId(world.azmanOpensKemasHome().providerId());
         world.azmanAddsSiti();
-        world.azmanVerifiesHisBankAccount();
+        world.theProviderVerifiesHisBankAccount();
 
         assertThatThrownBy(() -> world.providerPageViewer.view(new ViewProviderPageRequest(id.value())))
                 .isInstanceOf(ProviderNotFound.class)

@@ -28,7 +28,7 @@ class SupportReadChatTest {
     @Test
     @Tag("CHAT-4")
     void supportCanReadAReservationChat() {
-        world.aisyahsSaturdayJobIsRequested();
+        world.theCustomersSaturdayJobIsRequested();
         world.clockMovesTo(SATURDAY_9_50);
         world.post.post(new PostMessageRequest(ChatWorld.AZMAN, ChatWorld.RESERVATION, "We have arrived at the gate", null));
         world.post.post(new PostMessageRequest(ChatWorld.AISYAH, ChatWorld.RESERVATION, "Coming down", null));
@@ -51,7 +51,7 @@ class SupportReadChatTest {
     @Test
     @Tag("CHAT-4")
     void supportStillReadsTheChatAfterItTurnedReadOnly() {
-        world.aisyahsSaturdayJobIsRequested();
+        world.theCustomersSaturdayJobIsRequested();
         world.post.post(new PostMessageRequest(ChatWorld.AISYAH, ChatWorld.RESERVATION, "Hello", "chat/door.jpg"));
         world.clockMovesTo(MONDAY_9_00);
 
@@ -65,7 +65,7 @@ class SupportReadChatTest {
     @Test
     @Tag("CHAT-3")
     void theEvidenceCarriesTheOffPlatformReminder() {
-        world.aisyahsSaturdayJobIsRequested();
+        world.theCustomersSaturdayJobIsRequested();
 
         assertThat(support(ChatWorld.RESERVATION).reminder()).isEqualTo(Chat.OFF_PLATFORM_REMINDER);
     }

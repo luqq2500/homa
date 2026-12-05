@@ -30,7 +30,7 @@ Two skills live in the repository, in `.github/skills/`, so every contributor an
   of the business does not belong in a domain.
 - A domain type the plan does not name (an ID, a status, an exception) is declared in `quality/plan-additions.json` with the
   reason it is needed. `python3 tools/plan_check.py` fails otherwise.
-- Test names are camelCase sentences in the features' language, each tagged `@Tag("RULE-ID")` (`tools/rule_tags.py`).
+- Test names are camelCase sentences in the features' language, each tagged `@Tag("RULE-ID")` (`tools/rule_tags.py`). They say customer, provider and helper, never the example setup's names (Aisyah, Azman, Kemas Home, Siti, Nurul).
 - The plan's "Test cases" section names every test. Write the test under that exact name; `python3 tools/plan_tests.py` fails
   when a plan test has no method. A test that needs a later slice waits in `quality/plan-tests-pending.json` with its reason,
   and the entry goes when the slice builds it.

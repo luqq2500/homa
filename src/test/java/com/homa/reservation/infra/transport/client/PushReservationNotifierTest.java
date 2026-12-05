@@ -15,7 +15,7 @@ class PushReservationNotifierTest {
 
     @Test
     @Tag("HANDLE-3")
-    void aisyahIsToldTheJobIsCompletedWithTheAfterPhoto() {
+    void theCustomerIsToldTheJobIsCompletedWithTheAfterPhoto() {
         notifier.jobCompleted("GOOGLE:google-aisyah", "reservation-1", "photos/kitchen.jpg");
 
         assertThat(sent)
@@ -35,7 +35,7 @@ class PushReservationNotifierTest {
 
     @Test
     @Tag("RES-15")
-    void aisyahIsToldOfEachAnswerToHerRequest() {
+    void theCustomerIsToldOfEachAnswerToHerRequest() {
         notifier.reserved("GOOGLE:google-aisyah", "reservation-1");
         notifier.declined("GOOGLE:google-aisyah", "reservation-2");
         notifier.expired("GOOGLE:google-aisyah", "reservation-3");

@@ -110,7 +110,7 @@ class ReadModelHandlersTest {
     @Test
     @Tag("RES-10")
     void theHoursAreChangedWithoutLosingTheTimeAReservationHolds() {
-        String reservationId = world.aisyahPays();
+        String reservationId = world.theCustomerPays();
 
         world.providerTermsChanged.handle(new ProviderTermsChangedIE(
                 UUID.randomUUID().toString(),
@@ -140,7 +140,7 @@ class ReadModelHandlersTest {
     @Test
     @Tag("RES-4")
     void theBusyTimeFromTheCalendarsReplacesTheLastAndIsKeptApartFromReservations() {
-        String reservationId = world.aisyahPays();
+        String reservationId = world.theCustomerPays();
         Instant now = world.clock.instant();
         TimeInterval busy = Scenes.saturday(15, 16);
 
@@ -190,7 +190,7 @@ class ReadModelHandlersTest {
     @Test
     @Tag("RES-9")
     void aNewerProfileReplacesTheAddressButNotWhatAnExistingReservationKept() {
-        String reservationId = world.aisyahPays();
+        String reservationId = world.theCustomerPays();
 
         world.customerProfileChanged.handle(new CustomerProfileChangedIE(
                 UUID.randomUUID().toString(),

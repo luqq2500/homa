@@ -288,7 +288,7 @@ class ProviderTest {
 
     @Test
     @Tag("TEAM-4")
-    void nurulResignsAndAzmanRemovesHerTheSameDay() {
+    void theHelperResignsAndTheProviderRemovesHerTheSameDay() {
         Provider kemasHome = kemasHomeOnTheMap();
         kemasHome.addHelper(nurul);
 
@@ -383,7 +383,7 @@ class ProviderTest {
 
     @Test
     @Tag("SETUP-8")
-    void kemasHomeWithNoOpenReservationsClosesItsAccount() {
+    void theProviderWithNoOpenReservationsClosesItsAccount() {
         Provider kemasHome = kemasHomeOnTheMap();
 
         kemasHome.close(0);

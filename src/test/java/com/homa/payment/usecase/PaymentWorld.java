@@ -50,7 +50,7 @@ final class PaymentWorld {
     final RetryFailedTransfer retry = new RetryFailedTransfer(payouts, accounts, transfers, clock);
 
     /** Aisyah's checkout of RM220 started. */
-    void aisyahStartsHerCheckout() {
+    void theCustomerStartsHerCheckout() {
         checkoutStarted.handle(new CheckoutStartedIE(
                 UUID.randomUUID().toString(), clock.instant(), CHECKOUT, "aisyah-1", AISYAH, TOTAL));
     }
@@ -61,8 +61,8 @@ final class PaymentWorld {
     }
 
     /** Aisyah starts her checkout and her card payment is confirmed. */
-    void aisyahPays() {
-        aisyahStartsHerCheckout();
+    void theCustomerPays() {
+        theCustomerStartsHerCheckout();
         paymentIsConfirmed("card-1");
     }
 
@@ -87,7 +87,7 @@ final class PaymentWorld {
     }
 
     /** Kemas Home's job was marked Completed: it earned {@code earning}, and the Protection Window ends on Sunday at 14:00. */
-    void kemasHomeCompletesTheJob(Money earning) {
+    void theProviderCompletesTheJob(Money earning) {
         reservationCompleted.handle(new ReservationCompletedIE(
                 UUID.randomUUID().toString(),
                 clock.instant(),
@@ -99,12 +99,12 @@ final class PaymentWorld {
     }
 
     /** Aisyah's reservation was completed, and Kemas Home earned the whole RM220. */
-    void kemasHomeCompletesAisyahsJob() {
-        kemasHomeCompletesTheJob(TOTAL);
+    void theProviderCompletesTheCustomersJob() {
+        theProviderCompletesTheJob(TOTAL);
     }
 
     /** The Provider context says Kemas Home's payout account is {@code reference}, verified or not, as of now. */
-    void kemasHomesPayoutAccountIs(String reference, boolean verified) {
+    void theProvidersPayoutAccountIs(String reference, boolean verified) {
         payoutAccountChanged.handle(
                 new PayoutAccountChangedIE(UUID.randomUUID().toString(), clock.instant(), KEMAS_HOME, reference, verified));
     }

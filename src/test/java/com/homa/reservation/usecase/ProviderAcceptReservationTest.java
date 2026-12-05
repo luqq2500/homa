@@ -18,8 +18,8 @@ class ProviderAcceptReservationTest {
 
     @Test
     @Tag("RES-15")
-    void azmanAcceptsAisyahsRequestAndItIsReserved() {
-        String reservationId = world.aisyahPays();
+    void theProviderAcceptsTheCustomersRequestAndItIsReserved() {
+        String reservationId = world.theCustomerPays();
         world.clock.advance(Duration.ofHours(2));
 
         AcceptReservationResponse response =
@@ -31,8 +31,8 @@ class ProviderAcceptReservationTest {
 
     @Test
     @Tag("RES-15")
-    void acceptingKeepsTheTimeHeldForAisyah() {
-        String reservationId = world.aisyahPays();
+    void acceptingKeepsTheTimeHeldForTheCustomer() {
+        String reservationId = world.theCustomerPays();
 
         world.accept.accept(new AcceptReservationRequest(ReservationWorld.AZMAN, reservationId));
 
@@ -43,8 +43,8 @@ class ProviderAcceptReservationTest {
 
     @Test
     @Tag("RES-15")
-    void aisyahCannotAcceptHerOwnRequest() {
-        String reservationId = world.aisyahPays();
+    void theCustomerCannotAcceptHerOwnRequest() {
+        String reservationId = world.theCustomerPays();
 
         assertThatThrownBy(() -> world.accept.accept(new AcceptReservationRequest(ReservationWorld.AISYAH, reservationId)))
                 .isInstanceOf(ReservationNotFound.class);
@@ -55,7 +55,7 @@ class ProviderAcceptReservationTest {
     @Tag("RES-15")
     @Tag("SETUP-3")
     void providerCannotActOnAnotherProvidersReservation() {
-        String reservationId = world.aisyahPays();
+        String reservationId = world.theCustomerPays();
 
         assertThatThrownBy(() -> world.accept.accept(new AcceptReservationRequest("GOOGLE:google-rina", reservationId)))
                 .isInstanceOf(ReservationNotFound.class)
@@ -73,7 +73,7 @@ class ProviderAcceptReservationTest {
     @Tag("RES-16")
     @Tag("RES-15")
     void acceptanceAfterTheDeadlineFailsBeforeTheExpiryJobRuns() {
-        String reservationId = world.aisyahPays();
+        String reservationId = world.theCustomerPays();
         world.clock.advance(Duration.ofHours(24).plusMinutes(5));
 
         assertThatThrownBy(() -> world.accept.accept(new AcceptReservationRequest(ReservationWorld.AZMAN, reservationId)))
@@ -87,7 +87,7 @@ class ProviderAcceptReservationTest {
     @Test
     @Tag("RES-15")
     void aReservationThatWasAlreadyAcceptedCannotBeAcceptedAgain() {
-        String reservationId = world.aisyahPays();
+        String reservationId = world.theCustomerPays();
         world.accept.accept(new AcceptReservationRequest(ReservationWorld.AZMAN, reservationId));
 
         assertThatThrownBy(() -> world.accept.accept(new AcceptReservationRequest(ReservationWorld.AZMAN, reservationId)))

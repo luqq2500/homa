@@ -45,7 +45,7 @@ class RemindProvidersToCompleteTest {
 
     @Test
     @Tag("HANDLE-4")
-    void kemasHomeIsNotRemindedMoreThanTwiceHoweverLongTheJobStaysUnmarked() {
+    void theProviderIsNotRemindedMoreThanTwiceHoweverLongTheJobStaysUnmarked() {
         world.aisyahsJobIsReservedAndTheClockMovesToSaturday(16, 0);
         world.remindToComplete.remind();
         world.remindToComplete.remind();
@@ -77,8 +77,8 @@ class RemindProvidersToCompleteTest {
 
     @Test
     @Tag("HANDLE-4")
-    void aRequestKemasHomeNeverAnsweredIsNotRemindedAbout() {
-        world.aisyahPays();
+    void aRequestTheProviderNeverAnsweredIsNotRemindedAbout() {
+        world.theCustomerPays();
         clockMovesTo(16, 0);
 
         assertThat(world.remindToComplete.remind()).isZero();
@@ -88,7 +88,7 @@ class RemindProvidersToCompleteTest {
     @Test
     @Tag("HANDLE-4")
     void everyJobThatEndedWithoutBeingMarkedCompletedIsRemindedAbout() {
-        String aisyahsJob = world.aisyahPays();
+        String aisyahsJob = world.theCustomerPays();
         world.accept.accept(new AcceptReservationRequest(ReservationWorld.AZMAN, aisyahsJob));
         String meisJob = world.startsACheckout(Scenes.mei(), ReservationWorld.KEMAS_HOME, 15, 1, 1).checkoutId();
         world.paymentIsConfirmed(meisJob);

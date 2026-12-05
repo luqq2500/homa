@@ -55,8 +55,8 @@ class PartyPostMessageTest {
 
     @Test
     @Tag("CHAT-2")
-    void azmanSendsAPhotoOfSitiAndNurulOnFridayWithNoWords() {
-        world.aisyahsSaturdayJobIsRequested();
+    void theProviderSendsAPhotoOfTheHelpersOnFridayWithNoWords() {
+        world.theCustomersSaturdayJobIsRequested();
         world.clockMovesTo(FRIDAY_18_00);
 
         PostMessageResponse photo = says(ChatWorld.AZMAN, ChatWorld.RESERVATION, null, "chat/siti-and-nurul.jpg");
@@ -69,7 +69,7 @@ class PartyPostMessageTest {
     @Test
     @Tag("CHAT-2")
     void aMessageWithoutWordsOrAPhotoIsRefused() {
-        world.aisyahsSaturdayJobIsRequested();
+        world.theCustomersSaturdayJobIsRequested();
 
         assertThatThrownBy(() -> says(ChatWorld.AISYAH, ChatWorld.RESERVATION, "  ", null))
                 .isInstanceOf(ChatRuleViolation.class);
@@ -77,8 +77,8 @@ class PartyPostMessageTest {
 
     @Test
     @Tag("CHAT-2")
-    void aisyahWritesAboutAMissedCornerOnSundayMorningWhileTheWindowIsOpen() {
-        world.aisyahsSaturdayJobIsRequested();
+    void theCustomerWritesAboutAMissedCornerOnSundayMorningWhileTheWindowIsOpen() {
+        world.theCustomersSaturdayJobIsRequested();
         world.clockMovesTo(SUNDAY_10_00);
 
         PostMessageResponse message = says(ChatWorld.AISYAH, ChatWorld.RESERVATION, "You missed a corner", null);
@@ -88,8 +88,8 @@ class PartyPostMessageTest {
 
     @Test
     @Tag("CHAT-2")
-    void aisyahCanStillWriteOneMinuteBeforeTheProtectionWindowEnds() {
-        world.aisyahsSaturdayJobIsRequested();
+    void theCustomerCanStillWriteOneMinuteBeforeTheProtectionWindowEnds() {
+        world.theCustomersSaturdayJobIsRequested();
         world.clockMovesTo(SUNDAY_13_59);
 
         assertThat(says(ChatWorld.AISYAH, ChatWorld.RESERVATION, "One last thing", null).text())
@@ -98,8 +98,8 @@ class PartyPostMessageTest {
 
     @Test
     @Tag("CHAT-5")
-    void aisyahCannotReplyOnMondayBecauseTheProtectionWindowHasEnded() {
-        world.aisyahsSaturdayJobIsRequested();
+    void theCustomerCannotReplyOnMondayBecauseTheProtectionWindowHasEnded() {
+        world.theCustomersSaturdayJobIsRequested();
         world.clockMovesTo(MONDAY_9_00);
 
         assertThatThrownBy(() -> says(ChatWorld.AISYAH, ChatWorld.RESERVATION, "Thank you", null))
@@ -109,10 +109,10 @@ class PartyPostMessageTest {
 
     @Test
     @Tag("CHAT-5")
-    void aisyahCannotWriteOnceHerReservationWasCancelledBeforeTheJob() {
-        world.aisyahsSaturdayJobIsRequested();
+    void theCustomerCannotWriteOnceHerReservationWasCancelledBeforeTheJob() {
+        world.theCustomersSaturdayJobIsRequested();
         world.clockMovesTo(FRIDAY_18_00);
-        world.aisyahsSaturdayJobEnds(true);
+        world.theCustomersSaturdayJobEnds(true);
 
         assertThatThrownBy(() -> says(ChatWorld.AISYAH, ChatWorld.RESERVATION, "Sorry", null))
                 .isInstanceOf(ChatRuleViolation.class);
@@ -122,7 +122,7 @@ class PartyPostMessageTest {
     @Tag("CHAT-5")
     void anEnquiryStillTakesMessagesAfterAReservationChatWentReadOnly() {
         String enquiry = anEnquiry();
-        world.aisyahsSaturdayJobIsRequested();
+        world.theCustomersSaturdayJobIsRequested();
         world.clockMovesTo(MONDAY_9_00);
 
         assertThat(says(ChatWorld.AISYAH, enquiry, "Can I book you again?", null).text())
@@ -131,8 +131,8 @@ class PartyPostMessageTest {
 
     @Test
     @Tag("CHAT-1")
-    void meiCannotWriteInAisyahsChatAndItReadsAsNotFound() {
-        world.aisyahsSaturdayJobIsRequested();
+    void anotherCustomerCannotWriteInTheCustomersChatAndItReadsAsNotFound() {
+        world.theCustomersSaturdayJobIsRequested();
 
         assertThatThrownBy(() -> says(ChatWorld.MEI, ChatWorld.RESERVATION, "Hello", null))
                 .isInstanceOf(ChatNotFound.class)
@@ -142,7 +142,7 @@ class PartyPostMessageTest {
     @Test
     @Tag("CHAT-1")
     void aPersonWhoIsNotRegisteredAtAllCannotWriteInAChat() {
-        world.aisyahsSaturdayJobIsRequested();
+        world.theCustomersSaturdayJobIsRequested();
 
         assertThatThrownBy(() -> says("GOOGLE:google-stranger", ChatWorld.RESERVATION, "Hello", null))
                 .isInstanceOf(ChatNotFound.class);

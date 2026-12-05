@@ -21,7 +21,7 @@ class CustomerTest {
 
     @Test
     @Tag("RES-1")
-    void aisyahRegistersWithHerNameHerAddressItsCityAnArrivalNoteAndTheTerms() {
+    void theCustomerRegistersWithHerNameHerAddressItsCityAnArrivalNoteAndTheTerms() {
         Customer aisyah = aisyah();
 
         assertThat(aisyah.name()).isEqualTo("Aisyah");

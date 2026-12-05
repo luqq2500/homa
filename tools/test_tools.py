@@ -33,7 +33,7 @@ class TestNamesTest(unittest.TestCase):
             return rule_tags.badly_named_tests(tests)
 
     def test_a_camel_case_sentence_is_fine(self):
-        source = '@Test\n@Tag("SETUP-1")\nvoid azmanVerifiesWithHisMyKadAndOpensKemasHome() {}\n'
+        source = '@Test\n@Tag("SETUP-1")\nvoid aPersonVerifiesWithTheirMyKadAndOpensAProvider() {}\n'
         self.assertEqual(self.names_in(source), [])
 
     def test_an_article_before_a_word_is_not_an_acronym(self):
@@ -55,6 +55,12 @@ class TestNamesTest(unittest.TestCase):
 
     def test_a_name_that_starts_with_a_capital_is_refused(self):
         self.assertEqual(len(self.names_in("@Test\nvoid Verified() {}\n")), 1)
+
+    def test_a_person_of_the_example_setup_is_refused(self):
+        bad = self.names_in("@Test\nvoid aisyahRegisters() {}\n")
+        self.assertEqual(len(bad), 1)
+        self.assertIn("say customer, provider or helper", bad[0])
+        self.assertEqual(len(self.names_in("@Test\nvoid theProviderIsKemasHome() {}\n")), 1)
 
     def test_a_method_that_is_not_a_test_is_left_alone(self):
         self.assertEqual(self.names_in("void helper_with_underscores() {}\n"), [])

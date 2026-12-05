@@ -33,7 +33,7 @@ class TeamTest {
 
     @Test
     @Tag("TEAM-1")
-    void azmanAddsSitiWhoIsVerifiedOnHisPhone() {
+    void theProviderAddsTheHelperWhoIsVerifiedOnHisPhone() {
         ProviderId id = new ProviderId(world.azmanOpensKemasHome().providerId());
         world.verification.finished("v-siti", CheckBuilder.siti().build());
 
@@ -86,7 +86,7 @@ class TeamTest {
 
     @Test
     @Tag("TEAM-2")
-    void azmanSometimesJoinsJobsAsAHelperWhenNurulIsOnLeave() {
+    void theProviderSometimesJoinsJobsAsAHelperWhenAHelperIsOnLeave() {
         ProviderId id = new ProviderId(world.azmanOpensKemasHome().providerId());
         PersonId azmanId = kemasHome(id).personId();
 
@@ -97,7 +97,7 @@ class TeamTest {
 
     @Test
     @Tag("TEAM-3")
-    void nurulIsDeactivatedForLeaveAndReactivatedWhenSheIsBack() {
+    void theHelperIsDeactivatedForLeaveAndReactivatedWhenSheIsBack() {
         ProviderId id = new ProviderId(world.azmanOpensKemasHome().providerId());
         String nurul = world.azmanAddsNurul();
 
@@ -110,7 +110,7 @@ class TeamTest {
 
     @Test
     @Tag("TEAM-4")
-    void nurulResignsAndAzmanRemovesHerTheSameDay() {
+    void theHelperResignsAndTheProviderRemovesHerTheSameDay() {
         ProviderId id = new ProviderId(world.azmanOpensKemasHome().providerId());
         String nurul = world.azmanAddsNurul();
 

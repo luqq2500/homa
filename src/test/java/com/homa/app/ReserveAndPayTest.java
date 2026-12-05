@@ -46,7 +46,7 @@ class ReserveAndPayTest {
     private String kemasHome;
 
     @BeforeEach
-    void kemasHomeIsLiveAndAisyahAndFaridAreCustomers() {
+    void theProviderIsLiveAndTwoCustomersExist() {
         app.homa.forgetEverything();
         kemasHome = app.openKemasHomeOnSaturdays();
         app.homa.post("/customer", app.aisyah(), HomaApp.aisyahRegisters());
@@ -125,7 +125,7 @@ class ReserveAndPayTest {
     @Tag("RES-8")
     @Tag("RES-15")
     @Tag("PAID-1")
-    void aisyahsSaturdayReservationGoesFromRequestedToReservedWhenKemasHomeAccepts() {
+    void theCustomersSaturdayReservationGoesFromRequestedToReservedWhenTheProviderAccepts() {
         Response started = app.homa.post(
                 "/reservations/checkouts", app.aisyah(), HomaApp.checkoutAt(kemasHome, saturday, "10:00", 120));
         assertThat(started.status()).isEqualTo(201);
@@ -310,7 +310,7 @@ class ReserveAndPayTest {
 
     @Test
     @Tag("CHANGE-2")
-    void aisyahWithdrawsARequestedReservationAndIsRefundedInFullAndTheTimeIsFreeAgain() {
+    void theCustomerWithdrawsARequestedReservationAndIsRefundedInFullAndTheTimeIsFreeAgain() {
         String checkoutId = startCheckout(app.aisyah(), "10:00");
         String payment = pay(app.aisyah(), checkoutId);
 
@@ -328,7 +328,7 @@ class ReserveAndPayTest {
 
     @Test
     @Tag("HANDLE-1")
-    void kemasHomeDeclinesARequestedReservationAndAisyahIsRefundedInFull() {
+    void theProviderDeclinesARequestedReservationAndTheCustomerIsRefundedInFull() {
         String checkoutId = startCheckout(app.aisyah(), "10:00");
         String payment = pay(app.aisyah(), checkoutId);
 
@@ -344,7 +344,7 @@ class ReserveAndPayTest {
     @Test
     @Tag("RES-17")
     @Tag("RES-16")
-    void aRequestKemasHomeNeverAnswersExpiresAtItsDeadlineAndAisyahIsRefundedInFull() {
+    void aRequestTheProviderNeverAnswersExpiresAtItsDeadlineAndTheCustomerIsRefundedInFull() {
         String checkoutId = startCheckout(app.aisyah(), "10:00");
         String payment = pay(app.aisyah(), checkoutId);
         Instant deadline = Instant.parse(

@@ -33,7 +33,7 @@ class ReservationApiTest {
     private String kemasHome;
 
     @BeforeEach
-    void kemasHomeIsLiveAndAisyahIsACustomer() {
+    void theProviderIsLiveAndACustomerExists() {
         app.homa.forgetEverything();
         kemasHome = app.openKemasHomeOnSaturdays();
         app.homa.post("/customer", app.aisyah(), HomaApp.aisyahRegisters());
@@ -148,7 +148,7 @@ class ReservationApiTest {
 
     @Test
     @Tag("RES-4")
-    void aJobOnADayKemasHomeDoesNotWorkOrAfterItsHoursIsRefused() {
+    void aJobOnADayTheProviderDoesNotWorkOrAfterItsHoursIsRefused() {
         Response onAMonday = checkout(app.aisyah(), HomaApp.checkoutAt(kemasHome, saturday.plusDays(2), "10:00", 120));
         Response afterHours = checkout(app.aisyah(), HomaApp.checkoutAt(kemasHome, saturday, "16:00", 120));
 
@@ -160,7 +160,7 @@ class ReservationApiTest {
 
     @Test
     @Tag("RES-10")
-    void aCheckoutForTimeKemasHomeAlreadyHoldsIsRefusedUntilThatTimeIsFreeAgain() {
+    void aCheckoutForTimeTheProviderAlreadyHoldsIsRefusedUntilThatTimeIsFreeAgain() {
         String reservationId = aRequestedReservation();
         app.homa.post("/customer", app.farid(), HomaApp.aisyahRegisters());
         String overlapping = HomaApp.checkoutAt(kemasHome, saturday, "11:00", 120);
@@ -186,7 +186,7 @@ class ReservationApiTest {
 
     @Test
     @Tag("RES-18")
-    void moreHelpersThanKemasHomeHasActiveIsRefused() {
+    void moreHelpersThanTheProviderHasActiveIsRefused() {
         String fiveHelpers = """
                 {"providerId": "%s", "jobs": ["kitchen cleaning"], "date": "%s", "startTime": "10:00", "minutes": 120,
                  "helpers": 5}""".formatted(kemasHome, saturday);
@@ -199,7 +199,7 @@ class ReservationApiTest {
 
     @Test
     @Tag("RES-9")
-    void theReservationShowsWhatAisyahSawAtCheckout() {
+    void theReservationShowsWhatTheCustomerSawAtCheckout() {
         String reservationId = aRequestedReservation();
 
         Response seen = app.homa.get("/reservations/" + reservationId, app.aisyah());
@@ -320,7 +320,7 @@ class ReservationApiTest {
 
     @Test
     @Tag("CHANGE-4")
-    void aisyahSeesWhatCancellingCostsAndCancelsForFreeMoreThanADayBeforeTheJob() {
+    void theCustomerSeesWhatCancellingCostsAndCancelsForFreeMoreThanADayBeforeTheJob() {
         String reservationId = aReservedReservation();
         String path = "/reservations/" + reservationId;
 
@@ -338,7 +338,7 @@ class ReservationApiTest {
 
     @Test
     @Tag("HANDLE-2")
-    void kemasHomeCancelsAReservedReservationAndAisyahIsRefundedInFull() {
+    void theProviderCancelsAReservedReservationAndTheCustomerIsRefundedInFull() {
         String reservationId = aReservedReservation();
 
         Response cancelled = app.homa.post("/reservations/" + reservationId + "/provider-cancel", app.azman(), null);

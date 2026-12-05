@@ -33,11 +33,11 @@ class CalendarSyncTest {
     private ProviderId kemasHome;
     private PersonId azman;
 
-    private void azmanConnects(String code) {
+    private void theProviderConnects(String code) {
         world.calendarConnector.connect(new ConnectCalendarRequest(GOOGLE, AZMAN, code));
     }
 
-    private void kemasHomeIsLive() {
+    private void theProviderIsLive() {
         kemasHome = world.kemasHomeGoesLive();
         azman = world.providers.findById(kemasHome).orElseThrow().personId();
     }
@@ -48,21 +48,21 @@ class CalendarSyncTest {
 
     @Test
     @Tag("OFFER-4")
-    void azmanConnectsHisExternalCalendar() {
-        kemasHomeIsLive();
+    void theProviderConnectsHisExternalCalendar() {
+        theProviderIsLive();
 
-        azmanConnects("google-cal");
+        theProviderConnects("google-cal");
 
         assertThat(sync().connections()).containsExactly(new CalendarConnection("cal-google-cal"));
     }
 
     @Test
     @Tag("OFFER-4")
-    void azmanConnectsASecondCalendarAndKeepsTheFirst() {
-        kemasHomeIsLive();
-        azmanConnects("google-cal");
+    void theProviderConnectsASecondCalendarAndKeepsTheFirst() {
+        theProviderIsLive();
+        theProviderConnects("google-cal");
 
-        azmanConnects("outlook-cal");
+        theProviderConnects("outlook-cal");
 
         assertThat(sync().connections())
                 .containsExactly(new CalendarConnection("cal-google-cal"), new CalendarConnection("cal-outlook-cal"));
@@ -79,8 +79,8 @@ class CalendarSyncTest {
     @Test
     @Tag("OFFER-4")
     void aSyncedTuesdayAppointmentBlocksThatTime() {
-        kemasHomeIsLive();
-        azmanConnects("google-cal");
+        theProviderIsLive();
+        theProviderConnects("google-cal");
         world.calendarReader.busyIn("google-cal", TUESDAY_AFTERNOON);
 
         world.calendarSyncer.syncAll();
@@ -97,9 +97,9 @@ class CalendarSyncTest {
     @Test
     @Tag("OFFER-4")
     void everyCalendarOfTheProviderIsReadForTheNextSixtyDays() {
-        kemasHomeIsLive();
-        azmanConnects("google-cal");
-        azmanConnects("outlook-cal");
+        theProviderIsLive();
+        theProviderConnects("google-cal");
+        theProviderConnects("outlook-cal");
         world.calendarReader.busyIn("google-cal", TUESDAY_AFTERNOON);
         world.calendarReader.busyIn("outlook-cal", THURSDAY_MORNING);
 
@@ -114,7 +114,7 @@ class CalendarSyncTest {
     @Test
     @Tag("OFFER-4")
     void aProviderWithNoCalendarIsNotSynced() {
-        kemasHomeIsLive();
+        theProviderIsLive();
 
         world.calendarSyncer.syncAll();
 
@@ -125,8 +125,8 @@ class CalendarSyncTest {
     @Test
     @Tag("OFFER-4")
     void aSyncThatChangesNothingTellsNoOne() {
-        kemasHomeIsLive();
-        azmanConnects("google-cal");
+        theProviderIsLive();
+        theProviderConnects("google-cal");
         world.calendarReader.busyIn("google-cal", TUESDAY_AFTERNOON);
         world.calendarSyncer.syncAll();
 
@@ -140,14 +140,14 @@ class CalendarSyncTest {
     @Test
     @Tag("OFFER-4")
     void workingHoursAndSyncedEventsArePublished() {
-        kemasHomeIsLive();
+        theProviderIsLive();
         world.workingHoursSetter.set(new SetWorkingHoursRequest(
                 GOOGLE,
                 AZMAN,
                 List.of(
                         new SetWorkingHoursRequest.Day("MONDAY", "08:00", "18:00"),
                         new SetWorkingHoursRequest.Day("TUESDAY", "08:00", "18:00"))));
-        azmanConnects("google-cal");
+        theProviderConnects("google-cal");
         world.calendarReader.busyIn("google-cal", TUESDAY_AFTERNOON);
 
         world.calendarSyncer.syncAll();
@@ -162,8 +162,8 @@ class CalendarSyncTest {
     @Test
     @Tag("OFFER-4")
     void aSyncThatFreesTimeTellsReservationToo() {
-        kemasHomeIsLive();
-        azmanConnects("google-cal");
+        theProviderIsLive();
+        theProviderConnects("google-cal");
         world.calendarReader.busyIn("google-cal", TUESDAY_AFTERNOON);
         world.calendarSyncer.syncAll();
 
@@ -177,8 +177,8 @@ class CalendarSyncTest {
     @Test
     @Tag("OFFER-5")
     void providerIsToldWhenCalendarSyncFails() {
-        kemasHomeIsLive();
-        azmanConnects("google-cal");
+        theProviderIsLive();
+        theProviderConnects("google-cal");
         world.calendarReader.busyIn("google-cal", TUESDAY_AFTERNOON);
         world.calendarSyncer.syncAll();
         world.calendarReader.goesDown("google-cal");
@@ -195,8 +195,8 @@ class CalendarSyncTest {
     @Test
     @Tag("OFFER-5")
     void theProviderIsToldOnceWhileTheFailureLastsAndAgainAfterItRecoversAndFailsAgain() {
-        kemasHomeIsLive();
-        azmanConnects("google-cal");
+        theProviderIsLive();
+        theProviderConnects("google-cal");
         world.calendarReader.goesDown("google-cal");
 
         world.calendarSyncer.syncAll();
@@ -215,8 +215,8 @@ class CalendarSyncTest {
     @Test
     @Tag("OFFER-5")
     void aFailedSyncOfOneProviderDoesNotStopTheOthers() {
-        kemasHomeIsLive();
-        azmanConnects("google-cal");
+        theProviderIsLive();
+        theProviderConnects("google-cal");
         world.calendarReader.goesDown("google-cal");
         // A second provider that syncs fine.
         Provider other = Provider.restore(

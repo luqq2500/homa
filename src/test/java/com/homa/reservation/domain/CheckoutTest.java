@@ -57,7 +57,7 @@ class CheckoutTest {
 
     @Test
     @Tag("RES-3")
-    void theJobIsAtTheAddressOnAisyahsProfile() {
+    void theJobIsAtTheAddressOnTheCustomersProfile() {
         assertThat(Scenes.aisyahsCheckout().address())
                 .isEqualTo(new HomeAddress("12 Jalan Salak 3", "Salak Tinggi", "Guardhouse: say unit B-12-3"));
     }
@@ -247,7 +247,7 @@ class CheckoutTest {
 
     @Test
     @Tag("RES-18")
-    void onlyActiveHelpersCountSoADeactivatedHelperLowersWhatAisyahCanChoose() {
+    void onlyActiveHelpersCountSoADeactivatedHelperLowersWhatTheCustomerCanChoose() {
         ProviderTerms nurulOnLeave = ProviderTermsBuilder.kemasHome().activeHelpers(1).build();
 
         assertThatThrownBy(() -> kitchenAt(nurulOnLeave, LocalTime.of(10, 0), Duration.ofHours(4), 2, MONDAY_20_00))
@@ -257,7 +257,7 @@ class CheckoutTest {
 
     @Test
     @Tag("RES-9")
-    void theCheckoutKeepsTheTermsItWasPricedAtEvenWhenKemasHomeRaisesItsRate() {
+    void theCheckoutKeepsTheTermsItWasPricedAtEvenWhenTheProviderRaisesItsRate() {
         Checkout aisyahsCheckout = Scenes.aisyahsCheckout();
 
         ProviderTerms raised = ProviderTermsBuilder.kemasHome().rate(Money.ofRinggit(30)).build();
@@ -283,7 +283,7 @@ class CheckoutTest {
 
     @Test
     @Tag("RES-9")
-    void theCheckoutKeepsTheAddressShownAtCheckoutWhenAisyahMovesHouseAfterwards() {
+    void theCheckoutKeepsTheAddressShownAtCheckoutWhenTheCustomerMovesHouseAfterwards() {
         Checkout atCheckout = Scenes.aisyahsCheckout();
 
         CustomerProfile movedToCyberjaya = new CustomerProfile(

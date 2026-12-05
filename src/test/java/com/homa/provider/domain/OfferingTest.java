@@ -53,7 +53,7 @@ class OfferingTest {
 
     @Test
     @Tag("OFFER-1")
-    void kemasHomePicksItsJobsAndCitiesFromHomasPresets() {
+    void theProviderPicksItsJobsAndCitiesFromHomasPresets() {
         Offering offering = kemasHome();
 
         offering.choose(
@@ -167,7 +167,7 @@ class OfferingTest {
 
     @Test
     @Tag("OFFER-4")
-    void kemasHomeWorksMondayToSaturdayEightToSix() {
+    void theProviderWorksMondayToSaturdayEightToSix() {
         Offering offering = kemasHome();
 
         offering.setWorkingHours(mondayToSaturday());

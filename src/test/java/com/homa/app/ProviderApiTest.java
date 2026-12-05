@@ -449,7 +449,7 @@ class ProviderApiTest {
 
     @Test
     @Tag("SETUP-8")
-    void kemasHomeWithNoOpenReservationsClosesAndCustomersNoLongerFindIt() {
+    void theProviderWithNoOpenReservationsClosesAndCustomersNoLongerFindIt() {
         String providerId = app.openKemasHomeOnSaturdays();
         assertThat(app.homa.get("/providers/" + providerId, null).status()).isEqualTo(200);
 

@@ -151,11 +151,11 @@ started with a provider that can be reserved.
 
 Every rule ID on the features page is tested by at least one test tagged with it, such as `@Tag("CHANGE-5")`.
 
-Test method names are camelCase sentences in the language of the features page: the people (`azmanAddsSiti…`), the
-words of the domain (customer, provider, helper, payout account, reservable) and what should happen, not how it is built.
+Test method names are camelCase sentences in the language of the features page: the roles (`theProviderAddsAHelper…`, never the
+example setup's people), the words of the domain (customer, provider, helper, payout account, reservable) and what should happen, not how it is built.
 They name behaviour, such as `aForeignerCannotOpenAProviderAndNothingIsKept`, never `testOnboard` or `returns422`.
 Write amounts and acronyms as words (`Rm25`, not `RM25`). `tools/rule_tags.py` fails a name that is not camelCase, starts
-with `test`, or has such a capital run. Anything under "Not in the MVP" stays out of the code completely.
+with `test`, has such a capital run, or names one of the example setup's people. Anything under "Not in the MVP" stays out of the code completely.
 
 ## Following the plan
 

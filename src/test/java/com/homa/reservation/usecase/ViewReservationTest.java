@@ -20,8 +20,8 @@ class ViewReservationTest {
 
     @Test
     @Tag("RES-8")
-    void aisyahSeesHerRequestedReservationWithWhatSheBooked() {
-        String reservationId = world.aisyahPays();
+    void theCustomerSeesHerRequestedReservationWithWhatSheBooked() {
+        String reservationId = world.theCustomerPays();
 
         ViewReservationResponse seen = world.view.view(new ViewReservationRequest(ReservationWorld.AISYAH, reservationId));
 
@@ -40,8 +40,8 @@ class ViewReservationTest {
 
     @Test
     @Tag("RES-9")
-    void theReservationShowsTheAddressAisyahHadAtCheckout() {
-        String reservationId = world.aisyahPays();
+    void theReservationShowsTheAddressTheCustomerHadAtCheckout() {
+        String reservationId = world.theCustomerPays();
 
         ViewReservationResponse seen = world.view.view(new ViewReservationRequest(ReservationWorld.AZMAN, reservationId));
 
@@ -52,8 +52,8 @@ class ViewReservationTest {
 
     @Test
     @Tag("RES-15")
-    void azmanSeesTheReservationReservedAfterHeAcceptsIt() {
-        String reservationId = world.aisyahPays();
+    void theProviderSeesTheReservationReservedAfterHeAcceptsIt() {
+        String reservationId = world.theCustomerPays();
         world.accept.accept(new AcceptReservationRequest(ReservationWorld.AZMAN, reservationId));
 
         assertThat(world.view.view(new ViewReservationRequest(ReservationWorld.AZMAN, reservationId)).status())
@@ -65,8 +65,8 @@ class ViewReservationTest {
     @Test
     @Tag("RES-14")
     void aReservationAtAnInstantProviderHasNoDeadline() {
-        world.kemasHomeAnnounces(ProviderTermsBuilder.kemasHome().instant());
-        String reservationId = world.aisyahPays();
+        world.theProviderAnnounces(ProviderTermsBuilder.kemasHome().instant());
+        String reservationId = world.theCustomerPays();
 
         ViewReservationResponse seen = world.view.view(new ViewReservationRequest(ReservationWorld.AISYAH, reservationId));
 
@@ -77,7 +77,7 @@ class ViewReservationTest {
     @Test
     @Tag("RES-8")
     void aPersonWhoIsNeitherTheCustomerNorTheProviderSeesNothing() {
-        String reservationId = world.aisyahPays();
+        String reservationId = world.theCustomerPays();
 
         assertThatThrownBy(() -> world.view.view(new ViewReservationRequest(ReservationWorld.MEI, reservationId)))
                 .isInstanceOf(ReservationNotFound.class);

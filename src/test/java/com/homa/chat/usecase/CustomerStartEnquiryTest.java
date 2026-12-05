@@ -23,7 +23,7 @@ class CustomerStartEnquiryTest {
 
     @Test
     @Tag("CHAT-1")
-    void aisyahStartsAnEnquiryWithKemasHomeThatIsOpen() {
+    void theCustomerStartsAnEnquiryWithTheProviderThatIsOpen() {
         StartEnquiryResponse enquiry = asks(ChatWorld.AISYAH);
 
         assertThat(enquiry.kind()).isEqualTo("ENQUIRY");
@@ -40,7 +40,7 @@ class CustomerStartEnquiryTest {
 
     @Test
     @Tag("CHAT-1")
-    void askingAgainReturnsTheEnquiryAisyahAlreadyHasWithKemasHome() {
+    void askingAgainReturnsTheEnquiryTheCustomerAlreadyHasWithTheProvider() {
         StartEnquiryResponse first = asks(ChatWorld.AISYAH);
 
         StartEnquiryResponse second = asks(ChatWorld.AISYAH);
@@ -51,7 +51,7 @@ class CustomerStartEnquiryTest {
 
     @Test
     @Tag("CHAT-1")
-    void meiHasAnEnquiryOfHerOwnWithKemasHome() {
+    void anotherCustomerHasAnEnquiryOfHerOwnWithTheProvider() {
         StartEnquiryResponse aisyahs = asks(ChatWorld.AISYAH);
 
         StartEnquiryResponse meis = asks(ChatWorld.MEI);
@@ -90,7 +90,7 @@ class CustomerStartEnquiryTest {
     @Tag("CHAT-1")
     void aProviderThatCannotBeReservedAnyMoreCannotBeAsked() {
         world.clockMovesTo(Instant.parse("2026-12-08T12:00:00Z"));
-        world.kemasHomeAnnounces(false, world.clock.instant());
+        world.theProviderAnnounces(false, world.clock.instant());
 
         assertThatThrownBy(() -> asks(ChatWorld.AISYAH)).isInstanceOf(ProviderNotFound.class);
     }

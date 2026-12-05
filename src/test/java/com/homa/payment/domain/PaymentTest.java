@@ -96,7 +96,7 @@ class PaymentTest {
 
     @Test
     @Tag("PAID-1")
-    void theHeldMoneyGoesBackToAisyahInFullInThePaymentItWasTakenIn() {
+    void theHeldMoneyGoesBackToTheCustomerInFullInThePaymentItWasTakenIn() {
         Payment payment = aisyahsCheckout();
         payment.confirm(CARD, MONDAY_20_00);
 
@@ -204,7 +204,7 @@ class PaymentTest {
 
     @Test
     @Tag("PAID-4")
-    void aisyahCancelsOnFridayAndGetsRm170BackWhileKemasHomesRm50StaysHeld() {
+    void theCustomerCancelsOnFridayAndGetsRm170BackWhileTheProvidersRm50StaysHeld() {
         Payment payment = aisyahsCheckout();
         payment.confirm(CARD, MONDAY_20_00);
 

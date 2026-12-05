@@ -132,7 +132,7 @@ class ReservationCompletionTest {
 
     @Test
     @Tag("HANDLE-3")
-    void aRequestKemasHomeHasNotAcceptedCannotBeCompleted() {
+    void aRequestTheProviderHasNotAcceptedCannotBeCompleted() {
         Reservation reservation = Reservation.request(Scenes.aisyahsCheckout(), KEMAS_HOME, MONDAY_20_00);
 
         assertThatThrownBy(() -> reservation.complete(JOB_END, KITCHEN_PHOTO))
@@ -266,7 +266,7 @@ class ReservationCompletionTest {
 
     @Test
     @Tag("HANDLE-4")
-    void aRequestKemasHomeHasNotAcceptedIsNotRemindedAbout() {
+    void aRequestTheProviderHasNotAcceptedIsNotRemindedAbout() {
         Reservation reservation = Reservation.request(Scenes.aisyahsCheckout(), KEMAS_HOME, MONDAY_20_00);
 
         assertThat(reservation.completionReminderDue(saturdayAt(16, 0))).isFalse();

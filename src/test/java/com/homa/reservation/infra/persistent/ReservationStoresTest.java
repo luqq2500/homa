@@ -273,7 +273,7 @@ class ReservationStoresTest {
 
     @Test
     @Tag("CHANGE-3")
-    void whenAzmanAcceptsAndAisyahWithdrawsTogetherOnlyTheFirstOneRecordedIsKept() {
+    void whenTheProviderAcceptsAndTheCustomerWithdrawsTogetherOnlyTheFirstOneRecordedIsKept() {
         Reservation request = aisyahsRequest();
         reservations.save(request);
         Reservation azmansView = reservations.find(request.id()).orElseThrow();
@@ -455,7 +455,7 @@ class ReservationStoresTest {
 
     @Test
     @Tag("CHANGE-3")
-    void whenAzmanCancelsAndAisyahCancelsTogetherOnlyTheFirstOneRecordedIsKept() {
+    void whenTheProviderCancelsAndTheCustomerCancelsTogetherOnlyTheFirstOneRecordedIsKept() {
         Reservation reserved = reservedForSaturday();
         Reservation azmansView = reservations.find(reserved.id()).orElseThrow();
         Reservation aisyahsView = reservations.find(reserved.id()).orElseThrow();

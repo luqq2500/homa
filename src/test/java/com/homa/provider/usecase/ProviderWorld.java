@@ -100,7 +100,7 @@ final class ProviderWorld {
         return helperAdder.add(new AddHelperRequest(GOOGLE, AZMAN, "v-nurul")).personId();
     }
 
-    void azmanVerifiesHisBankAccount() {
+    void theProviderVerifiesHisBankAccount() {
         payoutAccountChanger.change(new ChangePayoutAccountRequest(GOOGLE, AZMAN, "maybank"));
     }
 
@@ -124,7 +124,7 @@ final class ProviderWorld {
     /** Kemas Home is live: Azman is verified, his bank account is verified, Siti is added and the offering is set. */
     ProviderId kemasHomeGoesLive() {
         OnboardProviderResponse opened = azmanOpensKemasHome();
-        azmanVerifiesHisBankAccount();
+        theProviderVerifiesHisBankAccount();
         azmanAddsSiti();
         offeringEditor.edit(kemasHomeOffering());
         return new ProviderId(opened.providerId());

@@ -29,7 +29,7 @@ class ProviderCompleteJobTest {
 
     @Test
     @Tag("HANDLE-3")
-    void atTwoPmAzmanMarksTheJobCompletedWithAPhotoOfTheKitchen() {
+    void atTwoPmTheProviderMarksTheJobCompletedWithAPhotoOfTheKitchen() {
         String reservationId = world.aisyahsJobIsReservedAndTheClockMovesToSaturday(14, 0);
 
         CompleteJobResponse response = world.completeJob.complete(azmanCompletes(reservationId, KITCHEN));
@@ -79,8 +79,8 @@ class ProviderCompleteJobTest {
 
     @Test
     @Tag("HANDLE-3")
-    void aRequestKemasHomeHasNotAcceptedCannotBeCompleted() {
-        String reservationId = world.aisyahPays();
+    void aRequestTheProviderHasNotAcceptedCannotBeCompleted() {
+        String reservationId = world.theCustomerPays();
         world.clock.advance(Duration.between(world.clock.instant(), Scenes.saturdayAt(14, 0)));
 
         assertThatThrownBy(() -> world.completeJob.complete(azmanCompletes(reservationId, KITCHEN)))
@@ -136,7 +136,7 @@ class ProviderCompleteJobTest {
     @Test
     @Tag("JOB-2")
     @Tag("PAID-2")
-    void paymentIsToldThatKemasHomeEarnedTheWholeTotalAndWhenTheProtectionWindowEnds() {
+    void paymentIsToldThatTheProviderEarnedTheWholeTotalAndWhenTheProtectionWindowEnds() {
         String reservationId = world.aisyahsJobIsReservedAndTheClockMovesToSaturday(14, 0);
 
         CompleteJobResponse response = world.completeJob.complete(azmanCompletes(reservationId, KITCHEN));
@@ -155,7 +155,7 @@ class ProviderCompleteJobTest {
 
     @Test
     @Tag("JOB-2")
-    void theJobIsPaidAsTheHoursBookedWhenKemasHomeMarksItOnMonday() {
+    void theJobIsPaidAsTheHoursBookedWhenTheProviderMarksItOnMonday() {
         String reservationId = world.aisyahsJobIsReservedAndTheClockMovesToSaturday(14, 0);
         world.clock.advance(Duration.ofDays(2));
 
@@ -167,7 +167,7 @@ class ProviderCompleteJobTest {
 
     @Test
     @Tag("HANDLE-3")
-    void aCompletedJobDoesNotHoldKemasHomesTimeAnyMore() {
+    void aCompletedJobDoesNotHoldTheProvidersTimeAnyMore() {
         String reservationId = world.aisyahsJobIsReservedAndTheClockMovesToSaturday(14, 0);
         assertThat(world.providerSchedules.load(ReservationWorld.KEMAS_HOME).held()).hasSize(1);
 

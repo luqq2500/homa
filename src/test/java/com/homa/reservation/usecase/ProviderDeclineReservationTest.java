@@ -26,8 +26,8 @@ class ProviderDeclineReservationTest {
 
     @Test
     @Tag("HANDLE-1")
-    void azmanDeclinesAisyahsRequestAndSheIsRefundedInFull() {
-        String reservationId = world.aisyahPays();
+    void theProviderDeclinesTheCustomersRequestAndSheIsRefundedInFull() {
+        String reservationId = world.theCustomerPays();
 
         DeclineReservationResponse response =
                 world.decline.decline(new DeclineReservationRequest(ReservationWorld.AZMAN, reservationId));
@@ -40,8 +40,8 @@ class ProviderDeclineReservationTest {
 
     @Test
     @Tag("HANDLE-1")
-    void paymentIsToldToRefundAisyahInFullAndTheProviderEarnsNothing() {
-        String reservationId = world.aisyahPays();
+    void paymentIsToldToRefundTheCustomerInFullAndTheProviderEarnsNothing() {
+        String reservationId = world.theCustomerPays();
 
         world.decline.decline(new DeclineReservationRequest(ReservationWorld.AZMAN, reservationId));
 
@@ -59,8 +59,8 @@ class ProviderDeclineReservationTest {
 
     @Test
     @Tag("RES-10")
-    void aDeclineFreesTheProvidersTimeForMei() {
-        String reservationId = world.aisyahPays();
+    void aDeclineFreesTheProvidersTimeForAnotherCustomer() {
+        String reservationId = world.theCustomerPays();
 
         world.decline.decline(new DeclineReservationRequest(ReservationWorld.AZMAN, reservationId));
 
@@ -70,8 +70,8 @@ class ProviderDeclineReservationTest {
 
     @Test
     @Tag("RES-11")
-    void aDeclineFreesAisyahsTimeToo() {
-        String reservationId = world.aisyahPays();
+    void aDeclineFreesTheCustomersTimeToo() {
+        String reservationId = world.theCustomerPays();
 
         world.decline.decline(new DeclineReservationRequest(ReservationWorld.AZMAN, reservationId));
 
@@ -81,7 +81,7 @@ class ProviderDeclineReservationTest {
     @Test
     @Tag("HANDLE-1")
     void onlyTheProviderOfTheRequestCanDeclineIt() {
-        String reservationId = world.aisyahPays();
+        String reservationId = world.theCustomerPays();
 
         assertThatThrownBy(() -> world.decline.decline(new DeclineReservationRequest(ReservationWorld.AISYAH, reservationId)))
                 .isInstanceOf(ReservationNotFound.class);
@@ -92,7 +92,7 @@ class ProviderDeclineReservationTest {
     @Test
     @Tag("HANDLE-1")
     void aReservationThatWasAcceptedCannotBeDeclined() {
-        String reservationId = world.aisyahPays();
+        String reservationId = world.theCustomerPays();
         world.accept.accept(new AcceptReservationRequest(ReservationWorld.AZMAN, reservationId));
 
         assertThatThrownBy(() -> world.decline.decline(new DeclineReservationRequest(ReservationWorld.AZMAN, reservationId)))

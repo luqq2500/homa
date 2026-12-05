@@ -43,7 +43,7 @@ class CancelAndRefundTest {
     private String kemasHome;
 
     @BeforeEach
-    void kemasHomeHasTwoHelpersAndAisyahIsACustomer() {
+    void theProviderHasTwoHelpersAndACustomerExists() {
         app.homa.forgetEverything();
         app.payments.forgetReceived();
         kemasHome = app.openKemasHomeOnSaturdays();
@@ -98,7 +98,7 @@ class CancelAndRefundTest {
         });
     }
 
-    private void theFeeWaitsAndThenKemasHomeIsPaid(long netSen) {
+    private void theFeeWaitsAndThenTheProviderIsPaid(long netSen) {
         Eventually.within(Duration.ofSeconds(10), () -> assertThat(
                         jdbc().sql("SELECT status FROM payout").query(String.class).list())
                 .containsExactly("WAITING"));
@@ -116,7 +116,7 @@ class CancelAndRefundTest {
     @Test
     @Tag("CHANGE-4")
     @Tag("CHANGE-7")
-    void aisyahCancelsMoreThanADayBeforeTheJobAndGetsRm220BackAtOnceWithNothingForKemasHome() {
+    void theCustomerCancelsMoreThanADayBeforeTheJobAndGetsRm220BackAtOnceWithNothingForTheProvider() {
         String reservationId = aReservedJob();
 
         Response quote = app.homa.get("/reservations/" + reservationId + "/cancellation", app.aisyah());
@@ -134,7 +134,7 @@ class CancelAndRefundTest {
     @Tag("CHANGE-5")
     @Tag("CHANGE-7")
     @Tag("PAID-3")
-    void aisyahCancelsOnFridayAt22AndPaysRm50GetsRm170BackAtOnceAndKemasHomeGetsRm42Point25OnSunday() {
+    void theCustomerCancelsOnFridayAt22AndPaysRm50GetsRm170BackAtOnceAndTheProviderGetsRm42Point25OnSunday() {
         String reservationId = aReservedJob();
         app.clock.moveTo(jobStart.minus(Duration.ofHours(12)));
 
@@ -146,14 +146,14 @@ class CancelAndRefundTest {
         assertThat(cancelled.json().get("customerPaysSen").asLong()).isEqualTo(5_000);
         assertThat(cancelled.json().get("customerRefundSen").asLong()).isEqualTo(17_000);
         theRefundIsSentAtOnce(reservationId, 17_000);
-        theFeeWaitsAndThenKemasHomeIsPaid(4_225);
+        theFeeWaitsAndThenTheProviderIsPaid(4_225);
     }
 
     @Test
     @Tag("CHANGE-6")
     @Tag("CHANGE-7")
     @Tag("PAID-3")
-    void aisyahStopsTheJobAt1030AndPaysRm70GetsRm150BackAndKemasHomeGetsRm59Point15OnSunday() {
+    void theCustomerStopsTheJobAt1030AndPaysRm70GetsRm150BackAndTheProviderGetsRm59Point15OnSunday() {
         String reservationId = aReservedJob();
         app.clock.moveTo(jobStart.plus(Duration.ofMinutes(30)));
 
@@ -163,13 +163,13 @@ class CancelAndRefundTest {
         assertThat(cancelled.json().get("customerPaysSen").asLong()).isEqualTo(7_000);
         assertThat(cancelled.json().get("customerRefundSen").asLong()).isEqualTo(15_000);
         theRefundIsSentAtOnce(reservationId, 15_000);
-        theFeeWaitsAndThenKemasHomeIsPaid(5_915);
+        theFeeWaitsAndThenTheProviderIsPaid(5_915);
     }
 
     @Test
     @Tag("HANDLE-2")
     @Tag("CHANGE-7")
-    void kemasHomeCancelsOnFridayAt20AndAisyahGetsRm220BackWithNothingForKemasHome() {
+    void theProviderCancelsOnFridayAt20AndTheCustomerGetsRm220BackWithNothingForTheProvider() {
         String reservationId = aReservedJob();
         app.clock.moveTo(jobStart.minus(Duration.ofHours(14)));
 
@@ -185,7 +185,7 @@ class CancelAndRefundTest {
 
     @Test
     @Tag("CHANGE-4")
-    void theTimeIsFreeAgainAfterTheCancellationSoAisyahCanReserveSaturdayAgain() {
+    void theTimeIsFreeAgainAfterTheCancellationSoTheCustomerCanReserveSaturdayAgain() {
         String reservationId = aReservedJob();
         app.homa.post("/reservations/" + reservationId + "/cancel", app.aisyah(), null);
 
@@ -198,7 +198,7 @@ class CancelAndRefundTest {
 
     @Test
     @Tag("SETUP-8")
-    void kemasHomeMustCancelAisyahsSaturdayReservationBeforeItCanClose() {
+    void theProviderMustCancelTheCustomersSaturdayReservationBeforeItCanClose() {
         String reservationId = aReservedJob();
         Eventually.within(Duration.ofSeconds(10), () -> {
             Response refused = app.homa.post("/provider/close", app.azman(), null);

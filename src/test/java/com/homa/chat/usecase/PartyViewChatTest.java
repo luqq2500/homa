@@ -31,8 +31,8 @@ class PartyViewChatTest {
 
     @Test
     @Tag("CHAT-2")
-    void aisyahAndAzmanBothSeeTheMessagesInTheOrderTheyWereSent() {
-        world.aisyahsSaturdayJobIsRequested();
+    void theCustomerAndTheProviderBothSeeTheMessagesInTheOrderTheyWereSent() {
+        world.theCustomersSaturdayJobIsRequested();
         says(ChatWorld.AISYAH, "Hello Azman", null);
         world.clockMovesTo(FRIDAY_18_00);
         says(ChatWorld.AZMAN, null, "chat/siti-and-nurul.jpg");
@@ -57,15 +57,15 @@ class PartyViewChatTest {
     @Test
     @Tag("CHAT-3")
     void theChatCarriesTheOffPlatformReminder() {
-        world.aisyahsSaturdayJobIsRequested();
+        world.theCustomersSaturdayJobIsRequested();
 
         assertThat(sees(ChatWorld.AISYAH, ChatWorld.RESERVATION).reminder()).isEqualTo(Chat.OFF_PLATFORM_REMINDER);
     }
 
     @Test
     @Tag("CHAT-5")
-    void aisyahCanReadSaturdaysChatOnMondayButItIsReadOnly() {
-        world.aisyahsSaturdayJobIsRequested();
+    void theCustomerCanReadSaturdaysChatOnMondayButItIsReadOnly() {
+        world.theCustomersSaturdayJobIsRequested();
         says(ChatWorld.AZMAN, "We are on our way", null);
         world.clockMovesTo(MONDAY_9_00);
 
@@ -90,8 +90,8 @@ class PartyViewChatTest {
 
     @Test
     @Tag("CHAT-1")
-    void meiAndAnUnknownPersonAndAMissingChatAreAllNotFound() {
-        world.aisyahsSaturdayJobIsRequested();
+    void anotherCustomerAndAnUnknownPersonAndAMissingChatAreAllNotFound() {
+        world.theCustomersSaturdayJobIsRequested();
 
         assertThatThrownBy(() -> sees(ChatWorld.MEI, ChatWorld.RESERVATION)).isInstanceOf(ChatNotFound.class);
         assertThatThrownBy(() -> sees("GOOGLE:google-stranger", ChatWorld.RESERVATION)).isInstanceOf(ChatNotFound.class);

@@ -51,7 +51,7 @@ class CustomerScheduleTest {
 
     @Test
     @Tag("RES-11")
-    void whenAReservationEndsAisyahCanReserveThatTimeAgain() {
+    void whenAReservationEndsTheCustomerCanReserveThatTimeAgain() {
         ReservationId first = ReservationId.generate();
         aisyah.claim(first, saturday(10, 14));
 

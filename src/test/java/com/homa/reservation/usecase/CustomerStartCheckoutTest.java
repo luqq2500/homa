@@ -29,8 +29,8 @@ class CustomerStartCheckoutTest {
 
     @Test
     @Tag("RES-3")
-    void aisyahPicksKitchenCleaningAndLaundryFoldingOnSaturdayAtTenForFourHoursWithTwoHelpers() {
-        StartCheckoutResponse response = world.aisyahStartsHerCheckout();
+    void theCustomerPicksKitchenCleaningAndLaundryFoldingOnSaturdayAtTenForFourHoursWithTwoHelpers() {
+        StartCheckoutResponse response = world.theCustomerStartsHerCheckout();
 
         Checkout checkout = world.checkouts.find(new ReservationId(response.checkoutId())).orElseThrow();
         assertThat(checkout.customerId()).isEqualTo(Scenes.aisyah().id());
@@ -44,8 +44,8 @@ class CustomerStartCheckoutTest {
 
     @Test
     @Tag("RES-3")
-    void theCheckoutUsesTheAddressOnAisyahsProfile() {
-        world.aisyahStartsHerCheckout();
+    void theCheckoutUsesTheAddressOnTheCustomersProfile() {
+        world.theCustomerStartsHerCheckout();
 
         assertThat(world.checkouts.only().address()).isEqualTo(Scenes.aisyah().address());
     }
@@ -65,7 +65,7 @@ class CustomerStartCheckoutTest {
     @Test
     @Tag("RES-7")
     void theTotalIsTheRateTimesTheHoursTimesTheHelpersPlusTheTravelFee() {
-        StartCheckoutResponse response = world.aisyahStartsHerCheckout();
+        StartCheckoutResponse response = world.theCustomerStartsHerCheckout();
 
         assertThat(response.totalSen()).isEqualTo(Money.ofRinggit(220).sen());
         assertThat(world.checkouts.only().total()).isEqualTo(Money.ofRinggit(220));
@@ -74,7 +74,7 @@ class CustomerStartCheckoutTest {
     @Test
     @Tag("RES-7")
     void startingCheckoutPublishesTheAmountToPay() {
-        StartCheckoutResponse response = world.aisyahStartsHerCheckout();
+        StartCheckoutResponse response = world.theCustomerStartsHerCheckout();
 
         List<CheckoutStartedIE> told = world.publisher.published(CheckoutStartedIE.class);
         assertThat(told).hasSize(1);
@@ -89,8 +89,8 @@ class CustomerStartCheckoutTest {
     @Test
     @Tag("RES-7")
     void aCheckoutHoldsNoTimeUntilItIsPaid() {
-        world.aisyahStartsHerCheckout();
-        world.aisyahStartsHerCheckout();
+        world.theCustomerStartsHerCheckout();
+        world.theCustomerStartsHerCheckout();
 
         assertThat(world.providerSchedules.load(ReservationWorld.KEMAS_HOME).held()).isEmpty();
         assertThat(world.customerSchedules.load(Scenes.aisyah().id()).held()).isEmpty();
@@ -113,7 +113,7 @@ class CustomerStartCheckoutTest {
         schedule.updateBusy(world.clock.instant(), List.of(Scenes.saturday(9, 11)));
         world.providerSchedules.save(schedule);
 
-        assertThatThrownBy(world::aisyahStartsHerCheckout)
+        assertThatThrownBy(world::theCustomerStartsHerCheckout)
                 .isInstanceOf(CannotReserve.class)
                 .hasMessage("The provider is busy at that time");
     }
@@ -165,7 +165,7 @@ class CustomerStartCheckoutTest {
     @Test
     @Tag("RES-10")
     void aCheckoutBeforeTheEndOfAnotherReservationPlusTheBufferIsNotStarted() {
-        world.aisyahPays();
+        world.theCustomerPays();
 
         assertThatThrownBy(() -> world.startsACheckout(Scenes.mei(), ReservationWorld.KEMAS_HOME, 14, 2, 1))
                 .isInstanceOf(CannotReserve.class)
@@ -177,8 +177,8 @@ class CustomerStartCheckoutTest {
     @Tag("RES-11")
     void aCustomerWhoAlreadyHasAReservationAtThatTimeCannotStartAnotherCheckout() {
         ProviderId cyberjayaCare = new ProviderId("cyberjaya-care");
-        world.kemasHomeAnnounces(ProviderTermsBuilder.kemasHome().named("cyberjaya-care", "GOOGLE:google-rina"));
-        world.aisyahPays();
+        world.theProviderAnnounces(ProviderTermsBuilder.kemasHome().named("cyberjaya-care", "GOOGLE:google-rina"));
+        world.theCustomerPays();
 
         assertThatThrownBy(() -> world.startsACheckout(Scenes.aisyah(), cyberjayaCare, 12, 2, 1))
                 .isInstanceOf(CannotReserve.class)
@@ -188,7 +188,7 @@ class CustomerStartCheckoutTest {
     @Test
     @Tag("RES-9")
     void theCheckoutKeepsTheRateItWasPricedAtWhenTheProviderRaisesItLater() {
-        String checkoutId = world.aisyahStartsHerCheckout().checkoutId();
+        String checkoutId = world.theCustomerStartsHerCheckout().checkoutId();
         world.providerTerms.save(ProviderTermsBuilder.kemasHome().rate(Money.ofRinggit(30)).build());
 
         assertThat(world.checkouts.find(new ReservationId(checkoutId)).orElseThrow().total())

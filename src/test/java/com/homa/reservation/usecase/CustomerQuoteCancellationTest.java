@@ -76,7 +76,7 @@ class CustomerQuoteCancellationTest {
     @Test
     @Tag("CHANGE-2")
     void aRequestStillWaitingForAnAnswerHasNoCancellationToQuote() {
-        String reservationId = world.aisyahPays();
+        String reservationId = world.theCustomerPays();
 
         assertThatThrownBy(() -> aisyahAsks(reservationId))
                 .isInstanceOf(ReservationRuleViolation.class)

@@ -33,7 +33,7 @@ class ChangePayoutAccountTest {
 
     @Test
     @Tag("SETUP-2")
-    void kemasHomeGoesLiveOnceAzmansBankAccountIsVerifiedAndSitiIsAdded() {
+    void theProviderGoesLiveOnceTheProvidersBankAccountIsVerifiedAndTheHelperIsAdded() {
         ProviderId id = new ProviderId(world.azmanOpensKemasHome().providerId());
         world.azmanAddsSiti();
         assertThat(provider(id).reservable()).isFalse();
@@ -94,7 +94,7 @@ class ChangePayoutAccountTest {
 
     @Test
     @Tag("SETUP-7")
-    void kemasHomeChangesBanksAndTheNewAccountReplacesTheOld() {
+    void theProviderChangesBanksAndTheNewAccountReplacesTheOld() {
         ProviderId id = world.kemasHomeGoesLive();
 
         world.payoutAccountChanger.change(new ChangePayoutAccountRequest(GOOGLE, AZMAN, "cimb"));

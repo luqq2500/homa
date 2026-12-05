@@ -17,8 +17,8 @@ class CustomerPayCheckoutTest {
 
     @Test
     @Tag("PAID-1")
-    void aisyahPaysHerCheckoutOnThePageThePaymentProviderOpensForHer() {
-        world.aisyahStartsHerCheckout();
+    void theCustomerPaysHerCheckoutOnThePageThePaymentProviderOpensForHer() {
+        world.theCustomerStartsHerCheckout();
 
         PayCheckoutResponse response =
                 world.pay.pay(new PayCheckoutRequest(PaymentWorld.AISYAH, PaymentWorld.CHECKOUT));
@@ -31,8 +31,8 @@ class CustomerPayCheckoutTest {
 
     @Test
     @Tag("RES-13")
-    void aisyahCanTryAgainWhileHerFirstPaymentIsNotConfirmed() {
-        world.aisyahStartsHerCheckout();
+    void theCustomerCanTryAgainWhileHerFirstPaymentIsNotConfirmed() {
+        world.theCustomerStartsHerCheckout();
         world.pay.pay(new PayCheckoutRequest(PaymentWorld.AISYAH, PaymentWorld.CHECKOUT));
 
         PayCheckoutResponse again =
@@ -44,8 +44,8 @@ class CustomerPayCheckoutTest {
 
     @Test
     @Tag("PAID-1")
-    void aCheckoutThatIsNotAisyahsCannotBePaidByMei() {
-        world.aisyahStartsHerCheckout();
+    void aCheckoutThatIsNotTheCustomersCannotBePaidByAnotherCustomer() {
+        world.theCustomerStartsHerCheckout();
 
         assertThatThrownBy(() -> world.pay.pay(new PayCheckoutRequest("GOOGLE:google-mei", PaymentWorld.CHECKOUT)))
                 .isInstanceOf(PaymentNotFound.class)
@@ -63,7 +63,7 @@ class CustomerPayCheckoutTest {
     @Test
     @Tag("PAID-1")
     void aCheckoutThatIsAlreadyPaidTakesNoMorePayments() {
-        world.aisyahPays();
+        world.theCustomerPays();
 
         assertThatThrownBy(() -> world.pay.pay(new PayCheckoutRequest(PaymentWorld.AISYAH, PaymentWorld.CHECKOUT)))
                 .isInstanceOf(PaymentRuleViolation.class)

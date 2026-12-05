@@ -41,7 +41,7 @@ class CustomerApiTest {
 
     @Test
     @Tag("RES-1")
-    void aisyahRegistersAndGetsHerCustomerId() {
+    void theCustomerRegistersAndGetsHerCustomerId() {
         Response response = app.homa.post("/customer", app.aisyah(), HomaApp.aisyahRegisters());
 
         assertThat(response.status()).isEqualTo(201);
@@ -81,7 +81,7 @@ class CustomerApiTest {
 
     @Test
     @Tag("RES-1")
-    void otherContextsHearThatAisyahRegistered() {
+    void otherContextsHearThatTheCustomerRegistered() {
         app.homa.post("/customer", app.aisyah(), HomaApp.aisyahRegisters());
 
         assertThat(jdbc().sql("SELECT count(*) FROM outbox WHERE type LIKE '%CustomerProfileChangedIE'"

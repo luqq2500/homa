@@ -100,7 +100,7 @@ class ReservationCancellationTest {
 
     @Test
     @Tag("CHANGE-4")
-    void aisyahCancelsOnWednesdayAndGetsRm220Back() {
+    void theCustomerCancelsOnWednesdayAndGetsRm220Back() {
         Reservation reservation = reservedForAisyah();
 
         MoneyOutcome outcome = reservation.cancelByCustomer(WEDNESDAY_10_00);
@@ -123,7 +123,7 @@ class ReservationCancellationTest {
 
     @Test
     @Tag("CHANGE-4")
-    void aReservationThatWasRequestedAndAcceptedIsCancelledForFreeAtOnceWhenKemasHomeTakesInstantReservations() {
+    void aReservationThatWasRequestedAndAcceptedIsCancelledForFreeAtOnceWhenTheProviderTakesInstantReservations() {
         ProviderTerms instant = ProviderTermsBuilder.kemasHome().instant().build();
         Reservation reservation = Reservation.request(
                 Scenes.checkout(aisyah(), instant, 10, 4, 2), instant, MONDAY_20_00);
@@ -163,7 +163,7 @@ class ReservationCancellationTest {
 
     @Test
     @Tag("CHANGE-5")
-    void aisyahStillPaysOnlyRm50OneSecondBeforeTheJobStarts() {
+    void theCustomerStillPaysOnlyRm50OneSecondBeforeTheJobStarts() {
         MoneyOutcome outcome = reservedForAisyah().cancelByCustomer(saturdayAt(10, 0).minusSeconds(1));
 
         assertCustomerGetsBack(outcome, Money.ofRinggit(170), Money.ofRinggit(50));

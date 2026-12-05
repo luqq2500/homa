@@ -28,7 +28,7 @@ class ChatApiTest {
     private String kemasHome;
 
     @BeforeEach
-    void kemasHomeIsOpenAndAisyahIsACustomer() {
+    void theProviderIsOpenAndACustomerExists() {
         app.homa.forgetEverything();
         kemasHome = app.openKemasHomeOnSaturdays();
         app.homa.post("/customer", app.aisyah(), HomaApp.aisyahRegisters());

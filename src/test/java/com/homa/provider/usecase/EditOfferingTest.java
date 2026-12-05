@@ -55,7 +55,7 @@ class EditOfferingTest {
     @Tag("OFFER-2")
     @Tag("OFFER-3")
     @Tag("OFFER-6")
-    void kemasHomeSetsItsOfferingAndKeepsHomasDefaultsForTheRest() {
+    void theProviderSetsItsOfferingAndKeepsHomasDefaultsForTheRest() {
         ProviderId id = new ProviderId(world.azmanOpensKemasHome().providerId());
 
         world.offeringEditor.edit(world.kemasHomeOffering());
@@ -224,7 +224,7 @@ class EditOfferingTest {
 
     @Test
     @Tag("OFFER-4")
-    void kemasHomeWorksMondayToSaturdayEightToSix() {
+    void theProviderWorksMondayToSaturdayEightToSix() {
         ProviderId id = world.kemasHomeGoesLive();
 
         world.workingHoursSetter.set(new SetWorkingHoursRequest(

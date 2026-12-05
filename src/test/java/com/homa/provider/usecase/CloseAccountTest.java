@@ -29,12 +29,12 @@ class CloseAccountTest {
         world.closer.close(new CloseAccountRequest(GOOGLE, AZMAN));
     }
 
-    private void aisyahsSaturdayReservationIsMade(ProviderId kemasHome, String reservationId) {
+    private void theCustomersSaturdayReservationIsMade(ProviderId kemasHome, String reservationId) {
         world.reservationRequested.handle(new ReservationRequestedIE(
                 "e-" + reservationId, AT, reservationId, "aisyah-1", kemasHome.value(), AT, AT, AT));
     }
 
-    private void aisyahsReservationEnds(ProviderId kemasHome, String reservationId) {
+    private void theCustomersReservationEnds(ProviderId kemasHome, String reservationId) {
         world.reservationEnded.handle(new ReservationEndedIE(
                 "end-" + reservationId,
                 AT,
@@ -49,14 +49,14 @@ class CloseAccountTest {
                 true));
     }
 
-    private void aisyahsJobIsCompleted(ProviderId kemasHome, String reservationId) {
+    private void theCustomersJobIsCompleted(ProviderId kemasHome, String reservationId) {
         world.reservationCompleted.handle(new ReservationCompletedIE(
                 "done-" + reservationId, AT, reservationId, "aisyah-1", kemasHome.value(), Money.ofRinggit(220), AT));
     }
 
     @Test
     @Tag("SETUP-8")
-    void kemasHomeWithNoReservationsClosesItsAccountAndCanNoLongerBeReserved() {
+    void theProviderWithNoReservationsClosesItsAccountAndCanNoLongerBeReserved() {
         ProviderId kemasHome = world.kemasHomeGoesLive();
 
         close();
@@ -69,9 +69,9 @@ class CloseAccountTest {
 
     @Test
     @Tag("SETUP-8")
-    void kemasHomeMustCancelAisyahsSaturdayReservationBeforeItCanClose() {
+    void theProviderMustCancelTheCustomersSaturdayReservationBeforeItCanClose() {
         ProviderId kemasHome = world.kemasHomeGoesLive();
-        aisyahsSaturdayReservationIsMade(kemasHome, "reservation-1");
+        theCustomersSaturdayReservationIsMade(kemasHome, "reservation-1");
 
         assertThatThrownBy(this::close)
                 .isInstanceOf(ProviderRuleViolation.class)
@@ -83,10 +83,10 @@ class CloseAccountTest {
 
     @Test
     @Tag("SETUP-8")
-    void kemasHomeClosesOnceItCancelledTheReservation() {
+    void theProviderClosesOnceItCancelledTheReservation() {
         ProviderId kemasHome = world.kemasHomeGoesLive();
-        aisyahsSaturdayReservationIsMade(kemasHome, "reservation-1");
-        aisyahsReservationEnds(kemasHome, "reservation-1");
+        theCustomersSaturdayReservationIsMade(kemasHome, "reservation-1");
+        theCustomersReservationEnds(kemasHome, "reservation-1");
 
         close();
 
@@ -95,10 +95,10 @@ class CloseAccountTest {
 
     @Test
     @Tag("SETUP-8")
-    void kemasHomeClosesOnceItCompletedTheJob() {
+    void theProviderClosesOnceItCompletedTheJob() {
         ProviderId kemasHome = world.kemasHomeGoesLive();
-        aisyahsSaturdayReservationIsMade(kemasHome, "reservation-1");
-        aisyahsJobIsCompleted(kemasHome, "reservation-1");
+        theCustomersSaturdayReservationIsMade(kemasHome, "reservation-1");
+        theCustomersJobIsCompleted(kemasHome, "reservation-1");
 
         close();
 
@@ -107,12 +107,12 @@ class CloseAccountTest {
 
     @Test
     @Tag("SETUP-8")
-    void everyOpenReservationCountsAndOnlyKemasHomesOwn() {
+    void everyOpenReservationCountsAndOnlyTheProvidersOwn() {
         ProviderId kemasHome = world.kemasHomeGoesLive();
-        aisyahsSaturdayReservationIsMade(kemasHome, "reservation-1");
-        aisyahsSaturdayReservationIsMade(kemasHome, "reservation-2");
-        aisyahsSaturdayReservationIsMade(new ProviderId("someone-else"), "reservation-3");
-        aisyahsReservationEnds(kemasHome, "reservation-1");
+        theCustomersSaturdayReservationIsMade(kemasHome, "reservation-1");
+        theCustomersSaturdayReservationIsMade(kemasHome, "reservation-2");
+        theCustomersSaturdayReservationIsMade(new ProviderId("someone-else"), "reservation-3");
+        theCustomersReservationEnds(kemasHome, "reservation-1");
 
         assertThatThrownBy(this::close).hasMessage(
                 "Cancel or finish your open reservations before you close your account. Open now: 1");
@@ -120,10 +120,10 @@ class CloseAccountTest {
 
     @Test
     @Tag("SETUP-8")
-    void aReservationToldEndedBeforeItWasToldMadeDoesNotKeepKemasHomeOpen() {
+    void aReservationToldEndedBeforeItWasToldMadeDoesNotKeepTheProviderOpen() {
         ProviderId kemasHome = world.kemasHomeGoesLive();
-        aisyahsReservationEnds(kemasHome, "reservation-1");
-        aisyahsSaturdayReservationIsMade(kemasHome, "reservation-1");
+        theCustomersReservationEnds(kemasHome, "reservation-1");
+        theCustomersSaturdayReservationIsMade(kemasHome, "reservation-1");
 
         close();
 
@@ -134,9 +134,9 @@ class CloseAccountTest {
     @Tag("SETUP-8")
     void aReservationToldMadeTwiceCountsOnce() {
         ProviderId kemasHome = world.kemasHomeGoesLive();
-        aisyahsSaturdayReservationIsMade(kemasHome, "reservation-1");
-        aisyahsSaturdayReservationIsMade(kemasHome, "reservation-1");
-        aisyahsReservationEnds(kemasHome, "reservation-1");
+        theCustomersSaturdayReservationIsMade(kemasHome, "reservation-1");
+        theCustomersSaturdayReservationIsMade(kemasHome, "reservation-1");
+        theCustomersReservationEnds(kemasHome, "reservation-1");
 
         close();
 

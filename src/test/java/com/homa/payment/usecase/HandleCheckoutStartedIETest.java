@@ -15,8 +15,8 @@ class HandleCheckoutStartedIETest {
 
     @Test
     @Tag("PAID-1")
-    void paymentWaitsForAisyahToPayTheRm220HerCheckoutWasPricedAt() {
-        world.aisyahStartsHerCheckout();
+    void paymentWaitsForTheCustomerToPayTheRm220HerCheckoutWasPricedAt() {
+        world.theCustomerStartsHerCheckout();
 
         assertThat(world.payment().status()).isEqualTo(PaymentStatus.AWAITING_PAYMENT);
         assertThat(world.payment().amount()).isEqualTo(Money.ofRinggit(220));
@@ -26,7 +26,7 @@ class HandleCheckoutStartedIETest {
     @Test
     @Tag("PAID-1")
     void theSameCheckoutAnnouncedAgainDoesNotStartOver() {
-        world.aisyahPays();
+        world.theCustomerPays();
 
         world.checkoutStarted.handle(new CheckoutStartedIE(
                 UUID.randomUUID().toString(),

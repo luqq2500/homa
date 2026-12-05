@@ -27,8 +27,8 @@ class CustomerWithdrawReservationTest {
 
     @Test
     @Tag("CHANGE-2")
-    void aisyahWithdrawsHerRequestForFreeAndIsRefundedInFull() {
-        String reservationId = world.aisyahPays();
+    void theCustomerWithdrawsHerRequestForFreeAndIsRefundedInFull() {
+        String reservationId = world.theCustomerPays();
 
         WithdrawReservationResponse response =
                 world.withdraw.withdraw(new WithdrawReservationRequest(ReservationWorld.AISYAH, reservationId));
@@ -40,8 +40,8 @@ class CustomerWithdrawReservationTest {
 
     @Test
     @Tag("CHANGE-2")
-    void paymentIsToldToRefundAisyahInFullWhenSheWithdraws() {
-        String reservationId = world.aisyahPays();
+    void paymentIsToldToRefundTheCustomerInFullWhenSheWithdraws() {
+        String reservationId = world.theCustomerPays();
 
         world.withdraw.withdraw(new WithdrawReservationRequest(ReservationWorld.AISYAH, reservationId));
 
@@ -54,8 +54,8 @@ class CustomerWithdrawReservationTest {
 
     @Test
     @Tag("CHANGE-2")
-    void withdrawingFreesTheTimeOfBothAisyahAndKemasHome() {
-        String reservationId = world.aisyahPays();
+    void withdrawingFreesTheTimeOfBothTheCustomerAndTheProvider() {
+        String reservationId = world.theCustomerPays();
 
         world.withdraw.withdraw(new WithdrawReservationRequest(ReservationWorld.AISYAH, reservationId));
 
@@ -66,7 +66,7 @@ class CustomerWithdrawReservationTest {
     @Test
     @Tag("CHANGE-2")
     void customerCannotActOnSomeoneElsesReservation() {
-        String reservationId = world.aisyahPays();
+        String reservationId = world.theCustomerPays();
 
         assertThatThrownBy(() -> world.withdraw.withdraw(new WithdrawReservationRequest(ReservationWorld.MEI, reservationId)))
                 .isInstanceOf(ReservationNotFound.class);
@@ -77,8 +77,8 @@ class CustomerWithdrawReservationTest {
 
     @Test
     @Tag("CHANGE-3")
-    void whenAzmanAcceptsFirstAisyahsWithdrawalFindsTheReservationReserved() {
-        String reservationId = world.aisyahPays();
+    void whenTheProviderAcceptsFirstTheCustomersWithdrawalFindsTheReservationReserved() {
+        String reservationId = world.theCustomerPays();
         world.accept.accept(new AcceptReservationRequest(ReservationWorld.AZMAN, reservationId));
 
         assertThatThrownBy(() -> world.withdraw.withdraw(new WithdrawReservationRequest(ReservationWorld.AISYAH, reservationId)))
@@ -90,8 +90,8 @@ class CustomerWithdrawReservationTest {
 
     @Test
     @Tag("CHANGE-3")
-    void whenAisyahWithdrawsFirstAzmansAcceptanceFindsTheReservationWithdrawn() {
-        String reservationId = world.aisyahPays();
+    void whenTheCustomerWithdrawsFirstTheProvidersAcceptanceFindsTheReservationWithdrawn() {
+        String reservationId = world.theCustomerPays();
         world.withdraw.withdraw(new WithdrawReservationRequest(ReservationWorld.AISYAH, reservationId));
 
         assertThatThrownBy(() -> world.accept.accept(new AcceptReservationRequest(ReservationWorld.AZMAN, reservationId)))

@@ -14,10 +14,10 @@ class HandleReservationCompletedIETest {
 
     @Test
     @Tag("PAID-2")
-    void whenKemasHomeCompletesTheJobItsPayoutWaitsForTheProtectionWindowToEnd() {
-        world.aisyahPays();
+    void whenTheProviderCompletesTheJobItsPayoutWaitsForTheProtectionWindowToEnd() {
+        world.theCustomerPays();
 
-        world.kemasHomeCompletesAisyahsJob();
+        world.theProviderCompletesTheCustomersJob();
 
         Payout payout = world.payout();
         assertThat(payout.status()).isEqualTo(PayoutStatus.WAITING);
@@ -30,8 +30,8 @@ class HandleReservationCompletedIETest {
     @Test
     @Tag("HANDLE-4")
     void aJobNotMarkedCompletedHasNoPayoutSoThePayoutWaitsForTheJob() {
-        world.aisyahPays();
-        world.kemasHomesPayoutAccountIs("acct_maybank", true);
+        world.theCustomerPays();
+        world.theProvidersPayoutAccountIs("acct_maybank", true);
         world.clockMovesTo(PaymentWorld.PROTECTION_WINDOW_END.plusSeconds(3_600));
 
         assertThat(world.release.release()).isZero();
@@ -43,9 +43,9 @@ class HandleReservationCompletedIETest {
     @Test
     @Tag("PAID-3")
     void thePayoutKeepsTheFeeInForceWhenItWasMade() {
-        world.aisyahPays();
+        world.theCustomerPays();
 
-        world.kemasHomeCompletesAisyahsJob();
+        world.theProviderCompletesTheCustomersJob();
 
         assertThat(world.payout().platformFee()).isEqualTo(Payout.PLATFORM_FEE);
     }
@@ -53,13 +53,13 @@ class HandleReservationCompletedIETest {
     @Test
     @Tag("PAID-2")
     void theSameCompletionToldAgainKeepsOnePayoutAsItWas() {
-        world.aisyahPays();
-        world.kemasHomeCompletesAisyahsJob();
-        world.kemasHomesPayoutAccountIs("acct_maybank", true);
+        world.theCustomerPays();
+        world.theProviderCompletesTheCustomersJob();
+        world.theProvidersPayoutAccountIs("acct_maybank", true);
         world.clockMovesTo(PaymentWorld.PROTECTION_WINDOW_END);
         world.release.release();
 
-        world.kemasHomeCompletesAisyahsJob();
+        world.theProviderCompletesTheCustomersJob();
 
         assertThat(world.payouts.count()).isEqualTo(1);
         assertThat(world.payout().status()).isEqualTo(PayoutStatus.RELEASED);

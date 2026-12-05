@@ -38,7 +38,7 @@ class CalendarSyncTest {
 
     @Test
     @Tag("OFFER-4")
-    void azmanConnectsHisExternalCalendars() {
+    void theProviderConnectsHisExternalCalendars() {
         CalendarSync sync = CalendarSync.notConnected(providerId);
 
         sync.connect(google);

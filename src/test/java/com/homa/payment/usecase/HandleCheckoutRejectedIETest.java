@@ -17,7 +17,7 @@ class HandleCheckoutRejectedIETest {
     @Test
     @Tag("RES-12")
     void rejectedCheckoutIsRefundedInFullAtOnce() {
-        world.aisyahPays();
+        world.theCustomerPays();
 
         world.checkoutIsRejected();
 
@@ -28,7 +28,7 @@ class HandleCheckoutRejectedIETest {
     @Test
     @Tag("RES-12")
     void theSameRejectionToldAgainRefundsOnlyOnce() {
-        world.aisyahPays();
+        world.theCustomerPays();
         world.checkoutIsRejected();
 
         world.checkoutRejected.handle(new CheckoutRejectedIE(
@@ -40,7 +40,7 @@ class HandleCheckoutRejectedIETest {
     @Test
     @Tag("RES-12")
     void aCheckoutRejectedBeforeAnyMoneyWasHeldRefundsNothing() {
-        world.aisyahStartsHerCheckout();
+        world.theCustomerStartsHerCheckout();
 
         world.checkoutIsRejected();
 

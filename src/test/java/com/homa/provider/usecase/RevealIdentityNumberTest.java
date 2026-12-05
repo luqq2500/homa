@@ -23,7 +23,7 @@ class RevealIdentityNumberTest {
 
     @Test
     @Tag("SETUP-6")
-    void aSupportAgentWhoOpensSitisNumberForACaseIsRecorded() {
+    void aSupportAgentWhoOpensTheHelpersNumberForACaseIsRecorded() {
         world.azmanOpensKemasHome();
         String siti = world.azmanAddsSiti();
 

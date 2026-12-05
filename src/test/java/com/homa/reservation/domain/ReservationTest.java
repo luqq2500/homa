@@ -31,7 +31,7 @@ class ReservationTest {
 
     @Test
     @Tag("RES-8")
-    void whenAisyahsPaymentIsConfirmedOnMondayAtEightHerReservationIsRequested() {
+    void whenTheCustomersPaymentIsConfirmedOnMondayAtEightHerReservationIsRequested() {
         Reservation reservation = requestedByAisyah();
 
         assertThat(reservation.status()).isEqualTo(ReservationStatus.REQUESTED);
@@ -77,7 +77,7 @@ class ReservationTest {
 
     @Test
     @Tag("RES-15")
-    void kemasHomeCanStillAcceptOneSecondBeforeTheDeadline() {
+    void theProviderCanStillAcceptOneSecondBeforeTheDeadline() {
         Reservation reservation = requestedByAisyah();
 
         reservation.accept(TUESDAY_20_00.minusSeconds(1));
@@ -161,7 +161,7 @@ class ReservationTest {
 
     @Test
     @Tag("RES-17")
-    void kemasHomeDoesNotRespondByTuesdayEightPmSoTheRequestExpiresAndAisyahGetsRm220Back() {
+    void theProviderDoesNotRespondByTuesdayEightPmSoTheRequestExpiresAndTheCustomerGetsRm220Back() {
         Reservation reservation = requestedByAisyah();
 
         MoneyOutcome outcome = reservation.expire(TUESDAY_20_00);
@@ -265,7 +265,7 @@ class ReservationTest {
 
     @Test
     @Tag("CHANGE-3")
-    void whenKemasHomeAcceptsFirstAisyahsWithdrawalFindsAReservedReservation() {
+    void whenTheProviderAcceptsFirstTheCustomersWithdrawalFindsAReservedReservation() {
         Reservation reservation = requestedByAisyah();
         reservation.accept(MONDAY_22_00);
 
@@ -278,7 +278,7 @@ class ReservationTest {
 
     @Test
     @Tag("CHANGE-3")
-    void whenAisyahWithdrawsFirstKemasHomesAcceptanceFindsAWithdrawnReservation() {
+    void whenTheCustomerWithdrawsFirstTheProvidersAcceptanceFindsAWithdrawnReservation() {
         Reservation reservation = requestedByAisyah();
         reservation.withdraw(MONDAY_22_00);
 
@@ -412,7 +412,7 @@ class ReservationTest {
 
     @Test
     @Tag("RES-9")
-    void aReservationKeepsItsTermsEvenWhenKemasHomeHasRaisedItsRateByTheTimeAisyahPays() {
+    void aReservationKeepsItsTermsEvenWhenTheProviderHasRaisedItsRateByTheTimeTheCustomerPays() {
         Checkout checkout = Scenes.aisyahsCheckout();
         ProviderTerms raised = ProviderTermsBuilder.kemasHome().rate(Money.ofRinggit(30)).build();
 

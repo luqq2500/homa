@@ -24,7 +24,7 @@ class ExpireUnansweredRequestsTest {
     @Test
     @Tag("RES-17")
     void unansweredRequestExpiresAtItsDeadlineWithFullRefund() {
-        String reservationId = world.aisyahPays();
+        String reservationId = world.theCustomerPays();
         world.clock.advance(Duration.ofHours(24));
 
         int expired = world.expire.expire();
@@ -42,7 +42,7 @@ class ExpireUnansweredRequestsTest {
     @Test
     @Tag("RES-10")
     void anExpiryFreesTheProvidersTimeAndTheCustomersTime() {
-        world.aisyahPays();
+        world.theCustomerPays();
         world.clock.advance(Duration.ofHours(25));
 
         world.expire.expire();
@@ -54,7 +54,7 @@ class ExpireUnansweredRequestsTest {
     @Test
     @Tag("RES-17")
     void aRequestStillWithinItsDeadlineIsLeftAlone() {
-        String reservationId = world.aisyahPays();
+        String reservationId = world.theCustomerPays();
         world.clock.advance(Duration.ofHours(23));
 
         int expired = world.expire.expire();
@@ -67,7 +67,7 @@ class ExpireUnansweredRequestsTest {
     @Test
     @Tag("RES-17")
     void aReservationTheProviderAcceptedNeverExpires() {
-        String reservationId = world.aisyahPays();
+        String reservationId = world.theCustomerPays();
         world.accept.accept(new AcceptReservationRequest(ReservationWorld.AZMAN, reservationId));
         world.clock.advance(Duration.ofDays(2));
 
@@ -80,8 +80,8 @@ class ExpireUnansweredRequestsTest {
     @Test
     @Tag("RES-17")
     void aReservationAtAnInstantProviderNeverExpires() {
-        world.kemasHomeAnnounces(ProviderTermsBuilder.kemasHome().instant());
-        String reservationId = world.aisyahPays();
+        world.theProviderAnnounces(ProviderTermsBuilder.kemasHome().instant());
+        String reservationId = world.theCustomerPays();
         world.clock.advance(Duration.ofDays(2));
 
         assertThat(world.expire.expire()).isZero();
@@ -91,7 +91,7 @@ class ExpireUnansweredRequestsTest {
     @Test
     @Tag("RES-16")
     void aRequestMadeJustBeforeTheJobMustBeAnsweredAnHourBeforeItStarts() {
-        String checkoutId = world.aisyahStartsHerCheckout().checkoutId();
+        String checkoutId = world.theCustomerStartsHerCheckout().checkoutId();
         world.clock.advance(Duration.ofDays(4).plusHours(11).plusMinutes(30)); // Saturday 07:30
         world.paymentIsConfirmed(checkoutId);
 
@@ -105,7 +105,7 @@ class ExpireUnansweredRequestsTest {
     @Test
     @Tag("RES-17")
     void everyUnansweredRequestExpiresInOneRun() {
-        String aisyahs = world.aisyahPays();
+        String aisyahs = world.theCustomerPays();
         String meis = world.startsACheckout(Scenes.mei(), ReservationWorld.KEMAS_HOME, 15, 2, 1).checkoutId();
         world.paymentIsConfirmed(meis);
         world.clock.advance(Duration.ofHours(25));

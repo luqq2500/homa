@@ -29,7 +29,7 @@ class RegisterCustomerTest {
 
     @Test
     @Tag("RES-1")
-    void aisyahRegistersWithHerAddressAndAnArrivalNoteAndAgreesToTheTerms() {
+    void theCustomerRegistersWithHerAddressAndAnArrivalNoteAndAgreesToTheTerms() {
         RegisterCustomerResponse response = register.register(aisyah("GOOGLE:1234"));
 
         var saved = customers.findByAccount("GOOGLE:1234").orElseThrow();

@@ -30,7 +30,7 @@ class PartyListChatsTest {
 
     @Test
     @Tag("CHAT-1")
-    void azmanFindsTheEnquiriesAisyahAndMeiStarted() {
+    void theProviderFindsTheEnquiriesTheCustomerAndAnotherCustomerStarted() {
         asksKemasHome(ChatWorld.AISYAH);
         asksKemasHome(ChatWorld.MEI);
 
@@ -40,9 +40,9 @@ class PartyListChatsTest {
 
     @Test
     @Tag("CHAT-1")
-    void aisyahSeesHerEnquiryAndTheChatOfHerReservationWithTheLatestMessageFirst() {
+    void theCustomerSeesHerEnquiryAndTheChatOfHerReservationWithTheLatestMessageFirst() {
         String enquiry = asksKemasHome(ChatWorld.AISYAH);
-        world.aisyahsSaturdayJobIsRequested();
+        world.theCustomersSaturdayJobIsRequested();
         world.clockMovesTo(TUESDAY_9_00);
         world.post.post(new PostMessageRequest(ChatWorld.AISYAH, enquiry, "Ladder?", null));
         world.clockMovesTo(WEDNESDAY_9_00);
@@ -63,7 +63,7 @@ class PartyListChatsTest {
     @Tag("CHAT-1")
     void aChatWithoutAMessageComesLast() {
         asksKemasHome(ChatWorld.AISYAH);
-        world.aisyahsSaturdayJobIsRequested();
+        world.theCustomersSaturdayJobIsRequested();
         world.post.post(new PostMessageRequest(ChatWorld.AISYAH, ChatWorld.RESERVATION, "Hello", null));
 
         ListChatsResponse chats = chatsOf(ChatWorld.AISYAH);
@@ -75,7 +75,7 @@ class PartyListChatsTest {
     @Test
     @Tag("CHAT-5")
     void aChatThatIsReadOnlyIsListedAsNotOpen() {
-        world.aisyahsSaturdayJobIsRequested();
+        world.theCustomersSaturdayJobIsRequested();
         asksKemasHome(ChatWorld.AISYAH);
         world.clockMovesTo(MONDAY_9_00);
 

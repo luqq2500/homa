@@ -74,11 +74,11 @@ final class ReservationWorld {
     ReservationWorld() {
         customerProfiles.save(Scenes.aisyah());
         customerProfiles.save(Scenes.mei());
-        kemasHomeAnnounces(ProviderTermsBuilder.kemasHome());
+        theProviderAnnounces(ProviderTermsBuilder.kemasHome());
     }
 
     /** The terms Reservation knows of a provider, with the working hours of Monday to Saturday. */
-    void kemasHomeAnnounces(ProviderTermsBuilder terms) {
+    void theProviderAnnounces(ProviderTermsBuilder terms) {
         providerTerms.save(terms.build());
         ProviderSchedule schedule = providerSchedules.load(terms.id());
         schedule.updateWorkingHours(clock.instant(), ProviderTermsBuilder.MONDAY_TO_SATURDAY);
@@ -98,7 +98,7 @@ final class ReservationWorld {
     }
 
     /** Aisyah's checkout from the example: Saturday 10:00, 4 hours, 2 helpers, RM220. */
-    StartCheckoutResponse aisyahStartsHerCheckout() {
+    StartCheckoutResponse theCustomerStartsHerCheckout() {
         return startsACheckout(Scenes.aisyah(), KEMAS_HOME, 10, 4, 2);
     }
 
@@ -108,15 +108,15 @@ final class ReservationWorld {
     }
 
     /** Aisyah starts her checkout and pays for it. */
-    String aisyahPays() {
-        String checkoutId = aisyahStartsHerCheckout().checkoutId();
+    String theCustomerPays() {
+        String checkoutId = theCustomerStartsHerCheckout().checkoutId();
         paymentIsConfirmed(checkoutId);
         return checkoutId;
     }
 
     /** Aisyah pays, and Kemas Home accepts. The clock moves to Saturday {@code hour}:{@code minute} in Malaysia. */
     String aisyahsJobIsReservedAndTheClockMovesToSaturday(int hour, int minute) {
-        String reservationId = aisyahPays();
+        String reservationId = theCustomerPays();
         accept.accept(new com.homa.reservation.usecase.dto.AcceptReservationRequest(AZMAN, reservationId));
         clock.advance(java.time.Duration.between(clock.instant(), Scenes.saturdayAt(hour, minute)));
         return reservationId;
@@ -124,7 +124,7 @@ final class ReservationWorld {
 
     /** Aisyah pays and Kemas Home accepts, and the clock stays where it is. */
     String aisyahsJobIsReserved() {
-        String reservationId = aisyahPays();
+        String reservationId = theCustomerPays();
         accept.accept(new com.homa.reservation.usecase.dto.AcceptReservationRequest(AZMAN, reservationId));
         return reservationId;
     }

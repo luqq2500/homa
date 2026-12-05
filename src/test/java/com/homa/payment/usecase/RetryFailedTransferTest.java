@@ -14,10 +14,10 @@ class RetryFailedTransferTest {
 
     private final PaymentWorld world = new PaymentWorld();
 
-    private void aTransferToKemasHomeBouncesOnSundayAtFourteenHundred(int times) {
-        world.aisyahPays();
-        world.kemasHomesPayoutAccountIs("acct_maybank", true);
-        world.kemasHomeCompletesAisyahsJob();
+    private void aTransferToTheProviderBouncesOnSundayAtFourteenHundred(int times) {
+        world.theCustomerPays();
+        world.theProvidersPayoutAccountIs("acct_maybank", true);
+        world.theProviderCompletesTheCustomersJob();
         world.transfers.bounceTheNext(times);
         world.clockMovesTo(PaymentWorld.PROTECTION_WINDOW_END);
         world.release.release();
@@ -26,7 +26,7 @@ class RetryFailedTransferTest {
     @Test
     @Tag("PAID-6")
     void aTransferThatBouncesIsTriedOnceMoreAndGoesThrough() {
-        aTransferToKemasHomeBouncesOnSundayAtFourteenHundred(1);
+        aTransferToTheProviderBouncesOnSundayAtFourteenHundred(1);
         assertThat(world.payout().status()).isEqualTo(PayoutStatus.RETRYING);
 
         world.clock.advance(Duration.ofMinutes(15));
@@ -41,7 +41,7 @@ class RetryFailedTransferTest {
     @Test
     @Tag("PAID-6")
     void theReleaseRunDoesNotTryAFailedTransferAgain() {
-        aTransferToKemasHomeBouncesOnSundayAtFourteenHundred(1);
+        aTransferToTheProviderBouncesOnSundayAtFourteenHundred(1);
 
         world.clock.advance(Duration.ofMinutes(15));
 
@@ -51,8 +51,8 @@ class RetryFailedTransferTest {
 
     @Test
     @Tag("PAID-6")
-    void aPayoutToKemasHomeThatBouncesAndFailsOnTheRetryGoesToSupport() {
-        aTransferToKemasHomeBouncesOnSundayAtFourteenHundred(2);
+    void aPayoutToTheProviderThatBouncesAndFailsOnTheRetryGoesToSupport() {
+        aTransferToTheProviderBouncesOnSundayAtFourteenHundred(2);
 
         world.clock.advance(Duration.ofMinutes(15));
         assertThat(world.retry.retry()).isZero();
@@ -65,7 +65,7 @@ class RetryFailedTransferTest {
     @Test
     @Tag("PAID-6")
     void aPayoutWithSupportIsNotTriedAgain() {
-        aTransferToKemasHomeBouncesOnSundayAtFourteenHundred(2);
+        aTransferToTheProviderBouncesOnSundayAtFourteenHundred(2);
         world.clock.advance(Duration.ofMinutes(15));
         world.retry.retry();
 
@@ -80,9 +80,9 @@ class RetryFailedTransferTest {
     @Test
     @Tag("PAID-6")
     void nothingIsTriedAgainWhenNoTransferFailed() {
-        world.aisyahPays();
-        world.kemasHomeCompletesAisyahsJob();
-        world.kemasHomesPayoutAccountIs("acct_maybank", true);
+        world.theCustomerPays();
+        world.theProviderCompletesTheCustomersJob();
+        world.theProvidersPayoutAccountIs("acct_maybank", true);
         world.clockMovesTo(PaymentWorld.PROTECTION_WINDOW_END);
 
         assertThat(world.retry.retry()).isZero();
@@ -91,16 +91,16 @@ class RetryFailedTransferTest {
 
     @Test
     @Tag("SETUP-7")
-    void aRetryWaitsWhileKemasHomesAccountIsNotVerified() {
-        aTransferToKemasHomeBouncesOnSundayAtFourteenHundred(1);
+    void aRetryWaitsWhileTheProvidersAccountIsNotVerified() {
+        aTransferToTheProviderBouncesOnSundayAtFourteenHundred(1);
         world.clock.advance(Duration.ofMinutes(1));
-        world.kemasHomesPayoutAccountIs("acct_cimb", false);
+        world.theProvidersPayoutAccountIs("acct_cimb", false);
 
         assertThat(world.retry.retry()).isZero();
         assertThat(world.payout().status()).isEqualTo(PayoutStatus.RETRYING);
 
         world.clock.advance(Duration.ofMinutes(1));
-        world.kemasHomesPayoutAccountIs("acct_cimb", true);
+        world.theProvidersPayoutAccountIs("acct_cimb", true);
 
         assertThat(world.retry.retry()).isEqualTo(1);
         assertThat(world.transfers.sent()).extracting(Transfer::accountReference).containsExactly("acct_cimb");

@@ -21,8 +21,8 @@ class HandlePayoutAccountChangedIETest {
 
     @Test
     @Tag("SETUP-7")
-    void azmansVerifiedBankAccountIsWhatKemasHomeIsPaidTo() {
-        world.kemasHomesPayoutAccountIs("acct_maybank", true);
+    void theProvidersVerifiedBankAccountIsWhatTheProviderIsPaidTo() {
+        world.theProvidersPayoutAccountIs("acct_maybank", true);
 
         assertThat(kemasHomesAccount().reference()).isEqualTo("acct_maybank");
         assertThat(kemasHomesAccount().verified()).isTrue();
@@ -32,10 +32,10 @@ class HandlePayoutAccountChangedIETest {
     @Test
     @Tag("SETUP-7")
     void aChangedAccountReplacesTheOldOneAndIsNotVerifiedUntilItIsChecked() {
-        world.kemasHomesPayoutAccountIs("acct_maybank", true);
+        world.theProvidersPayoutAccountIs("acct_maybank", true);
         world.clock.advance(Duration.ofMinutes(1));
 
-        world.kemasHomesPayoutAccountIs("acct_cimb", false);
+        world.theProvidersPayoutAccountIs("acct_cimb", false);
 
         assertThat(kemasHomesAccount().reference()).isEqualTo("acct_cimb");
         assertThat(kemasHomesAccount().verified()).isFalse();
@@ -45,7 +45,7 @@ class HandlePayoutAccountChangedIETest {
     @Tag("SETUP-7")
     void aLateDeliveryOfAnOlderAnnouncementDoesNotBringTheOldAccountBack() {
         world.clock.advance(Duration.ofMinutes(5));
-        world.kemasHomesPayoutAccountIs("acct_cimb", true);
+        world.theProvidersPayoutAccountIs("acct_cimb", true);
         PayoutAccountChangedIE older = new PayoutAccountChangedIE(
                 "older", world.clock.instant().minus(Duration.ofMinutes(5)), PaymentWorld.KEMAS_HOME, "acct_maybank", true);
 
@@ -57,9 +57,9 @@ class HandlePayoutAccountChangedIETest {
     @Test
     @Tag("SETUP-7")
     void anAnnouncementAtTheSameTimeAsTheOneInUseIsTheLatestNews() {
-        world.kemasHomesPayoutAccountIs("acct_maybank", false);
+        world.theProvidersPayoutAccountIs("acct_maybank", false);
 
-        world.kemasHomesPayoutAccountIs("acct_maybank", true);
+        world.theProvidersPayoutAccountIs("acct_maybank", true);
 
         assertThat(kemasHomesAccount().verified()).isTrue();
     }

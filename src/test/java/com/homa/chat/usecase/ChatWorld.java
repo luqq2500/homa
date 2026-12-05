@@ -52,7 +52,7 @@ final class ChatWorld {
     ChatWorld() {
         customerRegisters("aisyah-1", AISYAH);
         customerRegisters("mei-1", MEI);
-        kemasHomeAnnounces(true, clock.instant());
+        theProviderAnnounces(true, clock.instant());
     }
 
     void customerRegisters(String customerId, String account) {
@@ -60,7 +60,7 @@ final class ChatWorld {
                 UUID.randomUUID().toString(), clock.instant(), customerId, account, "12 Jalan Salak", "Salak Tinggi", "Guard"));
     }
 
-    void kemasHomeAnnounces(boolean reservable, Instant at) {
+    void theProviderAnnounces(boolean reservable, Instant at) {
         providerTermsChanged.handle(new ProviderTermsChangedIE(
                 UUID.randomUUID().toString(),
                 at,
@@ -82,7 +82,7 @@ final class ChatWorld {
     }
 
     /** Aisyah's Saturday job is Requested, so its chat opens. */
-    void aisyahsSaturdayJobIsRequested() {
+    void theCustomersSaturdayJobIsRequested() {
         reservationRequested.handle(new ReservationRequestedIE(
                 UUID.randomUUID().toString(),
                 clock.instant(),
@@ -95,7 +95,7 @@ final class ChatWorld {
     }
 
     /** The reservation ended at the clock's time, without being completed. */
-    void aisyahsSaturdayJobEnds(boolean beforeTheJobStarted) {
+    void theCustomersSaturdayJobEnds(boolean beforeTheJobStarted) {
         reservationEnded.handle(new ReservationEndedIE(
                 UUID.randomUUID().toString(),
                 clock.instant(),

@@ -101,7 +101,7 @@ class ChatTest {
 
     @Test
     @Tag("CHAT-2")
-    void azmanSendsAPhotoOfSitiAndNurulOnFridayAndAisyahWritesAboutAMissedCornerOnSunday() {
+    void theProviderSendsAPhotoOfTheHelpersOnFridayAndTheCustomerWritesAboutAMissedCornerOnSunday() {
         Chat chat = saturdaysChat();
 
         Message photo = chat.post(Party.PROVIDER, "", Optional.of("chat/siti-and-nurul.jpg"), FRIDAY_18_00);
@@ -148,7 +148,7 @@ class ChatTest {
 
     @Test
     @Tag("CHAT-5")
-    void aisyahCanReadSaturdaysChatOnMondayButNotReply() {
+    void theCustomerCanReadSaturdaysChatOnMondayButNotReply() {
         Chat chat = saturdaysChat();
         chat.post(Party.PROVIDER, "We are on our way", Optional.empty(), SATURDAY_10_00);
 
@@ -248,7 +248,7 @@ class ChatTest {
 
     @Test
     @Tag("CHAT-1")
-    void aisyahSpeaksForTheCustomerAndAzmanForTheProvider() {
+    void theCustomerSpeaksForTheCustomerSideAndTheProviderForTheProviderSide() {
         Chat chat = saturdaysChat();
 
         assertThat(chat.partyOf(Optional.of(AISYAH), Optional.empty())).contains(Party.CUSTOMER);

@@ -41,7 +41,7 @@ class ReservationNoticesTest {
     @Test
     @Tag("RES-15")
     void nobodyIsToldWhenTheirAccountIsNotKnown() {
-        Reservation reservation = world.reservation(world.aisyahPays());
+        Reservation reservation = world.reservation(world.theCustomerPays());
 
         new ReservationNotices(new InMemoryCustomerProfiles(), new InMemoryProviderTerms(), world.notifier)
                 .reserved(reservation);

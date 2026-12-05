@@ -37,7 +37,7 @@ class HandlePartyEventsTest {
     @Tag("CHAT-1")
     void whatWasAnnouncedLastIsWhatChatKeeps() {
         world.clockMovesTo(Instant.parse("2026-12-08T12:00:00Z"));
-        world.kemasHomeAnnounces(false, world.clock.instant());
+        world.theProviderAnnounces(false, world.clock.instant());
 
         assertThat(new ProviderDirectoryEntry(world).reservable()).isFalse();
     }
@@ -46,9 +46,9 @@ class HandlePartyEventsTest {
     @Tag("CHAT-1")
     void aLateDeliveryOfOlderNewsDoesNotBringOldTermsBack() {
         world.clockMovesTo(Instant.parse("2026-12-08T12:00:00Z"));
-        world.kemasHomeAnnounces(false, world.clock.instant());
+        world.theProviderAnnounces(false, world.clock.instant());
 
-        world.kemasHomeAnnounces(true, EARLIER);
+        world.theProviderAnnounces(true, EARLIER);
 
         assertThat(new ProviderDirectoryEntry(world).reservable()).isFalse();
     }
@@ -58,7 +58,7 @@ class HandlePartyEventsTest {
     void theSameNewsToldAgainChangesNothing() {
         Instant at = world.clock.instant();
 
-        world.kemasHomeAnnounces(true, at);
+        world.theProviderAnnounces(true, at);
 
         assertThat(new ProviderDirectoryEntry(world).reservable()).isTrue();
         assertThat(world.providers.find(new ProviderId(ChatWorld.KEMAS_HOME)).orElseThrow().asOf()).isEqualTo(at);

@@ -51,7 +51,7 @@ class OutboxCustomerIEPublisherTest {
 
     @Test
     @Tag("RES-1")
-    void aisyahsProfileIsWrittenToTheOutboxInTheTransactionAndDeliveredAfterTheCommit() {
+    void theCustomersProfileIsWrittenToTheOutboxInTheTransactionAndDeliveredAfterTheCommit() {
         transaction.executeWithoutResult(status -> publisher.publish(aisyahsProfile()));
 
         assertThat(jdbc.sql("SELECT count(*) FROM outbox WHERE event_id = 'e-1' AND delivered_at IS NOT NULL")

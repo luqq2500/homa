@@ -42,7 +42,7 @@ class SaturdayChatTest {
     private String support;
 
     @BeforeEach
-    void kemasHomeIsOpenAndAisyahIsACustomer() {
+    void theProviderIsOpenAndACustomerExists() {
         app.homa.forgetEverything();
         kemasHome = app.openKemasHomeOnSaturdays();
         app.homa.post("/provider/team/helpers", app.azman(), "{\"verificationId\": \"v-nurul\"}");
@@ -143,7 +143,7 @@ class SaturdayChatTest {
 
     @Test
     @Tag("CHAT-1")
-    void aisyahAsksKemasHomeAboutALadderAndWhenSheReservesANewChatOpensAndTheEnquiryStaysOpenOnMonday() {
+    void theCustomerAsksTheProviderAboutALadderAndWhenSheReservesANewChatOpensAndTheEnquiryStaysOpenOnMonday() {
         Response enquiry = app.homa.post("/chats/enquiries", app.aisyah(), "{\"providerId\": \"" + kemasHome + "\"}");
         String enquiryId = enquiry.json().get("chatId").asString();
         says(app.aisyah(), enquiryId, "{\"text\": \"Do you bring a ladder?\"}");

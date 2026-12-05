@@ -15,8 +15,8 @@ class ExecuteMoneyOutcomeTest {
 
     @Test
     @Tag("HANDLE-1")
-    void aisyahGetsRm220BackWhenKemasHomeDeclines() {
-        world.aisyahPays();
+    void theCustomerGetsRm220BackWhenTheProviderDeclines() {
+        world.theCustomerPays();
 
         world.reservationEnds("DECLINED", PaymentWorld.TOTAL, Money.ofSen(0));
 
@@ -26,8 +26,8 @@ class ExecuteMoneyOutcomeTest {
 
     @Test
     @Tag("CHANGE-2")
-    void aisyahGetsRm220BackWhenSheWithdraws() {
-        world.aisyahPays();
+    void theCustomerGetsRm220BackWhenSheWithdraws() {
+        world.theCustomerPays();
 
         world.reservationEnds("WITHDRAWN", PaymentWorld.TOTAL, Money.ofSen(0));
 
@@ -36,8 +36,8 @@ class ExecuteMoneyOutcomeTest {
 
     @Test
     @Tag("RES-17")
-    void aisyahGetsRm220BackWhenTheRequestExpires() {
-        world.aisyahPays();
+    void theCustomerGetsRm220BackWhenTheRequestExpires() {
+        world.theCustomerPays();
 
         world.reservationEnds("EXPIRED", PaymentWorld.TOTAL, Money.ofSen(0));
 
@@ -47,7 +47,7 @@ class ExecuteMoneyOutcomeTest {
     @Test
     @Tag("CHANGE-2")
     void theSameEndingToldAgainRefundsOnlyOnce() {
-        world.aisyahPays();
+        world.theCustomerPays();
         world.reservationEnds("WITHDRAWN", PaymentWorld.TOTAL, Money.ofSen(0));
 
         world.reservationEnds("WITHDRAWN", PaymentWorld.TOTAL, Money.ofSen(0));
@@ -58,7 +58,7 @@ class ExecuteMoneyOutcomeTest {
     @Test
     @Tag("HANDLE-1")
     void aRefundInFullMakesNoPayoutBecauseTheProviderEarnedNothing() {
-        world.aisyahPays();
+        world.theCustomerPays();
 
         world.reservationEnds("DECLINED", PaymentWorld.TOTAL, Money.ofSen(0));
 
@@ -69,7 +69,7 @@ class ExecuteMoneyOutcomeTest {
     @Tag("CHANGE-7")
     @Tag("PAID-4")
     void refundIsSentAsSoonAsTheOutcomeArrives() {
-        world.aisyahPays();
+        world.theCustomerPays();
 
         world.reservationEnds("CANCELLED", Money.ofRinggit(170), Money.ofRinggit(50));
 
@@ -85,7 +85,7 @@ class ExecuteMoneyOutcomeTest {
     @Test
     @Tag("PAID-4")
     void theSameCancellationToldAgainRefundsOnceAndKeepsOnePayout() {
-        world.aisyahPays();
+        world.theCustomerPays();
         world.reservationEnds("CANCELLED", Money.ofRinggit(170), Money.ofRinggit(50));
 
         world.reservationEnds("CANCELLED", Money.ofRinggit(170), Money.ofRinggit(50));
@@ -97,7 +97,7 @@ class ExecuteMoneyOutcomeTest {
     @Test
     @Tag("PAID-4")
     void anOutcomeWithNothingToRefundOnlyMakesThePayoutWait() {
-        world.aisyahPays();
+        world.theCustomerPays();
 
         world.reservationEnds("CANCELLED", Money.ofSen(0), PaymentWorld.TOTAL);
         world.reservationEnds("CANCELLED", Money.ofSen(0), PaymentWorld.TOTAL);
@@ -111,7 +111,7 @@ class ExecuteMoneyOutcomeTest {
     @Test
     @Tag("PAID-4")
     void theSameEndingToldAgainDoesNotTakeBackWhatTheWaitingPayoutHasSinceBecome() {
-        world.aisyahPays();
+        world.theCustomerPays();
         world.reservationEnds("CANCELLED", Money.ofRinggit(170), Money.ofRinggit(50));
         Payout withAReport = world.payout();
         withAReport.reportOpened();
