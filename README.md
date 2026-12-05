@@ -19,11 +19,13 @@ src/main/java/com/homa/
   kernel/                    Money, TimeInterval (JDK only)
   ie/port/                   IntegrationEvent: every event's ID and time (events themselves come with the contexts)
   shared/outbox/             the outbox, in-process delivery after the commit, and the processed-message store
+  shared/push/               PushSender: tells a person something on their phone (logs only, until a service is chosen)
+  provider/                  the Provider context (slice 1): domain, usecase and infra, with its own ie/events
   app/                       composition root: HomaApplication, wiring, the outbox relay, GET /health
-  ...                        the seven contexts are added slice by slice, each with domain, usecase and infra
+  ...                        the other six contexts are added slice by slice, each with domain, usecase and infra
 src/main/resources/db/migration/   Flyway migrations
 src/test/java/com/homa/
-  testsupport/               a shared Postgres (Testcontainers), a settable clock, a sample event
+  testsupport/               a shared Postgres (Testcontainers), a settable clock, stand-in gateways and sign-in, the app running
   architecture/              the dependency allowlist (DependencyRules) and the ArchUnit rules that apply it
   sample/, other/            deliberately good and bad classes that prove the rules flag what they should
 tools/quality_gates.py       CRAP, mutation score per layer, ratchet
@@ -53,6 +55,23 @@ Testcontainers. The database is configured from outside the application with `SP
 When a context gets its first class, add its package to PIT's `targetClasses` and `targetTests` in `pom.xml`. The gate
 script fails if one is missing.
 
+## Running it
+
+The application starts only when it has the key that protects MyKad and MyPR numbers. Everything else is optional until
+the feature that needs it is used. Settings are read from the environment (Spring's relaxed names, so
+`HOMA_PROVIDER_IDENTITY_NUMBER_KEY` is `homa.provider.identity-number-key`).
+
+| Setting | What it is |
+|---|---|
+| `homa.provider.identity-number-key` | Required. Base64, at least 32 bytes. Encrypts the identity numbers and makes the hash that recognises a person. Losing it makes every stored number unreadable. |
+| `homa.provider.support-agents` | Support agents' emails, comma separated. Only they can read an identity number, and each read is recorded. |
+| `homa.signin.google.audience`, `homa.signin.apple.audience` | Homa's client ID with each sign-in provider. A provider with none is not accepted. |
+| `homa.gateway.identity.*`, `homa.gateway.payments.*`, `homa.gateway.calendar.*` | `url` and `api-key` of the gateway in front of each external service. The vendors are not chosen, so each gateway speaks a small JSON contract, described in the client's class comment under `provider/infra/transport/client`. |
+| `homa.provider.calendar-sync-delay`, `homa.provider.calendar-horizon` | How often calendars are read (default 15 minutes) and how far ahead (default 60 days). |
+
+Every `usecase/port/in` bean is wrapped in a transaction in `app/` (`TransactionalUsecases`), because the usecase layer
+knows no framework. One call to a port is one transaction.
+
 ## Events
 
 A context publishes an event through `shared.outbox.OutboxPublisher` from its `infra/event` publisher, inside the
@@ -71,7 +90,7 @@ the features' language in camelCase. Anything under "Not in the MVP" stays out o
 | Slice | Delivers | Status |
 |---|---|---|
 | 0 | Skeleton: Maven build, kernel, ArchUnit, PIT, CRAP gate, rule-tag check, CI, outbox and relay, health endpoint | Done |
-| 1 | Provider ready | Not started |
+| 1 | Provider ready: sign-in, verified owners and helpers, offering, payout account, calendars, find and page | In progress |
 | 2 | Reserve and pay | Not started |
 | 3 | Job done and paid | Not started |
 | 4 | Change or cancel | Not started |
