@@ -10,9 +10,11 @@
     "payment": {
       "Confirmation": "RES-13: the answer Payment.confirm gives, so the usecase knows whether the payment counts or is refunded.",
       "PaymentReference": "RES-13: names one payment of a checkout, which can be paid more than once.",
+      "PaymentRuleViolation": "The blueprint puts a context's domain exceptions in domain/exception.",
       "PaymentStatus": "The plan gives Payment a status (held, refunded); this names the statuses, with awaiting payment.",
-      "Refund": "RES-13: what Payment.refundInFull returns, the payment to send back and how much.",
-      "PaymentRuleViolation": "The blueprint puts a context's domain exceptions in domain/exception."
+      "PayoutStatus": "PAID-2, PAID-6: where a payout stands: waiting for the Protection Window, released, retrying a failed transfer, or needing Support.",
+      "ProviderId": "PAID-2: names the provider a payout is owed to, as Reservation's completed-job event announces it.",
+      "Refund": "RES-13: what Payment.refundInFull returns, the payment to send back and how much."
     },
     "provider": {
       "AcceptancePolicy": "OFFER-6: Instant or Request, which the plan names as the Offering's policy.",
