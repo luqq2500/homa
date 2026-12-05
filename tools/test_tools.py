@@ -79,7 +79,9 @@ class PageTest(unittest.TestCase):
     def test_the_real_slices_cover_the_real_page_exactly(self):
         rules = rule_tags.rules_on_page(rule_tags.FEATURES.read_text(encoding="utf-8"))
         slices = json.loads(rule_tags.SLICES.read_text(encoding="utf-8"))["slices"]
-        failures, _ = rule_tags.check(rules, slices, {}, require_all=False)
+        # Whether a slice is finished does not matter here, only which rules each one owns.
+        planned = [dict(entry, done=False) for entry in slices]
+        failures, _ = rule_tags.check(rules, planned, {}, require_all=False)
         self.assertEqual(failures, [])
 
 

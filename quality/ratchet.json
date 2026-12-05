@@ -2,5 +2,13 @@
   "kernel": {
     "score": 100.0,
     "strength": 100.0
+  },
+  "provider.domain": {
+    "score": 100.0,
+    "strength": 100.0
+  },
+  "provider.usecase": {
+    "score": 100.0,
+    "strength": 100.0
   }
 }
