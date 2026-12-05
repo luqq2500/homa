@@ -189,7 +189,7 @@ class ReserveAndPayTest {
 
     @Test
     @Tag("RES-12")
-    void whenTwoCustomersPayForTheSameSaturdayTimeTogetherOnlyOneWinsAndTheOtherIsRefunded() throws Exception {
+    void concurrentClaimsForTheSameTimeLetOnlyOneWin() throws Exception {
         String aisyahsCheckout = startCheckout(app.aisyah(), "10:00");
         String faridsCheckout = startCheckout(app.farid(), "11:00");
         openThePaymentPage(app.aisyah(), aisyahsCheckout);
@@ -268,7 +268,7 @@ class ReserveAndPayTest {
 
     @Test
     @Tag("CHANGE-3")
-    void whenKemasHomeAcceptsAndAisyahWithdrawsTogetherOnlyTheFirstRecordedHolds() throws Exception {
+    void concurrentAcceptAndWithdrawLetTheFirstCommitWin() throws Exception {
         String checkoutId = startCheckout(app.aisyah(), "10:00");
         String payment = pay(app.aisyah(), checkoutId);
 

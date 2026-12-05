@@ -72,12 +72,14 @@ class ProviderScheduleTest {
 
     @Test
     @Tag("RES-4")
-    void aJobCannotStartBeforeOrEndAfterTheWorkingHours() {
+    void jobOutsideWorkingHoursIsRefused() {
         ProviderSchedule schedule = kemasHomeWorkingMondayToSaturday();
 
         assertThat(slotTaken(() -> schedule.ensureFree(onDay(Scenes.SATURDAY, 7, 45, 10, 0), BUFFER)).getMessage())
                 .isEqualTo("The provider does not work at that time");
         assertThat(slotTaken(() -> schedule.ensureFree(onDay(Scenes.SATURDAY, 16, 0, 18, 15), BUFFER)).getMessage())
+                .isEqualTo("The provider does not work at that time");
+        assertThat(slotTaken(() -> schedule.ensureFree(onDay(Scenes.SATURDAY, 17, 0, 19, 0), BUFFER)).getMessage())
                 .isEqualTo("The provider does not work at that time");
     }
 
@@ -106,7 +108,7 @@ class ProviderScheduleTest {
 
     @Test
     @Tag("RES-4")
-    void workingHoursAreReadInMalaysianTimeNotUtc() {
+    void workingHoursAreReadInMalaysiaTime() {
         ProviderSchedule schedule = kemasHomeWorkingMondayToSaturday();
         // 10:00 in Malaysia is 02:00 UTC. Read as UTC it would be before 08:00.
         assertThatCode(() -> schedule.ensureFree(saturday(10, 12), BUFFER)).doesNotThrowAnyException();
@@ -142,7 +144,8 @@ class ProviderScheduleTest {
 
     @Test
     @Tag("RES-4")
-    void aSyncedAppointmentMakesThatTimeUnavailable() {
+    @Tag("OFFER-4")
+    void syncedBusyBlockMakesThatTimeUnavailable() {
         ProviderSchedule schedule = kemasHomeWorkingMondayToSaturday();
         schedule.updateBusy(SOMETIME_AGO, List.of(saturday(14, 16)));
 
@@ -185,7 +188,7 @@ class ProviderScheduleTest {
 
     @Test
     @Tag("RES-10")
-    void aisyahsReservationBlocksKemasHomeOnSaturdayTenToHalfPastTwo() {
+    void requestedOrReservedReservationBlocksJobPlusBuffer() {
         ProviderSchedule schedule = kemasHomeWorkingMondayToSaturday();
 
         schedule.claim(ReservationId.generate(), saturday(10, 14), BUFFER);
@@ -198,7 +201,8 @@ class ProviderScheduleTest {
 
     @Test
     @Tag("RES-4")
-    void withAJobElsewhereFromEightToTenAndAThirtyMinuteBufferTheEarliestStartIsHalfPastTen() {
+    @Tag("RES-10")
+    void earliestStartAfterAnotherJobIsTenThirty() {
         ProviderSchedule schedule = kemasHomeWorkingMondayToSaturday();
         schedule.claim(ReservationId.generate(), saturday(8, 10), BUFFER);
 
@@ -220,7 +224,7 @@ class ProviderScheduleTest {
 
     @Test
     @Tag("RES-10")
-    void aDeclineOrAnExpiryFreesTheTime() {
+    void declineOrExpiryFreesTheProvidersTime() {
         ProviderSchedule schedule = kemasHomeWorkingMondayToSaturday();
         ReservationId aisyahs = ReservationId.generate();
         schedule.claim(aisyahs, saturday(10, 14), BUFFER);

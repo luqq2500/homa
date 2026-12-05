@@ -18,7 +18,7 @@ class CustomerScheduleTest {
 
     @Test
     @Tag("RES-11")
-    void aisyahCannotAlsoReserveAnotherProviderForSaturdayTwelveWhenSheHasTenToTwo() {
+    void customerCannotHoldOverlappingReservations() {
         aisyah.claim(ReservationId.generate(), saturday(10, 14));
 
         TimeInterval twelveToThree = new TimeInterval(saturdayAt(12, 0), saturdayAt(15, 0));

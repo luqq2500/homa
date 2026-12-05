@@ -112,19 +112,24 @@ public final class Reservation {
                 version);
     }
 
-    /** The provider accepts a request by its deadline, and the reservation is Reserved (RES-15). */
+    /** The provider accepts a request before its deadline, and the reservation is Reserved (RES-15). The deadline itself is too late. */
     public void accept(Instant now) {
         requireRequested("accepted");
-        if (now.isAfter(acceptanceDeadline)) {
-            throw new ReservationRuleViolation("The deadline to accept this reservation has passed");
-        }
+        requireBeforeTheDeadline(now);
         status = ReservationStatus.RESERVED;
     }
 
-    /** The provider declines a request: the customer is refunded in full (HANDLE-1). */
+    /** The provider declines a request before its deadline: the customer is refunded in full (HANDLE-1). */
     public MoneyOutcome decline(Instant now) {
         requireRequested("declined");
+        requireBeforeTheDeadline(now);
         return end(ReservationStatus.DECLINED, now);
+    }
+
+    private void requireBeforeTheDeadline(Instant now) {
+        if (!now.isBefore(acceptanceDeadline)) {
+            throw new ReservationRuleViolation("The deadline to answer this reservation has been reached");
+        }
     }
 
     /** The customer withdraws a request for free: refunded in full (CHANGE-2). */
@@ -136,15 +141,15 @@ public final class Reservation {
     /** A request the provider did not answer by its deadline expires, and the customer is refunded in full (RES-17). */
     public MoneyOutcome expire(Instant now) {
         requireRequested("expired");
-        if (!now.isAfter(acceptanceDeadline)) {
-            throw new ReservationRuleViolation("The deadline to accept this reservation has not passed yet");
+        if (now.isBefore(acceptanceDeadline)) {
+            throw new ReservationRuleViolation("The deadline to accept this reservation has not been reached yet");
         }
         return end(ReservationStatus.EXPIRED, now);
     }
 
     /**
      * What cancelling costs the customer if it is done at {@code now}, without cancelling (CHANGE-4, CHANGE-5, CHANGE-6).
-     * Free up to and including 24 hours before the job start; the Base Cancellation Fee after that; and the Base
+     * Free until 24 hours before the job start, which is already the fee's first instant; the Base Cancellation Fee after that; and the Base
      * Cancellation Fee plus the travel fee once the job has started.
      */
     public MoneyOutcome quoteCancellation(Instant now) {
@@ -179,7 +184,7 @@ public final class Reservation {
     private MoneyOutcome customerCancellationOutcome(Instant now) {
         ReservationTerms terms = checkout.terms();
         Instant freeUntil = checkout.job().start().minus(terms.homa().freeCancellationCutoff());
-        if (!now.isAfter(freeUntil)) {
+        if (now.isBefore(freeUntil)) {
             return MoneyOutcome.fullRefund(checkout.total());
         }
         Money fee = terms.baseCancellationFee();

@@ -45,8 +45,8 @@ public final class JdbcReservations implements ReservationRepository {
     }
 
     @Override
-    public List<Reservation> findRequestedWithDeadlineBefore(Instant now) {
-        return jdbc.sql(SELECT + "WHERE r.status = 'REQUESTED' AND r.acceptance_deadline < :now "
+    public List<Reservation> findRequestedWithDeadlineReachedBy(Instant now) {
+        return jdbc.sql(SELECT + "WHERE r.status = 'REQUESTED' AND r.acceptance_deadline <= :now "
                         + "ORDER BY r.acceptance_deadline, r.id")
                 .param("now", Rows.utc(now))
                 .query((rs, row) -> reservation(rs))

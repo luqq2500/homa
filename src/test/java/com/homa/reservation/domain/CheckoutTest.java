@@ -35,7 +35,7 @@ class CheckoutTest {
 
     @Test
     @Tag("RES-3")
-    void aisyahPicksKitchenCleaningAndLaundryFoldingOnSaturdayAtTenForFourHoursWithTwoHelpers() {
+    void checkoutNeedsDateStartHoursHelpersAndAddress() {
         Checkout checkout = Scenes.aisyahsCheckout();
 
         assertThat(checkout.jobs()).containsExactlyInAnyOrder("kitchen cleaning", "laundry folding");
@@ -64,7 +64,7 @@ class CheckoutTest {
 
     @Test
     @Tag("RES-3")
-    void aReservationNeedsAtLeastOneJob() {
+    void checkoutNeedsAtLeastOneOfTheProvidersJobs() {
         assertThatThrownBy(() -> checkout(KEMAS_HOME, Set.of(), LocalTime.of(10, 0), Duration.ofHours(4), 2, MONDAY_20_00))
                 .isInstanceOf(ReservationRuleViolation.class)
                 .hasMessage("Choose at least one job");
@@ -72,7 +72,7 @@ class CheckoutTest {
 
     @Test
     @Tag("RES-3")
-    void everyJobMustBeOneTheProviderOffersAndTheMessageNamesTheOnesItDoesNot() {
+    void checkoutRefusesAJobTheProviderDoesNotOffer() {
         assertThatThrownBy(() -> checkout(
                         KEMAS_HOME,
                         Set.of("kitchen cleaning", "window cleaning", "carpet shampoo"),
@@ -86,7 +86,8 @@ class CheckoutTest {
 
     @Test
     @Tag("FIND-1")
-    void aProviderThatCannotBeReservedRightNowTakesNoCheckout() {
+    @Tag("SETUP-2")
+    void checkoutForAnUnreservableProviderIsRefused() {
         assertThatThrownBy(() -> kitchenAt(
                         ProviderTermsBuilder.kemasHome().notReservable().build(),
                         LocalTime.of(10, 0), Duration.ofHours(4), 2, MONDAY_20_00))
@@ -96,7 +97,7 @@ class CheckoutTest {
 
     @Test
     @Tag("FIND-1")
-    void aProviderThatDoesNotServeAisyahsCityTakesNoCheckout() {
+    void checkoutForAnUncoveredCityIsRefused() {
         ProviderTerms cyberjayaOnly = ProviderTermsBuilder.kemasHome().serving("Cyberjaya").build();
 
         assertThatThrownBy(() -> kitchenAt(cyberjayaOnly, LocalTime.of(10, 0), Duration.ofHours(4), 2, MONDAY_20_00))
@@ -106,7 +107,7 @@ class CheckoutTest {
 
     @Test
     @Tag("RES-5")
-    void atSaturdaySevenWithTwoHoursNoticeTheEarliestStartIsNine() {
+    void startEarlierThanMinimumNoticeIsRefused() {
         Instant saturdaySeven = Scenes.saturdayAt(7, 0);
 
         Checkout atNine = kitchenAt(KEMAS_HOME, LocalTime.of(9, 0), Duration.ofHours(2), 1, saturdaySeven);
@@ -132,7 +133,7 @@ class CheckoutTest {
 
     @Test
     @Tag("RES-6")
-    void withAOneHourMinimumAisyahCanReserveOneHourFifteenButNotOneHourTen() {
+    void durationMustBeInFifteenMinuteSteps() {
         Checkout ok = kitchenAt(KEMAS_HOME, LocalTime.of(10, 0), Duration.ofMinutes(75), 1, MONDAY_20_00);
 
         assertThat(ok.job().duration()).isEqualTo(Duration.ofMinutes(75));
@@ -143,10 +144,29 @@ class CheckoutTest {
 
     @Test
     @Tag("RES-6")
-    void aReservationCannotBeShorterThanTheProvidersMinimumDuration() {
+    @Tag("OFFER-9")
+    void reservationShorterThanProviderMinimumDurationIsRefused() {
+        ProviderTerms threeHours = ProviderTermsBuilder.kemasHome().minimumDuration(Duration.ofHours(3)).build();
+
+        assertThatThrownBy(() -> kitchenAt(threeHours, LocalTime.of(10, 0), Duration.ofHours(2), 1, MONDAY_20_00))
+                .isInstanceOf(ReservationRuleViolation.class)
+                .hasMessage("This provider takes reservations of at least 180 minutes");
         assertThatThrownBy(() -> kitchenAt(KEMAS_HOME, LocalTime.of(10, 0), Duration.ofMinutes(45), 1, MONDAY_20_00))
                 .isInstanceOf(ReservationRuleViolation.class)
                 .hasMessage("This provider takes reservations of at least 60 minutes");
+    }
+
+    @Test
+    @Tag("RES-18")
+    @Tag("OFFER-9")
+    void helpersBelowProviderMinimumAreRefused() {
+        ProviderTerms atLeastTwo = ProviderTermsBuilder.kemasHome().minimumHelpers(2).build();
+
+        assertThatThrownBy(() -> kitchenAt(atLeastTwo, LocalTime.of(10, 0), Duration.ofHours(4), 1, MONDAY_20_00))
+                .isInstanceOf(ReservationRuleViolation.class)
+                .hasMessage("The fewest helpers this provider sends is 2");
+        assertThat(kitchenAt(atLeastTwo, LocalTime.of(10, 0), Duration.ofHours(4), 2, MONDAY_20_00).terms().helpers())
+                .isEqualTo(2);
     }
 
     @Test
@@ -181,13 +201,14 @@ class CheckoutTest {
 
     @Test
     @Tag("RES-7")
-    void theTotalIsTheRateTimesTheHoursTimesTheHelpersPlusTheTravelFee() {
+    void totalIsTwoHundredTwentyRinggit() {
         assertThat(Scenes.aisyahsCheckout().total()).isEqualTo(Money.ofRinggit(220));
     }
 
     @Test
     @Tag("RES-7")
-    void aQuarterOfAnHourIsChargedAsAQuarterOfTheRateAndAddedToTheTravelFee() {
+    @Tag("PAID-5")
+    void oneHourFifteenWithOneHelperTotalsFiftyOneTwentyFive() {
         Checkout oneHelperOneHourFifteen = kitchenAt(KEMAS_HOME, LocalTime.of(10, 0), Duration.ofMinutes(75), 1, MONDAY_20_00);
 
         assertThat(oneHelperOneHourFifteen.total()).isEqualTo(Money.ofSen(5125));
@@ -203,7 +224,8 @@ class CheckoutTest {
 
     @Test
     @Tag("RES-18")
-    void kemasHomeHasOneHelperAtLeastAndTwoActiveSoAisyahCanChooseOneOrTwoButNotThree() {
+    @Tag("JOB-1")
+    void threeHelpersAreRefusedWhenOnlyTwoAreActive() {
         assertThat(kitchenAt(KEMAS_HOME, LocalTime.of(10, 0), Duration.ofHours(4), 1, MONDAY_20_00).terms().helpers())
                 .isEqualTo(1);
         assertThat(kitchenAt(KEMAS_HOME, LocalTime.of(10, 0), Duration.ofHours(4), 2, MONDAY_20_00).terms().helpers())

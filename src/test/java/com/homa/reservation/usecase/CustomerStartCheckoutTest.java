@@ -73,7 +73,7 @@ class CustomerStartCheckoutTest {
 
     @Test
     @Tag("RES-7")
-    void paymentIsToldWhatAisyahHasToPayWhenTheCheckoutStarts() {
+    void startingCheckoutPublishesTheAmountToPay() {
         StartCheckoutResponse response = world.aisyahStartsHerCheckout();
 
         List<CheckoutStartedIE> told = world.publisher.published(CheckoutStartedIE.class);

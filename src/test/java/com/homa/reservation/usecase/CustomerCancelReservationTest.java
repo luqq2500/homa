@@ -71,7 +71,8 @@ class CustomerCancelReservationTest {
 
     @Test
     @Tag("CHANGE-5")
-    void aisyahCancelsOnFridayAt22PaysRm50AndGetsRm170Back() {
+    @Tag("CHANGE-7")
+    void cancellationPublishesItsOutcome() {
         String reservationId = world.aisyahsJobIsReserved();
         world.clockMovesTo(FRIDAY_22_00);
 
@@ -79,6 +80,8 @@ class CustomerCancelReservationTest {
 
         assertThat(response.customerPaysSen()).isEqualTo(Money.ofRinggit(50).sen());
         assertThat(response.customerRefundSen()).isEqualTo(Money.ofRinggit(170).sen());
+        assertThat(ended()).extracting(ReservationEndedIE::customerRefund).containsExactly(Money.ofRinggit(170));
+        assertThat(ended()).extracting(ReservationEndedIE::providerEarning).containsExactly(Money.ofRinggit(50));
     }
 
     @Test

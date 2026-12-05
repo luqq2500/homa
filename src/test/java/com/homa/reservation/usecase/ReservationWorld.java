@@ -43,15 +43,17 @@ final class ReservationWorld {
     final CustomerStartCheckout startCheckout = new CustomerStartCheckout(
             customerProfiles, providerTerms, providerSchedules, customerSchedules, checkouts, publisher, clock);
     final HandlePaymentConfirmedIE paymentConfirmed = new HandlePaymentConfirmedIE(
-            checkouts, reservations, providerTerms, providerSchedules, customerSchedules, publisher, clock);
+            checkouts, reservations, customerProfiles, providerTerms, providerSchedules, customerSchedules, publisher,
+            notifier, clock);
     final ProviderAcceptReservation accept =
-            new ProviderAcceptReservation(reservations, customerProfiles, providerTerms, clock);
+            new ProviderAcceptReservation(reservations, customerProfiles, providerTerms, notifier, clock);
     final ProviderDeclineReservation decline = new ProviderDeclineReservation(
-            reservations, customerProfiles, providerTerms, providerSchedules, customerSchedules, publisher, clock);
+            reservations, customerProfiles, providerTerms, providerSchedules, customerSchedules, publisher, notifier, clock);
     final CustomerWithdrawReservation withdraw = new CustomerWithdrawReservation(
             reservations, customerProfiles, providerTerms, providerSchedules, customerSchedules, publisher, clock);
     final ExpireUnansweredRequests expire =
-            new ExpireUnansweredRequests(reservations, providerSchedules, customerSchedules, publisher, clock);
+            new ExpireUnansweredRequests(
+                    reservations, customerProfiles, providerTerms, providerSchedules, customerSchedules, publisher, notifier, clock);
     final CustomerQuoteCancellation quoteCancellation =
             new CustomerQuoteCancellation(reservations, customerProfiles, providerTerms, clock);
     final CustomerCancelReservation cancel = new CustomerCancelReservation(

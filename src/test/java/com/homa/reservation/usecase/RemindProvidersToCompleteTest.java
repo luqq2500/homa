@@ -6,6 +6,7 @@ import com.homa.reservation.domain.ProviderTerms;
 import com.homa.reservation.domain.Scenes;
 import com.homa.reservation.usecase.dto.AcceptReservationRequest;
 import com.homa.reservation.usecase.dto.CompleteJobRequest;
+import com.homa.reservation.usecase.dto.ProviderCancelReservationRequest;
 import java.time.Duration;
 import java.util.List;
 import org.junit.jupiter.api.Tag;
@@ -21,7 +22,7 @@ class RemindProvidersToCompleteTest {
 
     @Test
     @Tag("HANDLE-4")
-    void kemasHomeIsRemindedAtTwoPmWhenTheJobEndsAndAgainAtFourPm() {
+    void dueRemindersAreSentToTheProvider() {
         String reservationId = world.aisyahsJobIsReservedAndTheClockMovesToSaturday(13, 59);
 
         assertThat(world.remindToComplete.remind()).isZero();
@@ -37,6 +38,9 @@ class RemindProvidersToCompleteTest {
                         new RecordingReservationNotifier.Told(ReservationWorld.AZMAN, reservationId, "reminder"),
                         new RecordingReservationNotifier.Told(ReservationWorld.AZMAN, reservationId, "reminder"));
         assertThat(world.reservation(reservationId).remindersSent()).isEqualTo(2);
+        clockMovesTo(18, 0);
+        assertThat(world.remindToComplete.remind()).isZero();
+        assertThat(world.notifier.reminded()).hasSize(2);
     }
 
     @Test
@@ -53,7 +57,7 @@ class RemindProvidersToCompleteTest {
 
     @Test
     @Tag("HANDLE-4")
-    void aJobMarkedCompletedAfterTheFirstReminderIsNotRemindedAbout() {
+    void noReminderOnceCompletedOrEnded() {
         String reservationId = world.aisyahsJobIsReservedAndTheClockMovesToSaturday(14, 0);
         world.remindToComplete.remind();
         world.completeJob.complete(
@@ -62,6 +66,13 @@ class RemindProvidersToCompleteTest {
 
         assertThat(world.remindToComplete.remind()).isZero();
         assertThat(world.notifier.reminded()).hasSize(1);
+
+        ReservationWorld cancelled = new ReservationWorld();
+        String cancelledId = cancelled.aisyahsJobIsReservedAndTheClockMovesToSaturday(12, 0);
+        cancelled.providerCancel.cancel(new ProviderCancelReservationRequest(ReservationWorld.AZMAN, cancelledId));
+        cancelled.clockMovesTo(Scenes.saturdayAt(16, 0));
+        assertThat(cancelled.remindToComplete.remind()).isZero();
+        assertThat(cancelled.notifier.reminded()).isEmpty();
     }
 
     @Test

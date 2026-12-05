@@ -155,9 +155,10 @@ class ReservationConfiguration implements WebMvcConfigurer {
             ReservationRepository reservations,
             CustomerProfileRepository customers,
             ProviderTermsRepository providers,
+            ReservationNotifier notifier,
             Clock clock) {
         return transaction.wrap(
-                ReservationAcceptor.class, new ProviderAcceptReservation(reservations, customers, providers, clock));
+                ReservationAcceptor.class, new ProviderAcceptReservation(reservations, customers, providers, notifier, clock));
     }
 
     @Bean
@@ -169,11 +170,19 @@ class ReservationConfiguration implements WebMvcConfigurer {
             ProviderScheduleRepository providerSchedules,
             CustomerScheduleRepository customerSchedules,
             ReservationIEPublisher publisher,
+            ReservationNotifier notifier,
             Clock clock) {
         return transaction.wrap(
                 ReservationDecliner.class,
                 new ProviderDeclineReservation(
-                        reservations, customers, providers, providerSchedules, customerSchedules, publisher, clock));
+                        reservations,
+                        customers,
+                        providers,
+                        providerSchedules,
+                        customerSchedules,
+                        publisher,
+                        notifier,
+                        clock));
     }
 
     @Bean
@@ -239,13 +248,24 @@ class ReservationConfiguration implements WebMvcConfigurer {
     RequestExpirer requestExpirer(
             TransactionalUsecases transaction,
             ReservationRepository reservations,
+            CustomerProfileRepository customers,
+            ProviderTermsRepository providers,
             ProviderScheduleRepository providerSchedules,
             CustomerScheduleRepository customerSchedules,
             ReservationIEPublisher publisher,
+            ReservationNotifier notifier,
             Clock clock) {
         return transaction.wrap(
                 RequestExpirer.class,
-                new ExpireUnansweredRequests(reservations, providerSchedules, customerSchedules, publisher, clock));
+                new ExpireUnansweredRequests(
+                        reservations,
+                        customers,
+                        providers,
+                        providerSchedules,
+                        customerSchedules,
+                        publisher,
+                        notifier,
+                        clock));
     }
 
     @Bean
@@ -299,15 +319,25 @@ class ReservationConfiguration implements WebMvcConfigurer {
             TransactionalUsecases transaction,
             CheckoutRepository checkouts,
             ReservationRepository reservations,
+            CustomerProfileRepository customers,
             ProviderTermsRepository providers,
             ProviderScheduleRepository providerSchedules,
             CustomerScheduleRepository customerSchedules,
             ReservationIEPublisher publisher,
+            ReservationNotifier notifier,
             Clock clock) {
         return transaction.wrap(
                 PaymentConfirmedIEHandler.class,
                 new HandlePaymentConfirmedIE(
-                        checkouts, reservations, providers, providerSchedules, customerSchedules, publisher, clock));
+                        checkouts,
+                        reservations,
+                        customers,
+                        providers,
+                        providerSchedules,
+                        customerSchedules,
+                        publisher,
+                        notifier,
+                        clock));
     }
 
     @Bean

@@ -16,8 +16,8 @@ public interface ReservationRepository {
      */
     void save(Reservation reservation);
 
-    /** The Requested reservations whose acceptance deadline is before {@code now} (RES-17). */
-    List<Reservation> findRequestedWithDeadlineBefore(Instant now);
+    /** The Requested reservations whose acceptance deadline is {@code now} or earlier (RES-17). */
+    List<Reservation> findRequestedWithDeadlineReachedBy(Instant now);
 
     /**
      * The Reserved reservations whose job ended before {@code now} and that still have a reminder to complete the job

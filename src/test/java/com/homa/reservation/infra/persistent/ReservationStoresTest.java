@@ -298,13 +298,13 @@ class ReservationStoresTest {
 
     @Test
     @Tag("RES-17")
-    void onlyRequestsPastTheirDeadlineAreFoundToExpire() {
+    void onlyRequestsThatReachedTheirDeadlineAreFoundToExpire() {
         Reservation request = aisyahsRequest();
         reservations.save(request);
         Instant deadline = request.acceptanceDeadline().orElseThrow();
 
-        assertThat(reservations.findRequestedWithDeadlineBefore(deadline)).isEmpty();
-        assertThat(reservations.findRequestedWithDeadlineBefore(deadline.plusSeconds(1)))
+        assertThat(reservations.findRequestedWithDeadlineReachedBy(deadline.minusSeconds(1))).isEmpty();
+        assertThat(reservations.findRequestedWithDeadlineReachedBy(deadline))
                 .extracting(Reservation::id)
                 .containsExactly(request.id());
     }
@@ -318,7 +318,7 @@ class ReservationStoresTest {
         accepted.accept(MONDAY_20_00.plusSeconds(60));
         reservations.save(accepted);
 
-        assertThat(reservations.findRequestedWithDeadlineBefore(MONDAY_20_00.plus(Duration.ofDays(3)))).isEmpty();
+        assertThat(reservations.findRequestedWithDeadlineReachedBy(MONDAY_20_00.plus(Duration.ofDays(3)))).isEmpty();
     }
 
     private Reservation reservedForSaturday() {

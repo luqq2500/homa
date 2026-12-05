@@ -10,6 +10,7 @@ import com.homa.reservation.usecase.port.out.CustomerScheduleRepository;
 import com.homa.reservation.usecase.port.out.ProviderScheduleRepository;
 import com.homa.reservation.usecase.port.out.ProviderTermsRepository;
 import com.homa.reservation.usecase.port.out.ReservationIEPublisher;
+import com.homa.reservation.usecase.port.out.ReservationNotifier;
 import com.homa.reservation.usecase.port.out.ReservationRepository;
 import java.time.Clock;
 
@@ -18,6 +19,7 @@ public final class ProviderDeclineReservation implements ReservationDecliner {
 
     private final ReservationLookup lookup;
     private final ReservationEnding ending;
+    private final ReservationNotices notices;
     private final Clock clock;
 
     public ProviderDeclineReservation(
@@ -27,9 +29,11 @@ public final class ProviderDeclineReservation implements ReservationDecliner {
             ProviderScheduleRepository providerSchedules,
             CustomerScheduleRepository customerSchedules,
             ReservationIEPublisher publisher,
+            ReservationNotifier notifier,
             Clock clock) {
         this.lookup = new ReservationLookup(reservations, customers, providers);
         this.ending = new ReservationEnding(reservations, providerSchedules, customerSchedules, publisher, clock);
+        this.notices = new ReservationNotices(customers, providers, notifier);
         this.clock = clock;
     }
 
@@ -38,6 +42,7 @@ public final class ProviderDeclineReservation implements ReservationDecliner {
         Reservation reservation = lookup.ofProvider(request.account(), request.reservationId());
         MoneyOutcome outcome = reservation.decline(clock.instant());
         ending.settle(reservation, outcome);
+        notices.declined(reservation);
         return new DeclineReservationResponse(reservation.status().label(), outcome.customerRefund().sen());
     }
 }

@@ -14,9 +14,9 @@ class MoneyTest {
     }
 
     @Test
-    void moneyOfTheSameAmountIsEqual() {
-        assertThat(Money.ofRinggit(25)).isEqualTo(Money.ofSen(2_500)).hasSameHashCodeAs(Money.ofSen(2_500));
-        assertThat(Money.ofRinggit(25)).isNotEqualTo(Money.ofSen(2_501));
+    void moneyIsEqualByValue() {
+        assertThat(Money.ofRinggit(220)).isEqualTo(Money.ofSen(22_000)).hasSameHashCodeAs(Money.ofSen(22_000));
+        assertThat(Money.ofRinggit(220)).isNotEqualTo(Money.ofSen(22_001));
     }
 
     @Test
@@ -54,10 +54,12 @@ class MoneyTest {
     }
 
     @Test
-    void subtractingMoreThanThereIsIsRefused() {
+    void moneyCannotBeNegative() {
         assertThatThrownBy(() -> Money.ofRinggit(50).minus(Money.ofSen(5_001)))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("Cannot take RM50.01 from RM50.00");
+        assertThatThrownBy(() -> Money.ofRinggit(220).minus(Money.ofRinggit(230)))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
@@ -82,11 +84,12 @@ class MoneyTest {
 
     @Test
     @Tag("PAID-5")
-    void sevenPointNineFourThreeSevenFiveSenRoundsHalfUpToRm7Point94() {
+    void moneyRoundsHalfUpToTheSen() {
         Money fee = Money.ofSen(5_125).times(155, 1_000);
 
         assertThat(fee).isEqualTo(Money.ofSen(794));
         assertThat(fee).hasToString("RM7.94");
+        assertThat(Money.ofSen(1).times(1, 2)).hasToString("RM0.01");
     }
 
     @Test

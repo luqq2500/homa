@@ -111,7 +111,7 @@ class ProviderCompleteJobTest {
 
     @Test
     @Tag("JOB-3")
-    void aisyahIsToldTheJobIsCompletedWithThePhotoOfHerKitchen() {
+    void completingTheJobNotifiesTheCustomerWithThePhoto() {
         String reservationId = world.aisyahsJobIsReservedAndTheClockMovesToSaturday(14, 1);
 
         world.completeJob.complete(azmanCompletes(reservationId, List.of("photos/kitchen-after", "photos/bathroom-after")));
@@ -119,6 +119,7 @@ class ProviderCompleteJobTest {
         assertThat(world.notifier.completed())
                 .containsExactly(new RecordingReservationNotifier.Told(
                         ReservationWorld.AISYAH, reservationId, "photos/kitchen-after"));
+        assertThat(world.publisher.published(com.homa.ie.events.ReservationCompletedIE.class)).hasSize(1);
     }
 
     @Test

@@ -30,14 +30,14 @@ class CustomerQuoteCancellationTest {
     @Tag("CHANGE-4")
     @Tag("CHANGE-5")
     @Tag("CHANGE-6")
-    void aisyahSeesWhatCancellingCostsOnWednesdayOnFridayNightAndDuringTheJob() {
+    void cancellationQuoteShowsTheCostRightNow() {
         String reservationId = world.aisyahsJobIsReserved();
 
         world.clockMovesTo(Scenes.saturdayAt(10, 0).minus(Duration.ofDays(3)));
         QuoteCancellationResponse onWednesday = aisyahAsks(reservationId);
-        world.clockMovesTo(Scenes.saturdayAt(10, 0).minus(Duration.ofHours(12)));
+        world.clockMovesTo(Scenes.saturdayAt(10, 0).minus(Duration.ofHours(24)));
         QuoteCancellationResponse onFridayNight = aisyahAsks(reservationId);
-        world.clockMovesTo(Scenes.saturdayAt(10, 30));
+        world.clockMovesTo(Scenes.saturdayAt(10, 0));
         QuoteCancellationResponse duringTheJob = aisyahAsks(reservationId);
 
         assertThat(onWednesday).isEqualTo(new QuoteCancellationResponse(0, Money.ofRinggit(220).sen()));

@@ -385,22 +385,7 @@ There are 8 vertical slices. Each is built domain first, then usecase, then infr
 | 6 Report and suspension | Reports, answers, no-shows, suspension | Support, Reservation, Provider, Payment | REPORT-1–11, HANDLE-5 | Payout waits on an open report; a no-show after Completed refunds RM220 |
 | 7 Rate Homa and compliance | Homa rating, export, account deletion, retention jobs, privacy notice, consent record | Feedback, all | RATE-1–2, Compliance | A data request is answered from the export endpoint |
 
-**Boundary tests from the example setup** (Kemas Home: Saturday 10:00–14:00, 2 helpers, RM25, RM20 travel fee):
-
-- `totalIsTwoHundredTwentyRinggit()` and `baseCancellationFeeIsFiftyRinggit()` (RES-7, CHANGE-5)
-- `acceptanceDeadlineIsTuesdayTwentyHundred()` and `shortNoticeRequestDeadlineIsOneHourBeforeStart()` (RES-16)
-- `cancellationIsFreeAtExactlyFridayTenOClock()` and `cancellationOneMinuteLaterPaysFiftyRinggit()` (CHANGE-4, CHANGE-5)
-- `cancellingAfterJobStartPaysSeventyRinggit()` (CHANGE-6)
-- `earliestStartAfterAnotherJobIsTenThirty()` (RES-4, RES-10)
-- `durationMustBeInFifteenMinuteSteps()` (RES-6)
-- `reservationShorterThanProviderMinimumDurationIsRefused()` (RES-6, OFFER-9)
-- `threeHelpersAreRefusedWhenOnlyTwoAreActive()` (RES-18)
-- `reservationDataIsAnonymisedTwelveMonthsAfterProtectionWindow()` (Compliance)
-- `secondConfirmedPaymentForTheSameTimeIsRefunded()` and `secondPaymentOfOneCheckoutIsRefunded()` (RES-12, RES-13)
-- `withdrawalAfterAcceptanceLeavesReservationReserved()` (CHANGE-3)
-- `protectionWindowEndsSundayAtFourteenHundred()` (REPORT-1, PAID-2)
-- `platformFeeOnTwoHundredTwentyIsThirtyFourTen()` and `platformFeeRoundsHalfUpOncePerLine()` (7.94375 → RM7.94) (PAID-3, PAID-5)
-- `completedReservationBecomesCancelledOnConfirmedProviderNoShow()` (REPORT-7)
+The test cases for every rule are in the **Test cases** section below.
 
 **Quality gates:**
 
@@ -410,6 +395,301 @@ There are 8 vertical slices. Each is built domain first, then usecase, then infr
 - ArchUnit dependency rules.
 - Every one of the 81 rule IDs appears in at least one `@Tag`, checked by a build step.
 - Startup within the Lambda budget.
+
+## Test cases
+
+Every rule has at least one test, named in the features page's language in camelCase and tagged with its rule ID, e.g. `@Tag("CHANGE-5")`. Cases reuse the example setup from the features page, so every number matches a rule's case.
+
+### Conventions
+
+**Layers** (the L column below):
+
+| L | Layer | How it runs |
+| --- | --- | --- |
+| D | domain or kernel | Plain JUnit with no framework and no mocks. Time is passed in as an `Instant`. |
+| U | usecase | In-memory fakes for every `port/out` and a fixed `Clock`. The test asserts the response DTO, the saved state, the events published and the notifications sent. |
+| I | infra | Testcontainers (Postgres) for persistent and event, WireMock for clients, and the running app over HTTP for controllers and security. |
+| A | architecture | ArchUnit and build checks over the compiled code. Nothing runs. |
+
+A rule is proven at D, in the aggregate that enforces it. U tests prove only orchestration: the ports called, the events published, the notifications sent and who may act. A rule that is tested only at U is a gap.
+
+**Fixtures:** each context has its own test builders. Contexts never share fixtures across their boundaries.
+
+- `aKemasHome()`: provider Azman; helpers Siti and Nurul; RM25 per helper per hour; RM20 travel fee; Request policy; 2 h minimum notice; 30 min buffer; minimum 1 helper and 1 hour; Mon–Sat 8:00–18:00; covers Salak Tinggi, Cyberjaya and Putrajaya.
+- `aisyah()`: a customer in Salak Tinggi.
+- `theStandardReservation()`: Sat 12 Dec 2026, 10:00–14:00, 2 helpers, requested Mon 7 Dec 2026 at 20:00 (Asia/Kuala_Lumpur).
+
+Derived times used throughout: deadline Tue 8 Dec 20:00; free cancellation until Fri 11 Dec 10:00; Protection Window Sat 12 Dec 10:00 → Sun 13 Dec 14:00.
+
+**Time boundaries:**
+
+- Every window and cut-off is half-open, `[from, until)`: the cut-off instant belongs to what comes after it. A report at Sun 13:59 is in the Protection Window and one at 14:00 is not; the payout releases from 14:00.
+- Acceptance must happen before the deadline: Tue 19:59 is accepted and 20:00 is refused. The domain checks the clock itself, so a late acceptance fails even if the expiry job hasn't run yet.
+- Free cancellation runs until Fri 10:00: 9:59 is free and 10:00 pays the Base Cancellation Fee. The job start belongs to the job, so cancelling at Sat 10:00 pays Base + travel.
+- Notice includes its minimum: a 9:00 start requested at 7:00 meets 2 hours.
+
+**Readings the tests pin down** (interpretations of existing rules, not new rules):
+
+- **First confirmed** (RES-12) means the first claim that Reservation records. The payment provider's confirmations can arrive out of order, so Homa's own record decides.
+- **Re-checks at payment.** Notice runs from when the reservation is Requested, so `HandlePaymentConfirmedIE` re-checks notice, reservable status and the customer's overlaps before it claims the time. Any failure rejects the checkout with a full refund, the same path as RES-12.
+
+### Kernel
+
+| Test | L | Rules | Case |
+| --- | --- | --- | --- |
+| `moneyRoundsHalfUpToTheSen()` | D | PAID-5 | 7.94375 → RM7.94; 0.005 → RM0.01 |
+| `moneyIsEqualByValue()` | D | — | RM220.00 equals 22000 sen |
+| `intervalsThatIntersectOverlap()` | D | RES-10, RES-11 | 10:00–14:30 overlaps 12:00–13:00 |
+| `touchingIntervalsDoNotOverlap()` | D | RES-10 | 10:00–14:30 doesn't overlap 14:30–16:00 |
+| `moneyCannotBeNegative()` | D | Money outcomes | RM220 − RM230 → refused, so no outcome can pay out more than was paid |
+
+### Reservation
+
+| Test | L | Rules | Case |
+| --- | --- | --- | --- |
+| `checkoutNeedsAtLeastOneOfTheProvidersJobs()` | D | RES-3 | No jobs → refused |
+| `checkoutRefusesAJobTheProviderDoesNotOffer()` | D | RES-3 | Window cleaning at Kemas Home → refused |
+| `checkoutNeedsDateStartHoursHelpersAndAddress()` | D | RES-3 | Kitchen cleaning and laundry folding, Sat 10:00, 4 h, 2 helpers, Aisyah's address → accepted |
+| `jobOutsideWorkingHoursIsRefused()` | D | RES-4 | Sat 17:00–19:00 → refused |
+| `workingHoursAreReadInMalaysiaTime()` | D | RES-4 | Sat 10:00 in Kuala Lumpur (02:00 UTC) is inside 8:00–18:00 |
+| `earliestStartAfterAnotherJobIsTenThirty()` | D | RES-4, RES-10 | Job elsewhere 8:00–10:00 + 30 min buffer: 10:15 refused, 10:30 accepted |
+| `syncedBusyBlockMakesThatTimeUnavailable()` | D | RES-4, OFFER-4 | Tue 14:00–16:00 synced event → Tue 15:00 refused |
+| `startEarlierThanMinimumNoticeIsRefused()` | D | RES-5 | At Sat 7:00: 8:45 refused, 9:00 accepted |
+| `durationMustBeInFifteenMinuteSteps()` | D | RES-6 | 1 h 15 m accepted, 1 h 10 m refused |
+| `reservationShorterThanProviderMinimumDurationIsRefused()` | D | RES-6, OFFER-9 | Provider minimum 3 h → 2 h refused |
+| `totalIsTwoHundredTwentyRinggit()` | D | RES-7 | 25 × 4 × 2 + 20 = RM220 |
+| `oneHourFifteenWithOneHelperTotalsFiftyOneTwentyFive()` | D | RES-7, PAID-5 | 25 × 1.25 + 20 = RM51.25 |
+| `baseCancellationFeeIsFiftyRinggit()` | D | Definitions | 25 × 2 × 1 = RM50 |
+| `helpersBelowProviderMinimumAreRefused()` | D | RES-18, OFFER-9 | Minimum 2 → 1 helper refused |
+| `threeHelpersAreRefusedWhenOnlyTwoAreActive()` | D | RES-18, JOB-1 | 2 active → 3 refused, 2 accepted |
+| `checkoutForAnUncoveredCityIsRefused()` | D | FIND-1 | Customer in Shah Alam → refused |
+| `checkoutForAnUnreservableProviderIsRefused()` | D | FIND-1, SETUP-2 | Provider with no active helper → refused |
+| `reservationKeepsTheTermsShownAtCheckout()` | U | RES-9, P3 | Checkout 19:58 at RM25; rate raised to RM30 at 19:59; paid 20:00 → reservation total RM220 |
+| `reservationKeepsHomaValuesShownAtCheckout()` | U | RES-9, P3 | Free-cancellation cut-off changed after checkout → the reservation keeps 24 h |
+| `startingCheckoutPublishesTheAmountToPay()` | U | RES-7 | `CheckoutStartedIE` with RM220 |
+| `confirmedPaymentMakesTheReservationRequested()` | U | RES-8 | `PaymentConfirmedIE` Mon 20:00 → Requested, `ReservationRequestedIE` published |
+| `paymentConfirmedTooLateForTheNoticeIsRejected()` | U | RES-5, RES-8 | Checkout Sat 6:30 for 9:00; paid 7:15 → notice 1 h 45 m < 2 h → rejected, refund RM220 |
+| `paymentForAProviderNoLongerReservableIsRejected()` | U | FIND-1, SETUP-2 | Checkout 19:58; provider suspended 19:59; paid 20:00 → rejected, refund RM220 |
+| `secondOverlappingReservationOfTheSameCustomerIsRejectedAtPayment()` | U | RES-11 | Checkouts for Kemas Home Sat 10:00 and another provider Sat 12:00, both paid → the second is rejected and refunded in full |
+| `requestedOrReservedReservationBlocksJobPlusBuffer()` | D | RES-10 | Holds Sat 10:00–14:30; a 14:15 start refused, 14:30 accepted |
+| `declineOrExpiryFreesTheProvidersTime()` | D | RES-10 | After a decline, Sat 10:00 can be claimed again |
+| `customerCannotHoldOverlappingReservations()` | D | RES-11 | Another provider Sat 12:00 → refused |
+| `secondConfirmedPaymentForTheSameTimeIsRejected()` | U | RES-12 | Aisyah confirms 20:01, Mei 20:02 → Mei's checkout rejected, `CheckoutRejectedIE` published. The winner is the first claim Reservation records. |
+| `concurrentClaimsForTheSameTimeLetOnlyOneWin()` | I | RES-12 | Two parallel claims on Postgres → exactly one Requested |
+| `instantReservationIsReservedTheMomentItIsRequested()` | D | RES-14 | Instant provider → Reserved at 20:00 |
+| `acceptanceBeforeTheDeadlineReservesIt()` | D | RES-15 | Accepted Mon 22:00 → Reserved |
+| `acceptanceAtTheDeadlineIsRefused()` | D | RES-15, RES-16 | Accepted Tue 20:00 → refused |
+| `acceptanceAfterTheDeadlineFailsBeforeTheExpiryJobRuns()` | U | RES-15, RES-16 | Tue 20:05, scheduler not yet run → refused; the request then expires |
+| `acceptanceDeadlineIsTuesdayTwentyHundred()` | D | RES-16 | Requested Mon 20:00 → Tue 20:00 |
+| `shortNoticeDeadlineIsOneHourBeforeStart()` | D | RES-16 | Requested Sat 7:00 for 10:00 → 9:00 |
+| `unansweredRequestExpiresAtItsDeadlineWithFullRefund()` | U | RES-17 | Scheduler at Tue 20:00 → Expired, outcome refund RM220 |
+| `requestCannotExpireBeforeItsDeadline()` | D | RES-17 | `expire(Tue 19:59)` → refused; still Requested |
+| `reservationTermsCannotBeChanged()` | D | CHANGE-1, P2 | `ReservationTerms` is immutable, and Reservation has no operation that changes hours, helpers or time |
+| `withdrawingARequestedReservationRefundsInFull()` | D | CHANGE-2 | Mon 21:00 → Withdrawn, refund RM220 |
+| `reservedReservationCannotBeWithdrawn()` | D | CHANGE-2, CHANGE-3 | Accepted 21:02:10, withdraw 21:02:12 → refused; still Reserved |
+| `concurrentAcceptAndWithdrawLetTheFirstCommitWin()` | I | CHANGE-3 | Parallel accept and withdraw → one wins, the other gets a conflict |
+| `endedReservationsAreFinal()` | D | Statuses | Withdrawn, Declined, Expired and Cancelled refuse every change; Completed refuses cancellation by either party (only REPORT-7 moves it) |
+| `cancellationIsFreeUntilFridayTenOClock()` | D | CHANGE-4 | Wed → refund RM220; Fri 9:59 → refund RM220 |
+| `cancellationAtFridayTenOClockPaysFiftyRinggit()` | D | CHANGE-5 | Fri 10:00 → pays RM50, refund RM170 |
+| `fridayNightCancellationRefundsOneHundredSeventy()` | D | CHANGE-5 | Fri 22:00 → RM50 / RM170 |
+| `cancellingAfterJobStartPaysSeventyRinggit()` | D | CHANGE-6 | Sat 10:30 → pays RM70, refund RM150 |
+| `cancellingAtTheJobStartPaysSeventyRinggit()` | D | CHANGE-6 | Sat 10:00 → pays RM70, refund RM150 |
+| `cancellationQuoteShowsTheCostRightNow()` | U | CHANGE-4–6 | Quote Wed → RM0; Fri 10:00 → RM50; Sat 10:00 → RM70 |
+| `cancellationPublishesItsOutcome()` | U | CHANGE-7 | `ReservationEndedIE` carries refund RM170 at Fri 22:00 |
+| `decliningARequestedReservationRefundsInFull()` | D | HANDLE-1 | → Declined, refund RM220 |
+| `reservedReservationCannotBeDeclined()` | D | HANDLE-1 | → refused |
+| `declineAtTheDeadlineIsRefused()` | D | HANDLE-1, RES-17 | Tue 20:00 → refused; the request expires instead |
+| `providerCancellationRefundsInFull()` | D | HANDLE-2 | Fri 20:00 → Cancelled, cause ProviderCancelled, refund RM220 |
+| `providerCannotCancelARequestedReservation()` | D | HANDLE-2, HANDLE-1 | Requested → refused; the provider declines instead |
+| `completionBeforeJobEndIsRefused()` | D | HANDLE-3 | Sat 13:59 → refused |
+| `completionWithoutAnAfterPhotoIsRefused()` | D | HANDLE-3 | No photo → refused |
+| `completionAtJobEndSucceeds()` | D | HANDLE-3 | Sat 14:00 with a photo → Completed |
+| `finishingEarlyStillEarnsTheBookedHours()` | D | JOB-2 | Team done 13:30, marked 14:00 → provider earning RM220 |
+| `completingTheJobNotifiesTheCustomerWithThePhoto()` | U | JOB-3 | Notifier gets Aisyah + the photo; `ReservationCompletedIE` published |
+| `customerIsToldWhenReservedDeclinedOrExpired()` | U | F2 journey, RES-14–17 | One notification for each outcome |
+| `providerIsToldOfANewRequest()` | U | F11 journey | Requested → provider notified with the Tue 20:00 deadline |
+| `reminderTimesAreJobEndAndTwoHoursLater()` | D | HANDLE-4 | Sat 14:00 and 16:00; nothing after |
+| `dueRemindersAreSentToTheProvider()` | U | HANDLE-4 | Scheduler at 14:00 and 16:00 sends one each; at 18:00 sends nothing |
+| `noReminderOnceCompletedOrEnded()` | U | HANDLE-4 | Completed 14:30, or Cancelled → no 16:00 reminder |
+| `confirmedProviderNoShowRefundsInFull()` | D | REPORT-6 | Reserved → Cancelled, cause ProviderNoShow, refund RM220 |
+| `completedReservationBecomesCancelledOnConfirmedProviderNoShow()` | D | REPORT-7 | Completed → Cancelled, refund RM220 |
+| `confirmedCustomerNoShowEndsCancelledAndPaysSeventy()` | D | REPORT-8 | → Cancelled, cause CustomerNoShow; pays RM70, refund RM150 |
+| `moneyOutcomeAlwaysAddsUpToTheTotal()` | D | Money outcomes | Every row of the Money outcomes table: refund + provider earning = RM220 |
+| `suspensionCancelsUnstartedReservationsWithFullRefund()` | D | REPORT-11 | Requested or Reserved, suspended Thu → Cancelled, cause Suspended, refund RM220 |
+| `suspensionEndsEveryAffectedReservation()` | U | REPORT-11 | All of Kemas Home's Requested, Reserved and in-progress reservations end; Completed ones are left alone |
+| `suspensionStopsAJobInProgressWithFullRefund()` | D | REPORT-11 | Suspended Sat 11:00 → Cancelled, refund RM220 |
+| `replayedPaymentConfirmationChangesNothing()` | U | D10 | Same `eventId` twice → one reservation |
+| `providerCannotActOnAnotherProvidersReservation()` | U | SETUP-3 | Another provider accepting Aisyah's request → refused |
+| `customerCannotActOnSomeoneElsesReservation()` | U | — | Mei withdrawing Aisyah's reservation → refused |
+
+### Provider
+
+| Test | L | Rules | Case |
+| --- | --- | --- | --- |
+| `providerMustBeEighteenOrAbove()` | D | SETUP-1 | 17 → refused |
+| `providerMustBeACitizenOrPermanentResident()` | D | SETUP-1 | Passport holder → refused; MyKad or MyPR → accepted |
+| `providerIsReservableOnlyWithVerifiedPayoutAccountAndActiveHelper()` | D | SETUP-2 | No account / pending account / no active helper → not reservable; all met → reservable |
+| `suspendedProviderIsNotReservable()` | D | SETUP-2, REPORT-10 | Suspended → not reservable; lifted → reservable |
+| `onlyTheProvidersOwnSignInCanActForIt()` | I | SETUP-3 | Another sign-in calling Kemas Home's endpoints → 403 |
+| `newPhotoReplacesTheOldOneOnlyOnceVerified()` | D | SETUP-4 | Pending photo → old photo still shown; verified → replaced |
+| `verificationResultKeepsNoDocumentImages()` | I | SETUP-5 | WireMock response with images → stored: name, photo, result, number only |
+| `revealingAnIdentityNumberRecordsTheView()` | D | SETUP-6 | Support reveal → one `NumberViewed` entry per view |
+| `providerPageNeverContainsAnIdentityNumber()` | I | SETUP-6 | Provider page and team responses have no identity number field |
+| `changedPayoutAccountStaysPendingUntilVerified()` | D | SETUP-7 | New account Thu → Pending; verified Mon → Verified |
+| `providerIsToldOfEveryPayoutAccountChange()` | U | SETUP-7 | Notifier called on change and on verification |
+| `payoutAccountHolderMustMatchTheProvider()` | U | SETUP-2, SETUP-6 | Verifier says holder doesn't match → stays Pending |
+| `providerWithOpenReservationsCannotClose()` | D | SETUP-8 | One Requested or one Reserved → refused; none → Closed |
+| `oneSignInHoldsOneProvider()` | D | SETUP-9 | Second provider for the same sign-in → refused |
+| `sameSignInCanHoldACustomerAndAProvider()` | I | SETUP-9 | Azman's Google sign-in reaches both accounts |
+| `helperMustBeEighteenOrAbove()` | D | TEAM-1 | 17 → refused |
+| `helperCannotBeActivatedWithoutOwnConsent()` | D | TEAM-1, Compliance | Verified without consent → not active |
+| `providerCanJoinAsAHelper()` | D | TEAM-2 | Azman joins → active helper count +1 |
+| `deactivatedHelperDoesNotCount()` | D | TEAM-3 | Nurul deactivated → 1 active; reactivated → 2 |
+| `teamChangesRepublishTheActiveHelperCount()` | U | TEAM-3, RES-18 | Nurul deactivated → `ProviderTermsChangedIE` with 1 active helper |
+| `removedHelperCannotBeReactivated()` | D | TEAM-4 | Reactivate after removal → refused |
+| `removedHelperReturnsOnlyThroughNewVerification()` | D | TEAM-4 | Add again → new verification required |
+| `offeringAcceptsOnlyHomaPresets()` | D | OFFER-1 | A job, tool or city not in the presets → refused |
+| `rateIsPerHelperPerHour()` | D | OFFER-2 | RM25, 2 h, 2 helpers → RM100 before travel |
+| `travelFeeIsOneFlatAmount()` | D | OFFER-3 | RM20 for every job |
+| `workingHoursAndSyncedEventsArePublished()` | U | OFFER-4 | `ProviderTermsChangedIE` and `ProviderCalendarSyncedIE` carry Mon–Sat 8–18 and Tue 14–16 |
+| `failedSyncKeepsTheLastBlocks()` | D | OFFER-5 | Sync fails → Tue 14:00–16:00 still blocks; status Failed |
+| `providerIsToldWhenCalendarSyncFails()` | U | OFFER-5 | Calendar fake fails → provider notified, no new event |
+| `providerHasExactlyOneAcceptancePolicy()` | D | OFFER-6 | Instant or Request, never both |
+| `defaultMinimumNoticeIsTwoHours()` | D | OFFER-7 | New offering → 2 h |
+| `instantMinimumNoticeCanBeOneHour()` | D | OFFER-7 | Instant, 1 h → accepted |
+| `requestMinimumNoticeBelowTwoHoursIsRefused()` | D | OFFER-7 | Request, 1 h → refused |
+| `defaultBufferIsThirtyMinutes()` | D | OFFER-8 | New offering → 30 min |
+| `defaultMinimumsAreOneHelperAndOneHour()` | D | OFFER-9 | New offering → 1 helper, 1 h |
+| `minimumDurationBelowOneHourIsRefused()` | D | OFFER-9 | 45 min → refused |
+| `findingProvidersReturnsOnlyReservableProvidersInTheCity()` | U | FIND-1 | Salak Tinggi → Kemas Home; Shah Alam → none; unreservable provider hidden |
+| `providerPageShowsJobsToolsRateTravelFeeAndPolicy()` | U | FIND-2 | "RM25 per helper per hour, RM20 travel, Request" |
+
+### Payment
+
+| Test | L | Rules | Case |
+| --- | --- | --- | --- |
+| `confirmedPaymentIsHeld()` | D | PAID-1 | Mon 20:00 → RM220 held |
+| `secondPaymentOfOneCheckoutIsRefunded()` | D | RES-13 | Card 20:04 counts; bank 20:06 → refunded in full |
+| `duplicateWebhookIsNotASecondPayment()` | U | RES-13 | The same provider payment ID delivered twice → one confirmation, no refund |
+| `rejectedCheckoutIsRefundedInFullAtOnce()` | U | RES-12 | `CheckoutRejectedIE` → refund RM220 sent |
+| `refundIsSentAsSoonAsTheOutcomeArrives()` | U | CHANGE-7 | `ReservationEndedIE` Fri 22:00 → RM170 refund sent at 22:00 |
+| `payoutIsReleasableFromTheWindowEndWithNoReport()` | D | PAID-2 | Sun 13:59 → not yet; Sun 14:00 → releasable, net RM185.90 |
+| `releaseJobTransfersEveryDuePayout()` | U | PAID-2 | Scheduler at Sun 14:00 → one transfer of RM185.90 and a Ledger entry |
+| `payoutWaitsUntilEveryReportIsResolved()` | D | PAID-2 | Two reports open; one resolved → still waiting; both resolved → releasable |
+| `reportEventsHoldAndFreeThePayout()` | U | PAID-2 | `ReportOpenedIE` → held past 14:00; `ReportResolvedIE` → released |
+| `payoutWaitsUntilTheJobIsCompleted()` | D | PAID-2, HANDLE-4 | Not marked by Sun 14:00 → waiting; marked Mon → releasable at once |
+| `payoutIsCancelledWhenACompletedReservationIsCancelled()` | U | REPORT-7, PAID-2 | `ReservationEndedIE` after Completed → waiting payout cancelled, RM220 refunded |
+| `platformFeeOnTwoHundredTwentyIsThirtyFourTen()` | D | PAID-3 | RM220 → fee RM34.10, net RM185.90 |
+| `feePayoutOfFiftyPaysFortyTwoTwentyFive()` | D | PAID-3 | RM50 → net RM42.25 |
+| `customerNoShowFeePaysFiftyNineFifteen()` | D | REPORT-8, PAID-3 | RM70 → fee RM10.85, net RM59.15 |
+| `payoutUsesTheFeeInForceAtCheckout()` | D | P3, PAID-3 | Fee changes after checkout → payout still at 15.5% |
+| `cancellationFeeIsReleasableWhenTheProtectionWindowEnds()` | D | PAID-4 | Fri cancellation → RM42.25 releasable Sun 14:00, with no completion needed |
+| `platformFeeRoundsHalfUpOncePerLine()` | D | PAID-5 | RM51.25 → fee 7.94375 → RM7.94 |
+| `netPlusFeeAlwaysEqualsGross()` | D | PAID-5 | Net is gross minus the rounded fee: RM51.25 → RM7.94 + RM43.31 |
+| `failedTransferIsRetriedOnce()` | D | PAID-6 | First failure → Retrying |
+| `secondTransferFailureGoesToSupport()` | D | PAID-6 | Second failure → NeedsSupport, no third attempt |
+| `payoutWaitsWhileThePayoutAccountIsUnverified()` | D | SETUP-7 | `PayoutAccountChangedIE` (unverified) Thu → Sun payout waits; verified Mon → released |
+| `paymentProviderAdapterMapsConfirmationsAndRefunds()` | I | RES-8, CHANGE-7 | WireMock webhook → `RecordPaymentConfirmation` called; refund request sent |
+
+### Support
+
+| Test | L | Rules | Case |
+| --- | --- | --- | --- |
+| `reportBeforeTheJobStartIsRefused()` | D | REPORT-1 | Sat 9:59 → refused |
+| `reportAtTheEndOfTheProtectionWindowIsRefused()` | D | REPORT-1 | Sun 13:59 accepted; Sun 14:00 refused |
+| `reservationEndedBeforeItsStartCannotBeReported()` | D | REPORT-1 | Withdrawn Mon → no Protection Window, report refused |
+| `onlyThePartiesOfAReservationCanReport()` | U | REPORT-2 | Mei reporting Aisyah's reservation → refused |
+| `customerCannotFileACustomerNoShow()` | D | REPORT-2 | → refused |
+| `providerCannotFileAProviderNoShow()` | D | REPORT-2 | → refused |
+| `bothPartiesCanFileDamageMisconductAndOther()` | D | REPORT-2 | Aisyah files Property Damage → accepted |
+| `reportNeedsOneCategoryAndADescription()` | D | REPORT-3 | No description → refused; media optional |
+| `providerNoShowCoversNoArrivalAndLeavingEarly()` | D | REPORT-4 | Reported 10:10 for no arrival, or 12:00 for leaving early → accepted |
+| `providerCanAnswerAProviderNoShowWithPhotoAndLocation()` | D | REPORT-5 | Answer stored with photo and location |
+| `eitherSideCanAnswerAReport()` | D | F6 journey | Aisyah answers Azman's Customer No Show report |
+| `supportConfirmingAProviderNoShowPublishesIt()` | U | REPORT-5, REPORT-6 | → `NoShowConfirmedIE` (Provider) and `ReportResolvedIE`; provider's no-show count +1 |
+| `customerNoShowNeedsAPhotoAndLocation()` | D | REPORT-8 | Provider report at 10:10 without photo → refused; with Siti's photo and location → accepted |
+| `resolvingAnOtherReportMovesNoMoney()` | U | REPORT-9 | → `ReportResolvedIE` only |
+| `suspensionLastsUntilLifted()` | D | REPORT-10 | Suspended → active until `lift()` |
+| `supportSeesCancellationsAndNoShowsBeforeSuspending()` | U | REPORT-10, HANDLE-2 | Two no-shows in a month shown on the suspension screen |
+| `suspensionCancellationsDoNotCountAsProviderCancellations()` | U | REPORT-10 | Reservations ended by a suspension → not added to the cancellation count |
+| `supportCanReadCompletionPhotosAsEvidence()` | I | HANDLE-5 | Console reads the after-photo through Reservation's API |
+
+### Chat
+
+| Test | L | Rules | Case |
+| --- | --- | --- | --- |
+| `providerCannotStartAChat()` | D | CHAT-1 | → refused |
+| `providerCanReplyToAnEnquiry()` | D | CHAT-1 | Azman answers Aisyah's ladder question |
+| `reservingOpensANewChatAndLeavesTheEnquiryOpen()` | U | CHAT-1 | Enquiry about a ladder stays open; a new reservation chat opens |
+| `reservationChatIsOpenFromRequestedToTheWindowEnd()` | D | CHAT-2 | Fri message accepted; Sun 13:59 accepted |
+| `everyChatResponseCarriesTheOffPlatformReminder()` | U | CHAT-3 | Response DTO has the reminder |
+| `supportCanReadAReservationChat()` | U | CHAT-4 | Evidence reader returns Saturday's messages |
+| `chatIsReadOnlyOnceTheWindowEnds()` | D | CHAT-5 | Sun 14:00 and Mon → read, can't post |
+| `chatIsReadOnlyWhenTheReservationEndsBeforeItsStart()` | U | CHAT-5 | Withdrawn Mon 21:00 → read-only |
+| `chatStaysOpenAfterACancellationDuringTheJob()` | D | CHAT-5 | Cancelled Sat 10:30 → open until Sun 14:00 |
+| `onlyThePartiesAndSupportCanReadAChat()` | I | CHAT-4 | Mei's token → 403; Support → 200 |
+
+### Customer and Feedback
+
+| Test | L | Rules | Case |
+| --- | --- | --- | --- |
+| `registrationNeedsNameAddressCityArrivalNoteAndTerms()` | D | RES-1 | Missing arrival note → refused; photo optional |
+| `registrationAsksForNoPhoneOrId()` | I | RES-1 | Request DTO has no phone or ID field |
+| `oneSignInHoldsOneCustomer()` | D | RES-2 | Second customer for the same Google sign-in → refused |
+| `googleAndAppleTokensMapToTheCustomer()` | I | RES-2 | Valid token → customer; invalid → 401 |
+| `ratingBeforeCompletionIsRefused()` | D | RATE-1 | Reserved → refused |
+| `eachPartyRatesHomaOncePerReservation()` | D | RATE-1 | Second rating by Aisyah → refused; Azman can still rate |
+| `onlyThePartiesOfACompletedReservationCanRate()` | U | RATE-1 | Mei rating Aisyah's reservation → refused |
+| `starsMustBeOneToFive()` | D | RATE-1 | 0 or 6 → refused |
+| `onlyHomaStaffCanReadRatings()` | I | RATE-2 | Provider token → 403; staff → 200 |
+
+### Compliance
+
+| Test | L | Duty | Case |
+| --- | --- | --- | --- |
+| `reservationDataIsAnonymisedTwelveMonthsAfterTheProtectionWindow()` | U | Anonymise after 12 months | 13 Dec 2027 14:00 → address, arrival note, chat and photos cleared; IDs and money kept |
+| `anonymiserSkipsAReservationWithAnOpenReport()` | U | Open-case hold | Open report → nothing cleared until resolved |
+| `departedHelperIdentityDataIsPurgedAfterTwelveMonths()` | U | Identity retention | Nurul removed, or Kemas Home closed → identity data purged 12 months later, not before |
+| `customerDeletionKeepsPaymentRecords()` | U | Delete on request | `CustomerDataErasedIE` → Reservation, Chat, Support, Feedback cleared; Ledger untouched |
+| `ledgerHoldsNoAddressOrIdentityNumber()` | I | Payment records | Ledger schema has no such columns |
+| `dataExportCollectsEveryContextsPersonalData()` | I | 21-day requests | Export for Aisyah returns data from each context |
+| `privacyNoticeExistsInMalayAndEnglish()` | U | Privacy notice | Both versions present and versioned |
+
+### Architecture and delivery
+
+| Test | L | What it guards |
+| --- | --- | --- |
+| `kernelImportsOnlyTheJdk()` | A | Dependency rule (ArchUnit) |
+| `ieImportsOnlyKernel()` | A | Dependency rule |
+| `domainImportsOnlyKernel()` | A | Dependency rule |
+| `usecaseImportsNoInfraOrFramework()` | A | Dependency rule |
+| `noContextImportsAnother()` | A | Encapsulation |
+| `controllersDependOnlyOnPortInAndDtos()` | A | Transport boundary |
+| `handlerImplementationsLiveInUsecaseIe()` | A | IE layout |
+| `interfaceAndImplementationNeverShareAFile()` | A | Separation |
+| `eventIsWrittenInTheSameTransactionAsTheChange()` | I | Outbox: a rollback leaves no event |
+| `relayRedeliversUndeliveredEvents()` | I | Outbox relay |
+| `everyRuleIdHasATaggedTest()` | A | Build step: all 81 IDs from the features page appear in a `@Tag` |
+| `noTestTagsAnUnknownRuleId()` | A | Build step: a stale tag such as the old BOOK-3 fails the build |
+| `everyRepositoryRoundTripsItsAggregate()` | I | Persistence: one parameterised test per aggregate |
+| `listenerDeliversEachEventToItsHandler()` | I | Event wiring: one per event |
+| `replayedEventIsIgnoredByEveryHandler()` | I | Idempotency (D10): one per handler |
+| `scheduledTriggerCallsItsUsecasePort()` | I | Messaging: expiry, reminders, sync, release, retry and retention |
+| `healthEndpointReportsReady()` | I | Deployment discipline |
+| `coldStartIsWithinBudget()` | A | Startup gate on the built artifact |
+
+Each slice's exit check in the table above runs as one end-to-end test through the controllers, with Testcontainers and WireMock.
+
+### Rule gaps found by the tests
+
+Writing the tests surfaced four cases the features page doesn't settle. Their tests are proposed only, and join the tables above once the features page decides.
+
+| # | Gap | Proposal | Proposed test |
+| --- | --- | --- | --- |
+| G1 | A customer can cancel after the job end but before the provider marks it Completed. CHANGE-6 would refund RM150 for a finished job. | A customer can cancel only before the job end. After it, problems go through a report. | `customerCannotCancelAfterTheJobEnd()`: Sat 15:00 → refused |
+| G2 | A provider whose active helpers fall below its own minimum (OFFER-9) still appears (FIND-1), but no checkout can pass RES-18. | Such a provider can't be reserved until it has enough active helpers. | `providerWithFewerActiveHelpersThanItsMinimumIsNotReservable()`: minimum 2, 1 active → hidden |
+| G3 | A provider can report a Customer No Show on a reservation they already marked Completed. | Support can confirm a Customer No Show only while the reservation is Reserved. | `customerNoShowCannotBeConfirmedOnACompletedReservation()` |
+| G4 | PAID-6 covers failed transfers to providers, but not a refund to a customer that fails. | Refunds follow PAID-6: one retry, then Support. | `failedRefundIsRetriedOnceThenGoesToSupport()` |
 
 ## Deployment
 

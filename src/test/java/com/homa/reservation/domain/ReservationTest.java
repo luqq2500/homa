@@ -54,7 +54,7 @@ class ReservationTest {
 
     @Test
     @Tag("RES-14")
-    void withAnInstantProviderAisyahsReservationIsReservedTheMomentSheHasPaid() {
+    void instantReservationIsReservedTheMomentItIsRequested() {
         ProviderTerms instant = ProviderTermsBuilder.kemasHome().instant().build();
         Checkout checkout = Scenes.checkout(aisyah(), instant, 10, 4, 2);
 
@@ -66,7 +66,7 @@ class ReservationTest {
 
     @Test
     @Tag("RES-15")
-    void kemasHomeAcceptsOnMondayAtTenAndAisyahsReservationIsReserved() {
+    void acceptanceBeforeTheDeadlineReservesIt() {
         Reservation reservation = requestedByAisyah();
 
         reservation.accept(MONDAY_22_00);
@@ -77,22 +77,25 @@ class ReservationTest {
 
     @Test
     @Tag("RES-15")
-    void kemasHomeCanAcceptRightUpToTheDeadline() {
+    void kemasHomeCanStillAcceptOneSecondBeforeTheDeadline() {
         Reservation reservation = requestedByAisyah();
 
-        reservation.accept(TUESDAY_20_00);
+        reservation.accept(TUESDAY_20_00.minusSeconds(1));
 
         assertThat(reservation.status()).isEqualTo(ReservationStatus.RESERVED);
     }
 
     @Test
     @Tag("RES-15")
-    void aRequestCannotBeAcceptedAfterItsDeadline() {
+    @Tag("RES-16")
+    void acceptanceAtTheDeadlineIsRefused() {
         Reservation reservation = requestedByAisyah();
 
-        assertThatThrownBy(() -> reservation.accept(TUESDAY_20_00.plusSeconds(1)))
+        assertThatThrownBy(() -> reservation.accept(TUESDAY_20_00))
                 .isInstanceOf(ReservationRuleViolation.class)
-                .hasMessage("The deadline to accept this reservation has passed");
+                .hasMessage("The deadline to answer this reservation has been reached");
+        assertThatThrownBy(() -> reservation.accept(TUESDAY_20_00.plusSeconds(1)))
+                .isInstanceOf(ReservationRuleViolation.class);
         assertThat(reservation.status()).isEqualTo(ReservationStatus.REQUESTED);
     }
 
@@ -111,13 +114,13 @@ class ReservationTest {
 
     @Test
     @Tag("RES-16")
-    void aMondayEightPmRequestHasUntilTuesdayEightPm() {
+    void acceptanceDeadlineIsTuesdayTwentyHundred() {
         assertThat(requestedByAisyah().acceptanceDeadline()).contains(TUESDAY_20_00);
     }
 
     @Test
     @Tag("RES-16")
-    void aSaturdaySevenAmRequestForTenHasUntilNine() {
+    void shortNoticeDeadlineIsOneHourBeforeStart() {
         Instant saturdaySeven = Scenes.saturdayAt(7, 0);
         Checkout checkout = Checkout.start(
                 ReservationId.generate(), aisyah(), KEMAS_HOME, java.util.Set.of("kitchen cleaning"), Scenes.SATURDAY,
@@ -161,22 +164,22 @@ class ReservationTest {
     void kemasHomeDoesNotRespondByTuesdayEightPmSoTheRequestExpiresAndAisyahGetsRm220Back() {
         Reservation reservation = requestedByAisyah();
 
-        MoneyOutcome outcome = reservation.expire(TUESDAY_20_00.plusSeconds(1));
+        MoneyOutcome outcome = reservation.expire(TUESDAY_20_00);
 
         assertThat(reservation.status()).isEqualTo(ReservationStatus.EXPIRED);
-        assertThat(reservation.endedAt()).contains(TUESDAY_20_00.plusSeconds(1));
+        assertThat(reservation.endedAt()).contains(TUESDAY_20_00);
         assertThat(outcome.customerRefund()).isEqualTo(Money.ofRinggit(220));
         assertThat(outcome.providerEarning()).isEqualTo(Money.ofSen(0));
     }
 
     @Test
     @Tag("RES-17")
-    void aRequestDoesNotExpireBeforeItsDeadlineHasPassed() {
+    void requestCannotExpireBeforeItsDeadline() {
         Reservation reservation = requestedByAisyah();
 
-        assertThatThrownBy(() -> reservation.expire(TUESDAY_20_00))
+        assertThatThrownBy(() -> reservation.expire(TUESDAY_20_00.minus(Duration.ofMinutes(1))))
                 .isInstanceOf(ReservationRuleViolation.class)
-                .hasMessage("The deadline to accept this reservation has not passed yet");
+                .hasMessage("The deadline to accept this reservation has not been reached yet");
         assertThat(reservation.status()).isEqualTo(ReservationStatus.REQUESTED);
     }
 
@@ -195,7 +198,7 @@ class ReservationTest {
 
     @Test
     @Tag("HANDLE-1")
-    void kemasHomeDeclinesBecauseTwoHelpersAreOnLeaveAndAisyahGetsRm220Back() {
+    void decliningARequestedReservationRefundsInFull() {
         Reservation reservation = requestedByAisyah();
 
         MoneyOutcome outcome = reservation.decline(MONDAY_22_00);
@@ -207,7 +210,7 @@ class ReservationTest {
 
     @Test
     @Tag("HANDLE-1")
-    void aReservationThatIsAlreadyReservedCannotBeDeclined() {
+    void reservedReservationCannotBeDeclined() {
         Reservation reservation = requestedByAisyah();
         reservation.accept(MONDAY_22_00);
 
@@ -217,8 +220,21 @@ class ReservationTest {
     }
 
     @Test
+    @Tag("HANDLE-1")
+    @Tag("RES-17")
+    void declineAtTheDeadlineIsRefused() {
+        Reservation reservation = requestedByAisyah();
+
+        assertThatThrownBy(() -> reservation.decline(TUESDAY_20_00))
+                .isInstanceOf(ReservationRuleViolation.class)
+                .hasMessage("The deadline to answer this reservation has been reached");
+        assertThat(reservation.status()).isEqualTo(ReservationStatus.REQUESTED);
+        assertThat(reservation.expire(TUESDAY_20_00).customerRefund()).isEqualTo(Money.ofRinggit(220));
+    }
+
+    @Test
     @Tag("CHANGE-2")
-    void aisyahWithdrawsOnMondayAtNineAndGetsRm220BackForFree() {
+    void withdrawingARequestedReservationRefundsInFull() {
         Reservation reservation = requestedByAisyah();
         Instant mondayNine = MONDAY_20_00.plus(Duration.ofHours(1));
 
@@ -233,11 +249,13 @@ class ReservationTest {
 
     @Test
     @Tag("CHANGE-2")
-    void aReservationThatIsAlreadyReservedCannotBeWithdrawnItIsCancelledInstead() {
+    @Tag("CHANGE-3")
+    void reservedReservationCannotBeWithdrawn() {
         Reservation reservation = requestedByAisyah();
-        reservation.accept(MONDAY_22_00);
+        Instant acceptedAt = MONDAY_22_00.plusSeconds(130);
+        reservation.accept(acceptedAt);
 
-        assertThatThrownBy(() -> reservation.withdraw(MONDAY_22_00))
+        assertThatThrownBy(() -> reservation.withdraw(acceptedAt.plusSeconds(2)))
                 .isInstanceOf(ReservationRuleViolation.class)
                 .hasMessage("Only a Requested reservation can be withdrawn. This one is Reserved");
         assertThat(reservation.status()).isEqualTo(ReservationStatus.RESERVED);
@@ -273,9 +291,15 @@ class ReservationTest {
 
     @Test
     @Tag("CHANGE-3")
-    void aReservationThatHasEndedStaysEnded() {
+    void endedReservationsAreFinal() {
         for (java.util.function.Consumer<Reservation> ending : List.<java.util.function.Consumer<Reservation>>of(
-                r -> r.decline(MONDAY_22_00), r -> r.withdraw(MONDAY_22_00), r -> r.expire(TUESDAY_20_00.plusSeconds(1)))) {
+                r -> r.decline(MONDAY_22_00),
+                r -> r.withdraw(MONDAY_22_00),
+                r -> r.expire(TUESDAY_20_00),
+                r -> {
+                    r.accept(MONDAY_22_00);
+                    r.cancelByProvider(MONDAY_22_00.plusSeconds(60));
+                })) {
             Reservation reservation = requestedByAisyah();
             ending.accept(reservation);
             ReservationStatus ended = reservation.status();
@@ -285,9 +309,25 @@ class ReservationTest {
             assertThatThrownBy(() -> reservation.withdraw(MONDAY_22_00)).isInstanceOf(ReservationRuleViolation.class);
             assertThatThrownBy(() -> reservation.expire(TUESDAY_20_00.plusSeconds(1)))
                     .isInstanceOf(ReservationRuleViolation.class);
+            assertThatThrownBy(() -> reservation.cancelByCustomer(MONDAY_22_00)).isInstanceOf(ReservationRuleViolation.class);
+            assertThatThrownBy(() -> reservation.cancelByProvider(MONDAY_22_00)).isInstanceOf(ReservationRuleViolation.class);
             assertThat(reservation.status()).isEqualTo(ended);
             assertThat(ended.ended()).isTrue();
         }
+    }
+
+    @Test
+    @Tag("CHANGE-3")
+    void aCompletedReservationRefusesCancellationByEitherParty() {
+        Reservation reservation = requestedByAisyah();
+        reservation.accept(MONDAY_22_00);
+        reservation.complete(Scenes.saturdayAt(14, 0), List.of("after/kitchen.jpg"));
+
+        assertThatThrownBy(() -> reservation.cancelByCustomer(Scenes.saturdayAt(15, 0)))
+                .isInstanceOf(ReservationRuleViolation.class);
+        assertThatThrownBy(() -> reservation.cancelByProvider(Scenes.saturdayAt(15, 0)))
+                .isInstanceOf(ReservationRuleViolation.class);
+        assertThat(reservation.status()).isEqualTo(ReservationStatus.COMPLETED);
     }
 
     @Test
@@ -317,7 +357,7 @@ class ReservationTest {
 
     @Test
     @Tag("CHANGE-1")
-    void aReservationOffersNoWayToEditItAndOnlyTheWaysItsStatusAndRemindersCanChange() {
+    void reservationTermsCannotBeChanged() {
         List<String> changes = Arrays.stream(Reservation.class.getDeclaredMethods())
                 .filter(method -> Modifier.isPublic(method.getModifiers()))
                 .filter(method -> !Modifier.isStatic(method.getModifiers()))

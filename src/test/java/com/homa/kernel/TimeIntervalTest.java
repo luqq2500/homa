@@ -7,6 +7,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** Times are Saturday 12 December 2026 in Malaysia (UTC+8), the example setup's Saturday. */
@@ -50,7 +51,9 @@ class TimeIntervalTest {
     }
 
     @Test
-    void intervalsThatShareSomeTimeOverlap() {
+    @Tag("RES-10")
+    @Tag("RES-11")
+    void intervalsThatIntersectOverlap() {
         assertThat(jobTime.overlaps(saturday(12, 0, 16, 0))).isTrue();
         assertThat(jobTime.overlaps(saturday(8, 0, 10, 1))).isTrue();
         assertThat(jobTime.overlaps(saturday(11, 0, 12, 0))).isTrue();
@@ -67,7 +70,8 @@ class TimeIntervalTest {
     }
 
     @Test
-    void intervalsThatOnlyTouchDoNotOverlap() {
+    @Tag("RES-10")
+    void touchingIntervalsDoNotOverlap() {
         assertThat(jobTime.overlaps(saturday(14, 0, 16, 0))).isFalse();
         assertThat(jobTime.overlaps(saturday(8, 0, 10, 0))).isFalse();
         assertThat(saturday(14, 0, 16, 0).overlaps(jobTime)).isFalse();

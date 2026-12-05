@@ -53,7 +53,7 @@ class ReservationCompletionTest {
 
     @Test
     @Tag("HANDLE-3")
-    void atTwoPmAzmanUploadsAPhotoOfTheKitchenAndMarksTheJobCompleted() {
+    void completionAtJobEndSucceeds() {
         Reservation reservation = reservedForAisyah();
 
         reservation.complete(JOB_END, KITCHEN_PHOTO);
@@ -77,7 +77,7 @@ class ReservationCompletionTest {
 
     @Test
     @Tag("HANDLE-3")
-    void aJobCannotBeMarkedCompletedBeforeItsEnd() {
+    void completionBeforeJobEndIsRefused() {
         Reservation reservation = reservedForAisyah();
 
         assertThatThrownBy(() -> reservation.complete(JOB_END.minusSeconds(1), KITCHEN_PHOTO))
@@ -90,7 +90,7 @@ class ReservationCompletionTest {
 
     @Test
     @Tag("HANDLE-3")
-    void aJobCannotBeMarkedCompletedWithoutAnAfterPhoto() {
+    void completionWithoutAnAfterPhotoIsRefused() {
         Reservation reservation = reservedForAisyah();
 
         assertThatThrownBy(() -> reservation.complete(JOB_END, List.of()))
@@ -156,7 +156,7 @@ class ReservationCompletionTest {
 
     @Test
     @Tag("JOB-2")
-    void theTeamFinishesAtHalfPastOneButAisyahStillPaysForFourHours() {
+    void finishingEarlyStillEarnsTheBookedHours() {
         Reservation reservation = reservedForAisyah();
 
         MoneyOutcome outcome = reservation.complete(JOB_END, KITCHEN_PHOTO);
@@ -215,7 +215,7 @@ class ReservationCompletionTest {
 
     @Test
     @Tag("HANDLE-4")
-    void kemasHomeIsRemindedAtTwoPmAndAgainAtFourPm() {
+    void reminderTimesAreJobEndAndTwoHoursLater() {
         Reservation reservation = reservedForAisyah();
 
         assertThat(reservation.completionReminderDue(JOB_END.minusSeconds(1))).isFalse();

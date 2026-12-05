@@ -7,6 +7,8 @@ import com.homa.ie.events.CheckoutRejectedIE;
 import com.homa.ie.events.PaymentConfirmedIE;
 import com.homa.ie.events.ReservationRequestedIE;
 import com.homa.kernel.Money;
+import com.homa.reservation.domain.Checkout;
+import com.homa.reservation.domain.HomaValues;
 import com.homa.reservation.domain.ProviderId;
 import com.homa.reservation.domain.ProviderTermsBuilder;
 import com.homa.reservation.domain.Reservation;
@@ -17,7 +19,9 @@ import com.homa.reservation.usecase.dto.AcceptReservationRequest;
 import com.homa.reservation.usecase.exception.CheckoutNotFound;
 import com.homa.reservation.usecase.ie.HandlePaymentConfirmedIE;
 import java.time.Duration;
+import java.time.LocalTime;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -32,7 +36,7 @@ class HandlePaymentConfirmedIETest {
 
     @Test
     @Tag("RES-8")
-    void aisyahPaysOnMondayAtTwentyHundredAndHerReservationIsRequested() {
+    void confirmedPaymentMakesTheReservationRequested() {
         String checkoutId = world.aisyahPays();
 
         Reservation reservation = world.reservation(checkoutId);
@@ -40,6 +44,66 @@ class HandlePaymentConfirmedIETest {
         assertThat(reservation.requestedAt()).isEqualTo(Scenes.MONDAY_20_00);
         assertThat(reservation.total()).isEqualTo(Money.ofRinggit(220));
         assertThat(rejections()).isEmpty();
+    }
+
+    @Test
+    @Tag("RES-9")
+    void reservationKeepsTheTermsShownAtCheckout() {
+        String checkoutId = world.aisyahStartsHerCheckout().checkoutId();
+        world.kemasHomeAnnounces(ProviderTermsBuilder.kemasHome().rate(Money.ofRinggit(30)));
+
+        world.paymentIsConfirmed(checkoutId);
+
+        Reservation reservation = world.reservation(checkoutId);
+        assertThat(reservation.total()).isEqualTo(Money.ofRinggit(220));
+        assertThat(reservation.checkout().terms().hourlyRate()).isEqualTo(Money.ofRinggit(25));
+    }
+
+    @Test
+    @Tag("RES-9")
+    void reservationKeepsHomaValuesShownAtCheckout() {
+        HomaValues twoDays = new HomaValues(
+                Duration.ofHours(24), Duration.ofHours(1), Duration.ofHours(48), Duration.ofHours(24), List.of(Duration.ZERO));
+        Checkout checkout = Checkout.start(
+                ReservationId.generate(),
+                Scenes.aisyah(),
+                ProviderTermsBuilder.kemasHome().build(),
+                Set.of("kitchen cleaning"),
+                Scenes.SATURDAY,
+                LocalTime.of(10, 0),
+                Duration.ofHours(4),
+                2,
+                twoDays,
+                world.clock.instant());
+        world.checkouts.save(checkout);
+
+        world.paymentIsConfirmed(checkout.id().value());
+
+        assertThat(world.reservation(checkout.id().value()).checkout().terms().homa().freeCancellationCutoff())
+                .isEqualTo(Duration.ofHours(48));
+    }
+
+    @Test
+    @Tag("RES-8")
+    void providerIsToldOfANewRequest() {
+        String checkoutId = world.aisyahPays();
+
+        assertThat(world.notifier.newRequests())
+                .containsExactly(new RecordingReservationNotifier.Told(
+                        ReservationWorld.AZMAN, checkoutId, Scenes.MONDAY_20_00.plus(Duration.ofHours(24)).toString()));
+        assertThat(world.notifier.answered()).isEmpty();
+    }
+
+    @Test
+    @Tag("RES-14")
+    void customerIsToldAtOnceWhenAnInstantProviderIsReserved() {
+        world.kemasHomeAnnounces(ProviderTermsBuilder.kemasHome().instant());
+
+        String checkoutId = world.aisyahPays();
+
+        assertThat(world.notifier.answered())
+                .containsExactly(new RecordingReservationNotifier.Told(ReservationWorld.AISYAH, checkoutId, "Reserved"));
+        assertThat(world.notifier.newRequests()).isEmpty();
     }
 
     @Test
@@ -125,7 +189,7 @@ class HandlePaymentConfirmedIETest {
 
     @Test
     @Tag("RES-12")
-    void meiPaysForTheSameTimeAfterAisyahAndMeiIsRejectedAndToldToBeRefundedInFull() {
+    void secondConfirmedPaymentForTheSameTimeIsRejected() {
         String aisyahsCheckout = world.aisyahStartsHerCheckout().checkoutId();
         String meisCheckout = world.startsACheckout(Scenes.mei(), ReservationWorld.KEMAS_HOME, 10, 4, 2).checkoutId();
 
@@ -169,7 +233,9 @@ class HandlePaymentConfirmedIETest {
 
     @Test
     @Tag("RES-12")
-    void aCheckoutPaidAfterTheProviderStoppedBeingReservableIsRejectedAndToldToBeRefunded() {
+    @Tag("FIND-1")
+    @Tag("SETUP-2")
+    void paymentForAProviderNoLongerReservableIsRejected() {
         String checkoutId = world.aisyahStartsHerCheckout().checkoutId();
         world.providerTerms.save(ProviderTermsBuilder.kemasHome().notReservable().build());
 
@@ -200,10 +266,12 @@ class HandlePaymentConfirmedIETest {
         HandlePaymentConfirmedIE withoutTheProvider = new HandlePaymentConfirmedIE(
                 world.checkouts,
                 world.reservations,
+                world.customerProfiles,
                 new InMemoryProviderTerms(),
                 world.providerSchedules,
                 world.customerSchedules,
                 world.publisher,
+                world.notifier,
                 world.clock);
 
         withoutTheProvider.handle(new PaymentConfirmedIE(
@@ -215,7 +283,7 @@ class HandlePaymentConfirmedIETest {
 
     @Test
     @Tag("RES-11")
-    void aisyahPayingForTwoOverlappingCheckoutsIsReservedForTheFirstAndRejectedForTheSecond() {
+    void secondOverlappingReservationOfTheSameCustomerIsRejectedAtPayment() {
         world.kemasHomeAnnounces(ProviderTermsBuilder.kemasHome().named("cyberjaya-care", "GOOGLE:google-rina"));
         String atKemasHome = world.aisyahStartsHerCheckout().checkoutId();
         String atCyberjayaCare = world.startsACheckout(
@@ -234,7 +302,7 @@ class HandlePaymentConfirmedIETest {
 
     @Test
     @Tag("RES-13")
-    void aSecondConfirmationOfTheSameCheckoutChangesNothing() {
+    void replayedPaymentConfirmationChangesNothing() {
         String checkoutId = world.aisyahPays();
         world.accept.accept(new AcceptReservationRequest(ReservationWorld.AZMAN, checkoutId));
 
@@ -255,7 +323,7 @@ class HandlePaymentConfirmedIETest {
 
     @Test
     @Tag("RES-5")
-    void aCheckoutPaidSoLateThatTheMinimumNoticeIsGoneIsRejectedAndToldToBeRefunded() {
+    void paymentConfirmedTooLateForTheNoticeIsRejected() {
         String checkoutId = world.aisyahStartsHerCheckout().checkoutId();
         world.clock.advance(Duration.ofDays(4).plusHours(12).plusMinutes(30)); // Saturday 08:30, 1h30 before the job
 

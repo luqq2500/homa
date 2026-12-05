@@ -65,7 +65,7 @@ class CustomerWithdrawReservationTest {
 
     @Test
     @Tag("CHANGE-2")
-    void onlyTheCustomerOfTheRequestCanWithdrawIt() {
+    void customerCannotActOnSomeoneElsesReservation() {
         String reservationId = world.aisyahPays();
 
         assertThatThrownBy(() -> world.withdraw.withdraw(new WithdrawReservationRequest(ReservationWorld.MEI, reservationId)))

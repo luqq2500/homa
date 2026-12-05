@@ -10,14 +10,18 @@ import com.homa.reservation.domain.ProviderTerms;
 import com.homa.reservation.domain.RejectionReason;
 import com.homa.reservation.domain.Reservation;
 import com.homa.reservation.domain.ReservationId;
+import com.homa.reservation.domain.ReservationStatus;
 import com.homa.reservation.domain.exception.CannotReserve;
+import com.homa.reservation.usecase.ReservationNotices;
 import com.homa.reservation.usecase.exception.CheckoutNotFound;
 import com.homa.reservation.usecase.port.in.PaymentConfirmedIEHandler;
 import com.homa.reservation.usecase.port.out.CheckoutRepository;
+import com.homa.reservation.usecase.port.out.CustomerProfileRepository;
 import com.homa.reservation.usecase.port.out.CustomerScheduleRepository;
 import com.homa.reservation.usecase.port.out.ProviderScheduleRepository;
 import com.homa.reservation.usecase.port.out.ProviderTermsRepository;
 import com.homa.reservation.usecase.port.out.ReservationIEPublisher;
+import com.homa.reservation.usecase.port.out.ReservationNotifier;
 import com.homa.reservation.usecase.port.out.ReservationRepository;
 import java.time.Clock;
 import java.util.Optional;
@@ -37,15 +41,18 @@ public final class HandlePaymentConfirmedIE implements PaymentConfirmedIEHandler
     private final ProviderScheduleRepository providerSchedules;
     private final CustomerScheduleRepository customerSchedules;
     private final ReservationIEPublisher publisher;
+    private final ReservationNotices notices;
     private final Clock clock;
 
     public HandlePaymentConfirmedIE(
             CheckoutRepository checkouts,
             ReservationRepository reservations,
+            CustomerProfileRepository customers,
             ProviderTermsRepository providers,
             ProviderScheduleRepository providerSchedules,
             CustomerScheduleRepository customerSchedules,
             ReservationIEPublisher publisher,
+            ReservationNotifier notifier,
             Clock clock) {
         this.checkouts = checkouts;
         this.reservations = reservations;
@@ -53,6 +60,7 @@ public final class HandlePaymentConfirmedIE implements PaymentConfirmedIEHandler
         this.providerSchedules = providerSchedules;
         this.customerSchedules = customerSchedules;
         this.publisher = publisher;
+        this.notices = new ReservationNotices(customers, providers, notifier);
         this.clock = clock;
     }
 
@@ -92,5 +100,14 @@ public final class HandlePaymentConfirmedIE implements PaymentConfirmedIEHandler
                 checkout.job().start(),
                 checkout.job().end(),
                 reservation.protectionWindow().end()));
+        tellTheParties(reservation);
+    }
+
+    private void tellTheParties(Reservation reservation) {
+        if (reservation.status() == ReservationStatus.REQUESTED) {
+            notices.aNewRequest(reservation);
+        } else {
+            notices.reserved(reservation);
+        }
     }
 }

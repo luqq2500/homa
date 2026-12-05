@@ -23,13 +23,15 @@ class ExpireUnansweredRequestsTest {
 
     @Test
     @Tag("RES-17")
-    void aRequestNoOneAnsweredWithinTwentyFourHoursExpiresAndAisyahIsRefundedInFull() {
+    void unansweredRequestExpiresAtItsDeadlineWithFullRefund() {
         String reservationId = world.aisyahPays();
-        world.clock.advance(Duration.ofHours(24).plusMinutes(1));
+        world.clock.advance(Duration.ofHours(24));
 
         int expired = world.expire.expire();
 
         assertThat(expired).isEqualTo(1);
+        assertThat(world.notifier.answered())
+                .containsExactly(new RecordingReservationNotifier.Told(ReservationWorld.AISYAH, reservationId, "Expired"));
         assertThat(world.reservation(reservationId).status()).isEqualTo(ReservationStatus.EXPIRED);
         assertThat(ended()).hasSize(1);
         assertThat(ended().get(0).status()).isEqualTo("EXPIRED");

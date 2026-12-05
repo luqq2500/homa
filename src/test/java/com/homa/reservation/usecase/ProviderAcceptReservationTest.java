@@ -53,7 +53,8 @@ class ProviderAcceptReservationTest {
 
     @Test
     @Tag("RES-15")
-    void aProviderCannotAcceptARequestMadeToAnotherProvider() {
+    @Tag("SETUP-3")
+    void providerCannotActOnAnotherProvidersReservation() {
         String reservationId = world.aisyahPays();
 
         assertThatThrownBy(() -> world.accept.accept(new AcceptReservationRequest("GOOGLE:google-rina", reservationId)))
@@ -70,14 +71,17 @@ class ProviderAcceptReservationTest {
 
     @Test
     @Tag("RES-16")
-    void azmanCannotAcceptAfterTheDeadlineHasPassed() {
+    @Tag("RES-15")
+    void acceptanceAfterTheDeadlineFailsBeforeTheExpiryJobRuns() {
         String reservationId = world.aisyahPays();
-        world.clock.advance(Duration.ofHours(24).plusMinutes(1));
+        world.clock.advance(Duration.ofHours(24).plusMinutes(5));
 
         assertThatThrownBy(() -> world.accept.accept(new AcceptReservationRequest(ReservationWorld.AZMAN, reservationId)))
                 .isInstanceOf(ReservationRuleViolation.class)
-                .hasMessage("The deadline to accept this reservation has passed");
+                .hasMessage("The deadline to answer this reservation has been reached");
         assertThat(world.reservation(reservationId).status()).isEqualTo(ReservationStatus.REQUESTED);
+        assertThat(world.expire.expire()).isEqualTo(1);
+        assertThat(world.reservation(reservationId).status()).isEqualTo(ReservationStatus.EXPIRED);
     }
 
     @Test

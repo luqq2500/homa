@@ -113,10 +113,12 @@ class ReservationCancellationTest {
 
     @Test
     @Tag("CHANGE-4")
-    void cancellationIsFreeAtExactlyFridayTenOClock() {
-        MoneyOutcome outcome = reservedForAisyah().cancelByCustomer(FRIDAY_10_00);
+    void cancellationIsFreeUntilFridayTenOClock() {
+        MoneyOutcome onWednesday = reservedForAisyah().cancelByCustomer(WEDNESDAY_10_00);
+        MoneyOutcome atFriday0959 = reservedForAisyah().cancelByCustomer(FRIDAY_10_00.minus(Duration.ofMinutes(1)));
 
-        assertCustomerGetsBack(outcome, Money.ofRinggit(220), Money.ofSen(0));
+        assertCustomerGetsBack(onWednesday, Money.ofRinggit(220), Money.ofSen(0));
+        assertCustomerGetsBack(atFriday0959, Money.ofRinggit(220), Money.ofSen(0));
     }
 
     @Test
@@ -141,15 +143,15 @@ class ReservationCancellationTest {
 
     @Test
     @Tag("CHANGE-5")
-    void cancellationOneMinuteLaterPaysFiftyRinggit() {
-        MoneyOutcome outcome = reservedForAisyah().cancelByCustomer(FRIDAY_10_00.plus(Duration.ofMinutes(1)));
+    void cancellationAtFridayTenOClockPaysFiftyRinggit() {
+        MoneyOutcome outcome = reservedForAisyah().cancelByCustomer(FRIDAY_10_00);
 
         assertCustomerGetsBack(outcome, Money.ofRinggit(170), Money.ofRinggit(50));
     }
 
     @Test
     @Tag("CHANGE-5")
-    void aisyahCancelsOnFridayAt22PaysRm50AndGetsRm170Back() {
+    void fridayNightCancellationRefundsOneHundredSeventy() {
         Reservation reservation = reservedForAisyah();
 
         MoneyOutcome outcome = reservation.cancelByCustomer(FRIDAY_22_00);
@@ -197,7 +199,7 @@ class ReservationCancellationTest {
 
     @Test
     @Tag("CHANGE-6")
-    void theJobHasStartedAtExactlyTenOClock() {
+    void cancellingAtTheJobStartPaysSeventyRinggit() {
         MoneyOutcome outcome = reservedForAisyah().cancelByCustomer(saturdayAt(10, 0));
 
         assertCustomerGetsBack(outcome, Money.ofRinggit(150), Money.ofRinggit(70));
@@ -260,22 +262,45 @@ class ReservationCancellationTest {
         Instant thursday10 = saturdayAt(10, 0).minus(Duration.ofHours(48));
 
         assertCustomerGetsBack(
-                reservedWith(twoDays).quoteCancellation(thursday10), Money.ofRinggit(220), Money.ofSen(0));
+                reservedWith(twoDays).quoteCancellation(thursday10.minusSeconds(1)), Money.ofRinggit(220), Money.ofSen(0));
         assertCustomerGetsBack(
-                reservedWith(twoDays).quoteCancellation(thursday10.plusSeconds(1)),
+                reservedWith(twoDays).quoteCancellation(thursday10),
                 Money.ofRinggit(170),
                 Money.ofRinggit(50));
         assertCustomerGetsBack(
-                reservedForAisyah().quoteCancellation(FRIDAY_10_00.plusSeconds(1)),
+                reservedForAisyah().quoteCancellation(FRIDAY_10_00),
                 Money.ofRinggit(170),
                 Money.ofRinggit(50));
+    }
+
+    @Test
+    void moneyOutcomeAlwaysAddsUpToTheTotal() {
+        Reservation requested = Reservation.request(Scenes.aisyahsCheckout(), KEMAS_HOME, MONDAY_20_00);
+        Instant mondayNine = MONDAY_20_00.plus(Duration.ofHours(1));
+        Instant afterTheDeadline = MONDAY_20_00.plus(Duration.ofHours(24));
+        List<MoneyOutcome> outcomes = List.of(
+                Reservation.request(Scenes.aisyahsCheckout(), KEMAS_HOME, MONDAY_20_00).withdraw(mondayNine),
+                Reservation.request(Scenes.aisyahsCheckout(), KEMAS_HOME, MONDAY_20_00).decline(mondayNine),
+                requested.expire(afterTheDeadline),
+                reservedForAisyah().cancelByCustomer(WEDNESDAY_10_00),
+                reservedForAisyah().cancelByCustomer(FRIDAY_22_00),
+                reservedForAisyah().cancelByCustomer(saturdayAt(10, 30)),
+                reservedForAisyah().cancelByProvider(FRIDAY_20_00),
+                reservedForAisyah().complete(saturdayAt(14, 0), List.of("photos/kitchen-after")));
+
+        assertThat(outcomes).allSatisfy(outcome -> assertThat(outcome.total()).isEqualTo(TOTAL));
+        assertThat(outcomes)
+                .extracting(MoneyOutcome::customerRefund)
+                .containsExactly(
+                        Money.ofRinggit(220), Money.ofRinggit(220), Money.ofRinggit(220), Money.ofRinggit(220),
+                        Money.ofRinggit(170), Money.ofRinggit(150), Money.ofRinggit(220), Money.ofSen(0));
     }
 
     // When the provider cancels
 
     @Test
     @Tag("HANDLE-2")
-    void kemasHomeCancelsOnFridayAt20AndAisyahGetsRm220Back() {
+    void providerCancellationRefundsInFull() {
         Reservation reservation = reservedForAisyah();
 
         MoneyOutcome outcome = reservation.cancelByProvider(FRIDAY_20_00);
@@ -299,7 +324,7 @@ class ReservationCancellationTest {
     @Test
     @Tag("CHANGE-4")
     @Tag("HANDLE-2")
-    void aRequestThatWaitsForAnAnswerIsWithdrawnOrDeclinedNotCancelled() {
+    void providerCannotCancelARequestedReservation() {
         Reservation request = Reservation.request(Scenes.aisyahsCheckout(), KEMAS_HOME, MONDAY_20_00);
         String message = "Only a Reserved reservation can be cancelled. This one is Requested";
 

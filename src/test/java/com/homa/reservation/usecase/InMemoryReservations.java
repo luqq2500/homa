@@ -26,10 +26,10 @@ final class InMemoryReservations implements ReservationRepository {
     }
 
     @Override
-    public List<Reservation> findRequestedWithDeadlineBefore(Instant now) {
+    public List<Reservation> findRequestedWithDeadlineReachedBy(Instant now) {
         return stored.values().stream()
                 .filter(reservation -> reservation.status() == ReservationStatus.REQUESTED)
-                .filter(reservation -> reservation.acceptanceDeadline().orElseThrow().isBefore(now))
+                .filter(reservation -> reservation.acceptanceDeadline().orElseThrow().compareTo(now) <= 0)
                 .map(InMemoryReservations::copy)
                 .toList();
     }
