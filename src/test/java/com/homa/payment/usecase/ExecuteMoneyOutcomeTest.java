@@ -107,4 +107,18 @@ class ExecuteMoneyOutcomeTest {
         assertThat(world.payout().earning()).isEqualTo(PaymentWorld.TOTAL);
         assertThat(world.payment().status()).isEqualTo(PaymentStatus.HELD);
     }
+
+    @Test
+    @Tag("PAID-4")
+    void theSameEndingToldAgainDoesNotTakeBackWhatTheWaitingPayoutHasSinceBecome() {
+        world.aisyahPays();
+        world.reservationEnds("CANCELLED", Money.ofRinggit(170), Money.ofRinggit(50));
+        Payout withAReport = world.payout();
+        withAReport.reportOpened();
+        world.payouts.save(withAReport);
+
+        world.reservationEnds("CANCELLED", Money.ofRinggit(170), Money.ofRinggit(50));
+
+        assertThat(world.payout().openReports()).isEqualTo(1);
+    }
 }

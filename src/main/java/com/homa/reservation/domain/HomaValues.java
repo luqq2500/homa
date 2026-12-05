@@ -23,16 +23,12 @@ public record HomaValues(
     public HomaValues {
         Objects.requireNonNull(acceptanceWindow, "acceptanceWindow");
         Objects.requireNonNull(acceptanceLead, "acceptanceLead");
-        if (acceptanceWindow.isNegative() || acceptanceWindow.isZero()) {
-            throw new IllegalArgumentException("The acceptance window must be longer than zero");
-        }
+        requireLongerThanZero(acceptanceWindow, "The acceptance window must be longer than zero");
         if (acceptanceLead.isNegative()) {
             throw new IllegalArgumentException("The acceptance lead cannot be negative");
         }
         Objects.requireNonNull(protectionWindowExtension, "protectionWindowExtension");
-        if (protectionWindowExtension.isNegative() || protectionWindowExtension.isZero()) {
-            throw new IllegalArgumentException("The Protection Window must last past the job end");
-        }
+        requireLongerThanZero(protectionWindowExtension, "The Protection Window must last past the job end");
         completionReminders = eachAfterTheOneBefore(completionReminders);
     }
 
@@ -40,6 +36,12 @@ public record HomaValues(
     public static HomaValues current() {
         return new HomaValues(
                 Duration.ofHours(24), Duration.ofHours(1), Duration.ofHours(24), List.of(Duration.ZERO, Duration.ofHours(2)));
+    }
+
+    private static void requireLongerThanZero(Duration duration, String message) {
+        if (duration.isNegative() || duration.isZero()) {
+            throw new IllegalArgumentException(message);
+        }
     }
 
     private static List<Duration> eachAfterTheOneBefore(List<Duration> reminders) {

@@ -4,7 +4,7 @@
     { "id": 0, "name": "Skeleton",                  "done": true,  "rules": [] },
     { "id": 1, "name": "Provider ready",            "done": true,  "rules": ["SETUP-1..7", "SETUP-9", "TEAM-1..4", "OFFER-1..9", "FIND-1..2"] },
     { "id": 2, "name": "Reserve and pay",           "done": true,  "rules": ["RES-1..18", "HANDLE-1", "CHANGE-1..3", "PAID-1"] },
-    { "id": 3, "name": "Job done and paid",         "done": false, "rules": ["JOB-1..3", "HANDLE-3..4", "PAID-2..6"] },
+    { "id": 3, "name": "Job done and paid",         "done": true,  "rules": ["JOB-1..3", "HANDLE-3..4", "PAID-2..6"] },
     { "id": 4, "name": "Change or cancel",          "done": false, "rules": ["CHANGE-4..7", "HANDLE-2", "SETUP-8"] },
     { "id": 5, "name": "Chat",                      "done": false, "rules": ["CHAT-1..5"] },
     { "id": 6, "name": "Report and suspension",     "done": false, "rules": ["REPORT-1..11", "HANDLE-5"] },

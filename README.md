@@ -23,11 +23,11 @@ src/main/java/com/homa/
   shared/push/               PushSender: tells a person something on their phone (logs only, until a service is chosen)
   provider/                  the Provider context (slice 1): domain, usecase and infra, with its own ie/events
   customer/                  the Customer context (slice 2): a customer's profile, home address, photo and terms acceptance
-  reservation/               the Reservation context (slice 2): checkout, reservation, and the provider and customer schedules
-  payment/                   the Payment context (slice 2): the payment held for a checkout, and its refunds
+  reservation/               the Reservation context (slices 2 and 3): checkout, reservation, completing a job, and the provider and customer schedules
+  payment/                   the Payment context (slices 2 and 3): the payment held for a checkout, its refunds, and the provider's payout
   app/                       composition root: HomaApplication, wiring, the outbox relay, GET /health
   ...                        the other six contexts are added slice by slice, each with domain, usecase and infra
-src/main/resources/db/migration/   Flyway migrations: V1 outbox, V2 provider, V3 and V4 customer, V5 reservation, V6 payment
+src/main/resources/db/migration/   Flyway migrations: V1 outbox, V2 provider, V3 and V4 customer, V5 reservation, V6 payment, V7 reservation completion, V8 payout
 src/test/java/com/homa/
   testsupport/               a shared Postgres (Testcontainers), a settable clock, stand-in gateways and sign-in, the app running
   architecture/              the dependency allowlist (DependencyRules) and the ArchUnit rules that apply it
@@ -77,6 +77,9 @@ the feature that needs it is used. Settings are read from the environment (Sprin
 | `homa.provider.calendar-sync-delay`, `homa.provider.calendar-horizon` | How often calendars are read (default 15 minutes) and how far ahead (default 60 days). |
 | `homa.payment.webhook-secret` | Required to take payments. The payment gateway signs every confirmation with it: HMAC-SHA256 of the exact request body, in hex, in the `X-Homa-Signature` header as `sha256=<hex>`. With none set, every confirmation is refused. |
 | `homa.reservation.expiry-delay` | How often requests no provider answered are looked for (default 1 minute). |
+| `homa.reservation.reminder-delay` | How often jobs that ended without being marked Completed are looked for, to remind their provider (default 1 minute). A provider is reminded at the job end and 2 hours later. |
+| `homa.payment.release-delay` | How often payouts whose Protection Window has ended are sent to their provider (default 1 minute). |
+| `homa.payment.retry-delay` | How often a payout whose transfer failed is tried again (default 15 minutes). A second failure leaves the payout for Support. |
 | `homa.customer.terms-version` | Required once customers register. The version of the Terms of Service a customer agrees to; there is no default. |
 
 Every `usecase/port/in` bean is wrapped in a transaction in `app/` (`TransactionalUsecases`), because the usecase layer
@@ -99,6 +102,16 @@ describes. The first confirmed payment of a checkout is held and makes the reser
 same checkout, or of a time another customer paid for first, is refunded in full at once. Telling Homa the same payment
 again changes nothing. The gateway refunds with `POST /payments/refund` and does not send the money twice for the same
 payment reference.
+
+## Jobs and payouts
+
+After the job end the provider marks the job Completed with `POST /reservations/{reservationId}/complete`, body
+`{"afterPhotos": ["photos/kitchen-after.jpg"]}` (at least one key; the photos themselves are stored elsewhere). The customer
+pays for the hours booked, so the provider earns the whole Total. The Protection Window runs from the job start until 24 hours
+after the job end; the payout waits until it ends and no report is open, then Homa keeps 15.5% and sends the rest to the
+provider's verified payout account with `POST /payments/transfer`, body
+`{"payoutReference": "...", "accountReference": "...", "amountSen": 18590}`, answered `{"transferred": true}`. The gateway
+sends the same payout reference only once. A failed transfer is tried again once; a second failure needs Support.
 
 ## Rules and tests
 
@@ -132,7 +145,7 @@ domain.
 | 0 | Skeleton: Maven build, kernel, ArchUnit, PIT, CRAP gate, rule-tag check, CI, outbox and relay, health endpoint | Done |
 | 1 | Provider ready: sign-in, verified providers and helpers, offering, payout account, calendars, find and page | Done |
 | 2 | Reserve and pay: customer registers, checkout, payment held, provider accepts, declines or expires, customer withdraws | Done |
-| 3 | Job done and paid | Not started |
+| 3 | Job done and paid: provider marks the job Completed with an after-photo, reminders, payout after the Protection Window with the 15.5% fee | Done |
 | 4 | Change or cancel | Not started |
 | 5 | Chat | Not started |
 | 6 | Report and suspension | Not started |
