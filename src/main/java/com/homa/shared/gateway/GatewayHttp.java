@@ -1,4 +1,4 @@
-package com.homa.provider.infra.transport.client;
+package com.homa.shared.gateway;
 
 import java.io.IOException;
 import java.net.URI;
@@ -16,7 +16,7 @@ import tools.jackson.databind.json.JsonMapper;
  * the vendor, so the vendor can change without Homa changing. It fails at the first call when it is not configured, so a
  * missing setting is found, not hidden.
  */
-final class GatewayHttp {
+public final class GatewayHttp {
 
     private final String name;
     private final String baseUrl;
@@ -24,14 +24,14 @@ final class GatewayHttp {
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
     private final JsonMapper json = JsonMapper.builder().build();
 
-    GatewayHttp(String name, String baseUrl, String apiKey) {
+    public GatewayHttp(String name, String baseUrl, String apiKey) {
         this.name = name;
         this.baseUrl = baseUrl;
         this.apiKey = apiKey;
     }
 
     /** Posts {@code body} and turns the JSON answer into {@code T}. An answer Homa cannot read is a gateway failure. */
-    <R, T> T post(String path, Object body, Class<R> responseType, Function<R, T> reading) {
+    public <R, T> T post(String path, Object body, Class<R> responseType, Function<R, T> reading) {
         R response = post(path, body, responseType);
         try {
             return reading.apply(response);

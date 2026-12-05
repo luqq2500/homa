@@ -1,5 +1,7 @@
 package com.homa.provider.infra.transport.client;
 
+import com.homa.shared.gateway.GatewayHttp;
+import com.homa.shared.gateway.GatewayFailure;
 import com.homa.kernel.TimeInterval;
 import com.homa.provider.domain.CalendarConnection;
 import com.homa.provider.usecase.exception.CalendarUnavailable;

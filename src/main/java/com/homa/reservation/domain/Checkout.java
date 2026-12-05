@@ -1,0 +1,182 @@
+package com.homa.reservation.domain;
+
+import com.homa.kernel.Money;
+import com.homa.kernel.TimeInterval;
+import com.homa.reservation.domain.exception.ReservationRuleViolation;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.Objects;
+import java.util.Set;
+import java.util.TreeSet;
+
+/**
+ * A homeowner's quote for a provider's time: the jobs, the job time, the helpers, the address and the terms it was
+ * priced against, kept as they were when the checkout started (RES-9). It becomes a reservation only when the payment
+ * is confirmed; until then it holds no time, so a checkout can be abandoned for free.
+ */
+public final class Checkout {
+
+    private static final Duration STEP = Duration.ofMinutes(15);
+
+    private final ReservationId id;
+    private final HomeownerId homeownerId;
+    private final ProviderId providerId;
+    private final Set<String> jobs;
+    private final TimeInterval job;
+    private final HomeAddress address;
+    private final ReservationTerms terms;
+    private final Money total;
+    private final Instant startedAt;
+
+    private Checkout(
+            ReservationId id,
+            HomeownerId homeownerId,
+            ProviderId providerId,
+            Set<String> jobs,
+            TimeInterval job,
+            HomeAddress address,
+            ReservationTerms terms,
+            Money total,
+            Instant startedAt) {
+        this.id = Objects.requireNonNull(id, "id");
+        this.homeownerId = Objects.requireNonNull(homeownerId, "homeownerId");
+        this.providerId = Objects.requireNonNull(providerId, "providerId");
+        this.jobs = Set.copyOf(jobs);
+        if (this.jobs.isEmpty()) {
+            throw new IllegalArgumentException("A reservation has at least one job");
+        }
+        this.job = Objects.requireNonNull(job, "job");
+        this.address = Objects.requireNonNull(address, "address");
+        this.terms = Objects.requireNonNull(terms, "terms");
+        this.total = Objects.requireNonNull(total, "total");
+        this.startedAt = Objects.requireNonNull(startedAt, "startedAt");
+    }
+
+    /**
+     * Starts a checkout: the homeowner picks some of the provider's jobs, a date and start time (in Malaysian time),
+     * the hours and the helpers, and the address is the one on their profile (RES-3). Whether the provider is free
+     * at that time is the provider's schedule to say.
+     */
+    public static Checkout start(
+            ReservationId id,
+            HomeownerProfile homeowner,
+            ProviderTerms provider,
+            Set<String> jobs,
+            LocalDate date,
+            LocalTime startTime,
+            Duration length,
+            int helpers,
+            HomaValues homa,
+            Instant now) {
+        Objects.requireNonNull(jobs, "jobs");
+        requireJobsTheProviderOffers(provider, jobs);
+        if (!provider.reservable()) {
+            throw new ReservationRuleViolation("This provider cannot be reserved right now");
+        }
+        if (!provider.cities().contains(homeowner.address().city())) {
+            throw new ReservationRuleViolation("This provider does not serve " + homeowner.address().city());
+        }
+        requireHelpersWithinWhatTheProviderCanSend(provider, helpers);
+        requireAValidLength(provider, length);
+        TimeInterval job = new TimeInterval(
+                MalaysiaTime.at(date, startTime), MalaysiaTime.at(date, startTime).plus(length));
+        if (Duration.between(now, job.start()).compareTo(provider.minimumNotice()) < 0) {
+            throw new ReservationRuleViolation(
+                    "This provider needs at least " + Words.describe(provider.minimumNotice()) + " notice");
+        }
+        ReservationTerms terms = new ReservationTerms(
+                provider.hourlyRate(),
+                helpers,
+                provider.travelFee(),
+                provider.acceptancePolicy(),
+                provider.minimumNotice(),
+                provider.buffer(),
+                homa);
+        return new Checkout(
+                id, homeowner.id(), provider.id(), jobs, job, homeowner.address(), terms, terms.total(length), now);
+    }
+
+    private static void requireJobsTheProviderOffers(ProviderTerms provider, Set<String> jobs) {
+        if (jobs.isEmpty()) {
+            throw new ReservationRuleViolation("Choose at least one job");
+        }
+        Set<String> notOffered = new TreeSet<>(jobs);
+        notOffered.removeAll(provider.jobs());
+        if (!notOffered.isEmpty()) {
+            throw new ReservationRuleViolation("This provider does not offer " + String.join(", ", notOffered));
+        }
+    }
+
+    private static void requireHelpersWithinWhatTheProviderCanSend(ProviderTerms provider, int helpers) {
+        if (helpers < 1 || helpers < provider.minimumHelpers()) {
+            throw new ReservationRuleViolation(
+                    "This provider needs at least " + Words.count(Math.max(1, provider.minimumHelpers()), "helper"));
+        }
+        if (helpers > provider.activeHelpers()) {
+            throw new ReservationRuleViolation(
+                    "This provider has only " + Words.count(provider.activeHelpers(), "active helper"));
+        }
+    }
+
+    private static void requireAValidLength(ProviderTerms provider, Duration length) {
+        if (length.toNanos() % STEP.toNanos() != 0) {
+            throw new ReservationRuleViolation("A reservation lasts a whole number of 15-minute steps");
+        }
+        if (length.compareTo(provider.minimumDuration()) < 0) {
+            throw new ReservationRuleViolation(
+                    "This provider takes reservations of at least " + Words.describe(provider.minimumDuration()));
+        }
+    }
+
+    /** Rebuilds a stored checkout. */
+    public static Checkout restore(
+            ReservationId id,
+            HomeownerId homeownerId,
+            ProviderId providerId,
+            Set<String> jobs,
+            TimeInterval job,
+            HomeAddress address,
+            ReservationTerms terms,
+            Money total,
+            Instant startedAt) {
+        return new Checkout(id, homeownerId, providerId, jobs, job, address, terms, total, startedAt);
+    }
+
+    public ReservationId id() {
+        return id;
+    }
+
+    public HomeownerId homeownerId() {
+        return homeownerId;
+    }
+
+    public ProviderId providerId() {
+        return providerId;
+    }
+
+    public Set<String> jobs() {
+        return jobs;
+    }
+
+    public TimeInterval job() {
+        return job;
+    }
+
+    public HomeAddress address() {
+        return address;
+    }
+
+    public ReservationTerms terms() {
+        return terms;
+    }
+
+    public Money total() {
+        return total;
+    }
+
+    public Instant startedAt() {
+        return startedAt;
+    }
+}

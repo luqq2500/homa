@@ -1,5 +1,6 @@
 package com.homa.provider.infra.transport.client;
 
+import com.homa.shared.gateway.GatewayHttp;
 import com.homa.provider.domain.IdentityCheck;
 import com.homa.provider.domain.IdentityNumber;
 import com.homa.provider.domain.PhotoRef;

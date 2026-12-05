@@ -1,5 +1,6 @@
 package com.homa.provider.infra.transport.client;
 
+import com.homa.shared.gateway.GatewayFailure;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 

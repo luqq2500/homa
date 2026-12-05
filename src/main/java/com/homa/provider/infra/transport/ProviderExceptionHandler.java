@@ -2,7 +2,7 @@ package com.homa.provider.infra.transport;
 
 import com.homa.provider.domain.exception.ProviderRuleViolation;
 import com.homa.provider.infra.security.SupportAccessDenied;
-import com.homa.provider.infra.transport.client.GatewayFailure;
+import com.homa.shared.gateway.GatewayFailure;
 import com.homa.provider.usecase.exception.CalendarUnavailable;
 import com.homa.provider.usecase.exception.OfferingNotSet;
 import com.homa.provider.usecase.exception.PersonNotFound;

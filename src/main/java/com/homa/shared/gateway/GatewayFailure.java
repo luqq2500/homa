@@ -1,4 +1,4 @@
-package com.homa.provider.infra.transport.client;
+package com.homa.shared.gateway;
 
 /** An external service did not answer as it should. */
 public final class GatewayFailure extends RuntimeException {
