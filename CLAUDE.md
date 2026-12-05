@@ -1,0 +1,40 @@
+# Homa backend: how to work in this repository
+
+The plan is the contract. [`docs/homa-mvp-backend-development-plan.md`](docs/homa-mvp-backend-development-plan.md) says which
+contexts, aggregates, value objects, use cases and integration events exist, and which slice builds them. The features page
+([`docs/homa-mvp-features.md`](docs/homa-mvp-features.md)) says what each of the 81 rules means. Do not add, rename or move
+anything the plan names without saying so, and do not add what it does not name without declaring why.
+
+## Before a slice starts
+
+1. Read the slice's row in the plan's "Build slices" table, and every section it touches: "Domain model per context",
+   "Use cases per context", "Integration events", "Bounded contexts and rule ownership".
+2. Invoke the `anthropic-skills:backend-module-discipline` skill. Do its Step 0 for every class you are about to write:
+   which layer owns it, why (the placement tests), and what must not be in that layer.
+3. Use the plan's names for aggregates, use cases (`CheckoutStarter` → `CustomerStartCheckout`) and events. If the plan
+   and the skill's examples disagree on a name, the plan wins.
+
+## While building
+
+- Order: domain, then usecase, then infra. Infra is written only once the ports it satisfies exist.
+- A rule that an object should enforce lives in that object, never only in a usecase, controller or store.
+- Simplicity first: no type, folder, event or abstraction that no rule in the slice needs. A helper class that holds no rule
+  of the business does not belong in a domain.
+- A domain type the plan does not name (an ID, a status, an exception) is declared in `quality/plan-additions.json` with the
+  reason it is needed. `python3 tools/plan_check.py` fails otherwise.
+- Test names are camelCase sentences in the features' language, each tagged `@Tag("RULE-ID")` (`tools/rule_tags.py`).
+- Words: a **user** signs in with Google or Apple; a user is a **customer**, a **provider**, or both. Never "owner" or "homeowner".
+
+## Before a slice is called done
+
+Run, and fix what fails: the skill's final self-check, then
+
+```bash
+python3 tools/plan_check.py
+python3 tools/rule_tags.py
+python3 -m unittest discover -s tools -p 'test_*.py'
+mvn verify
+python3 tools/quality_gates.py
+```
+
+Then set the slice's `done` in `quality/slices.json`, update the README's slice table, and push. CI runs the same gates.
