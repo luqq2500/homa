@@ -1,0 +1,107 @@
+package com.homa.reservation.usecase;
+
+import com.homa.ie.events.PaymentConfirmedIE;
+import com.homa.reservation.domain.CustomerProfile;
+import com.homa.reservation.domain.ProviderId;
+import com.homa.reservation.domain.ProviderSchedule;
+import com.homa.reservation.domain.ProviderTermsBuilder;
+import com.homa.reservation.domain.Reservation;
+import com.homa.reservation.domain.ReservationId;
+import com.homa.reservation.domain.Scenes;
+import com.homa.reservation.usecase.dto.StartCheckoutRequest;
+import com.homa.reservation.usecase.dto.StartCheckoutResponse;
+import com.homa.reservation.usecase.ie.HandleCustomerProfileChangedIE;
+import com.homa.reservation.usecase.ie.HandlePaymentConfirmedIE;
+import com.homa.reservation.usecase.ie.HandleProviderCalendarSyncedIE;
+import com.homa.reservation.usecase.ie.HandleProviderTermsChangedIE;
+import com.homa.testsupport.SettableClock;
+import java.time.LocalTime;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Everything the Reservation usecases are tested against: Kemas Home, Azman's provider, who takes Requests; Aisyah and
+ * Mei, who live in Salak Tinggi; the clock at Monday 20:00; and every usecase wired to in-memory stores.
+ */
+final class ReservationWorld {
+
+    static final String AZMAN = "GOOGLE:google-azman";
+    static final String AISYAH = Scenes.aisyah().account();
+    static final String MEI = Scenes.mei().account();
+    static final ProviderId KEMAS_HOME = ProviderTermsBuilder.KEMAS_HOME_ID;
+
+    final SettableClock clock = SettableClock.atStart();
+    final InMemoryCheckouts checkouts = new InMemoryCheckouts();
+    final InMemoryReservations reservations = new InMemoryReservations();
+    final InMemoryProviderSchedules providerSchedules = new InMemoryProviderSchedules();
+    final InMemoryCustomerSchedules customerSchedules = new InMemoryCustomerSchedules();
+    final InMemoryProviderTerms providerTerms = new InMemoryProviderTerms();
+    final InMemoryCustomerProfiles customerProfiles = new InMemoryCustomerProfiles();
+    final RecordingReservationIEPublisher publisher = new RecordingReservationIEPublisher();
+
+    final CustomerStartCheckout startCheckout = new CustomerStartCheckout(
+            customerProfiles, providerTerms, providerSchedules, customerSchedules, checkouts, publisher, clock);
+    final HandlePaymentConfirmedIE paymentConfirmed = new HandlePaymentConfirmedIE(
+            checkouts, reservations, providerTerms, providerSchedules, customerSchedules, publisher, clock);
+    final ProviderAcceptReservation accept =
+            new ProviderAcceptReservation(reservations, customerProfiles, providerTerms, clock);
+    final ProviderDeclineReservation decline = new ProviderDeclineReservation(
+            reservations, customerProfiles, providerTerms, providerSchedules, customerSchedules, publisher, clock);
+    final CustomerWithdrawReservation withdraw = new CustomerWithdrawReservation(
+            reservations, customerProfiles, providerTerms, providerSchedules, customerSchedules, publisher, clock);
+    final ExpireUnansweredRequests expire =
+            new ExpireUnansweredRequests(reservations, providerSchedules, customerSchedules, publisher, clock);
+    final ViewReservation view = new ViewReservation(reservations, customerProfiles, providerTerms);
+    final HandleProviderTermsChangedIE providerTermsChanged =
+            new HandleProviderTermsChangedIE(providerTerms, providerSchedules);
+    final HandleProviderCalendarSyncedIE calendarSynced = new HandleProviderCalendarSyncedIE(providerSchedules);
+    final HandleCustomerProfileChangedIE customerProfileChanged = new HandleCustomerProfileChangedIE(customerProfiles);
+
+    /** Aisyah and Mei are registered, and Kemas Home takes Requests Monday to Saturday, 8:00 to 18:00. */
+    ReservationWorld() {
+        customerProfiles.save(Scenes.aisyah());
+        customerProfiles.save(Scenes.mei());
+        kemasHomeAnnounces(ProviderTermsBuilder.kemasHome());
+    }
+
+    /** The terms Reservation knows of a provider, with the working hours of Monday to Saturday. */
+    void kemasHomeAnnounces(ProviderTermsBuilder terms) {
+        providerTerms.save(terms.build());
+        ProviderSchedule schedule = providerSchedules.load(terms.id());
+        schedule.updateWorkingHours(clock.instant(), ProviderTermsBuilder.MONDAY_TO_SATURDAY);
+        providerSchedules.save(schedule);
+    }
+
+    /** Kitchen cleaning and laundry folding on Saturday, from {@code startHour}, for {@code hours} hours. */
+    StartCheckoutResponse startsACheckout(CustomerProfile customer, ProviderId provider, int startHour, int hours, int helpers) {
+        return startCheckout.startCheckout(new StartCheckoutRequest(
+                customer.account(),
+                provider.value(),
+                Set.of("kitchen cleaning", "laundry folding"),
+                Scenes.SATURDAY,
+                LocalTime.of(startHour, 0),
+                hours * 60L,
+                helpers));
+    }
+
+    /** Aisyah's checkout from the example: Saturday 10:00, 4 hours, 2 helpers, RM220. */
+    StartCheckoutResponse aisyahStartsHerCheckout() {
+        return startsACheckout(Scenes.aisyah(), KEMAS_HOME, 10, 4, 2);
+    }
+
+    void paymentIsConfirmed(String checkoutId) {
+        paymentConfirmed.handle(
+                new PaymentConfirmedIE(UUID.randomUUID().toString(), clock.instant(), checkoutId, clock.instant()));
+    }
+
+    /** Aisyah starts her checkout and pays for it. */
+    String aisyahPays() {
+        String checkoutId = aisyahStartsHerCheckout().checkoutId();
+        paymentIsConfirmed(checkoutId);
+        return checkoutId;
+    }
+
+    Reservation reservation(String id) {
+        return reservations.find(new ReservationId(id)).orElseThrow();
+    }
+}

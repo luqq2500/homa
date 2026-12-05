@@ -62,6 +62,12 @@ public record ProviderTermsBuilder(
                 SettableClock.START);
     }
 
+    /** Another provider with the same terms, such as a second one the same customer could have booked. */
+    public ProviderTermsBuilder named(String id, String providerAccount) {
+        return new ProviderTermsBuilder(new ProviderId(id), providerAccount, reservable, jobs, cities, hourlyRate,
+                travelFee, policy, minimumNotice, buffer, minimumHelpers, minimumDuration, activeHelpers, asOf);
+    }
+
     public ProviderTermsBuilder instant() {
         return new ProviderTermsBuilder(id, providerAccount, reservable, jobs, cities, hourlyRate, travelFee,
                 AcceptancePolicy.INSTANT, minimumNotice, buffer, minimumHelpers, minimumDuration, activeHelpers, asOf);

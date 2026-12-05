@@ -187,6 +187,8 @@
                         <param>com.homa.provider.usecase.*</param>
                         <param>com.homa.customer.domain.*</param>
                         <param>com.homa.customer.usecase.*</param>
+                        <param>com.homa.reservation.domain.*</param>
+                        <param>com.homa.reservation.usecase.*</param>
                     </targetClasses>
                     <targetTests>
                         <param>com.homa.kernel.*</param>
@@ -194,6 +196,8 @@
                         <param>com.homa.provider.usecase.*</param>
                         <param>com.homa.customer.domain.*</param>
                         <param>com.homa.customer.usecase.*</param>
+                        <param>com.homa.reservation.domain.*</param>
+                        <param>com.homa.reservation.usecase.*</param>
                     </targetTests>
                     <excludedTestClasses>
                         <param>*ArchitectureTest</param>

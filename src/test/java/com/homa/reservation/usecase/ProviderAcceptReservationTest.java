@@ -1,0 +1,93 @@
+package com.homa.reservation.usecase;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.homa.reservation.domain.ReservationStatus;
+import com.homa.reservation.domain.exception.ReservationRuleViolation;
+import com.homa.reservation.usecase.dto.AcceptReservationRequest;
+import com.homa.reservation.usecase.dto.AcceptReservationResponse;
+import com.homa.reservation.usecase.exception.ReservationNotFound;
+import java.time.Duration;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+
+class ProviderAcceptReservationTest {
+
+    private final ReservationWorld world = new ReservationWorld();
+
+    @Test
+    @Tag("RES-15")
+    void azmanAcceptsAisyahsRequestAndItIsReserved() {
+        String reservationId = world.aisyahPays();
+        world.clock.advance(Duration.ofHours(2));
+
+        AcceptReservationResponse response =
+                world.accept.accept(new AcceptReservationRequest(ReservationWorld.AZMAN, reservationId));
+
+        assertThat(response.status()).isEqualTo("Reserved");
+        assertThat(world.reservation(reservationId).status()).isEqualTo(ReservationStatus.RESERVED);
+    }
+
+    @Test
+    @Tag("RES-15")
+    void acceptingKeepsTheTimeHeldForAisyah() {
+        String reservationId = world.aisyahPays();
+
+        world.accept.accept(new AcceptReservationRequest(ReservationWorld.AZMAN, reservationId));
+
+        assertThat(world.providerSchedules.load(ReservationWorld.KEMAS_HOME).held()).hasSize(1);
+        assertThat(world.customerSchedules.load(world.reservation(reservationId).checkout().customerId()).held())
+                .hasSize(1);
+    }
+
+    @Test
+    @Tag("RES-15")
+    void aisyahCannotAcceptHerOwnRequest() {
+        String reservationId = world.aisyahPays();
+
+        assertThatThrownBy(() -> world.accept.accept(new AcceptReservationRequest(ReservationWorld.AISYAH, reservationId)))
+                .isInstanceOf(ReservationNotFound.class);
+        assertThat(world.reservation(reservationId).status()).isEqualTo(ReservationStatus.REQUESTED);
+    }
+
+    @Test
+    @Tag("RES-15")
+    void aProviderCannotAcceptARequestMadeToAnotherProvider() {
+        String reservationId = world.aisyahPays();
+
+        assertThatThrownBy(() -> world.accept.accept(new AcceptReservationRequest("GOOGLE:google-rina", reservationId)))
+                .isInstanceOf(ReservationNotFound.class)
+                .hasMessage("There is no reservation " + reservationId + " for you");
+    }
+
+    @Test
+    @Tag("RES-15")
+    void aRequestThatDoesNotExistCannotBeAccepted() {
+        assertThatThrownBy(() -> world.accept.accept(new AcceptReservationRequest(ReservationWorld.AZMAN, "nothing")))
+                .isInstanceOf(ReservationNotFound.class);
+    }
+
+    @Test
+    @Tag("RES-16")
+    void azmanCannotAcceptAfterTheDeadlineHasPassed() {
+        String reservationId = world.aisyahPays();
+        world.clock.advance(Duration.ofHours(24).plusMinutes(1));
+
+        assertThatThrownBy(() -> world.accept.accept(new AcceptReservationRequest(ReservationWorld.AZMAN, reservationId)))
+                .isInstanceOf(ReservationRuleViolation.class)
+                .hasMessage("The deadline to accept this reservation has passed");
+        assertThat(world.reservation(reservationId).status()).isEqualTo(ReservationStatus.REQUESTED);
+    }
+
+    @Test
+    @Tag("RES-15")
+    void aReservationThatWasAlreadyAcceptedCannotBeAcceptedAgain() {
+        String reservationId = world.aisyahPays();
+        world.accept.accept(new AcceptReservationRequest(ReservationWorld.AZMAN, reservationId));
+
+        assertThatThrownBy(() -> world.accept.accept(new AcceptReservationRequest(ReservationWorld.AZMAN, reservationId)))
+                .isInstanceOf(ReservationRuleViolation.class)
+                .hasMessage("Only a Requested reservation can be accepted. This one is Reserved");
+    }
+}
