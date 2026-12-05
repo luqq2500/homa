@@ -80,6 +80,7 @@ class CustomerStartCheckoutTest {
         assertThat(told).hasSize(1);
         assertThat(told.get(0).checkoutId()).isEqualTo(response.checkoutId());
         assertThat(told.get(0).customerId()).isEqualTo(Scenes.aisyah().id().value());
+        assertThat(told.get(0).customerAccount()).isEqualTo(Scenes.aisyah().account());
         assertThat(told.get(0).amount()).isEqualTo(Money.ofRinggit(220));
         assertThat(told.get(0).occurredAt()).isEqualTo(world.clock.instant());
         assertThat(told.get(0).eventId()).isNotBlank();

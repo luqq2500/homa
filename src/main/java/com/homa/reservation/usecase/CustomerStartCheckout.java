@@ -78,6 +78,7 @@ public final class CustomerStartCheckout implements CheckoutStarter {
                 clock.instant(),
                 checkout.id().value(),
                 customer.id().value(),
+                customer.account(),
                 checkout.total()));
         return new StartCheckoutResponse(
                 checkout.id().value(), checkout.total().sen(), checkout.job().start(), checkout.job().end());
