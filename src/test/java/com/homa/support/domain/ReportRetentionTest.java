@@ -70,8 +70,8 @@ class ReportRetentionTest {
     @Test
     void aReportIsClearedOnlyOnce() {
         Report report = resolvedReport();
-        report.anonymiseForDeletedCustomer();
 
+        assertThat(report.anonymiseForDeletedCustomer()).isTrue();
         assertThat(report.anonymiseForDeletedCustomer()).isFalse();
         assertThat(report.anonymise(TWELVE_MONTHS_LATER, TWELVE_MONTHS_LATER)).isFalse();
     }
