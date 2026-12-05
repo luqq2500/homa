@@ -146,7 +146,7 @@ class HandlePaymentConfirmedIETest {
         String checkoutId = world.theCustomerPays();
 
         assertThat(world.reservation(checkoutId).id().value()).isEqualTo(checkoutId);
-        assertThat(world.reservation(checkoutId).checkout()).isSameAs(world.checkouts.only());
+        assertThat(world.reservation(checkoutId).checkout().id()).isEqualTo(world.checkouts.only().id());
     }
 
     @Test

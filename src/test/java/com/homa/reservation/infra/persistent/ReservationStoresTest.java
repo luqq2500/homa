@@ -535,7 +535,7 @@ class ReservationStoresTest {
     }
 
     @Test
-    void theReservationsHoldingAnAddressOfACustomerAreFoundByCustomer() {
+    void theReservationsOfACustomerAreFoundByCustomerEvenOnceTheirAddressWasRemoved() {
         Reservation reservation = completedForAisyah();
 
         assertThat(reservations.findOfCustomer(Scenes.aisyah().id())).hasSize(1);
@@ -544,7 +544,9 @@ class ReservationStoresTest {
         reservation.anonymiseForDeletedCustomer();
         reservations.save(reservation);
 
-        assertThat(reservations.findOfCustomer(Scenes.aisyah().id())).isEmpty();
+        assertThat(reservations.findOfCustomer(Scenes.aisyah().id()))
+                .singleElement()
+                .satisfies(found -> assertThat(found.isAnonymised()).isTrue());
     }
 
     @Test
