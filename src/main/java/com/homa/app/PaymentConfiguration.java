@@ -3,23 +3,37 @@ package com.homa.app;
 import com.homa.payment.infra.event.OutboxPaymentIEPublisher;
 import com.homa.payment.infra.event.PaymentEventListeners;
 import com.homa.payment.infra.persistent.JdbcPayments;
+import com.homa.payment.infra.persistent.JdbcPayoutAccounts;
+import com.homa.payment.infra.persistent.JdbcPayouts;
 import com.homa.payment.infra.security.SignedInPayerResolver;
 import com.homa.payment.infra.security.VerifiedPaymentConfirmationResolver;
 import com.homa.payment.infra.transport.PaymentExceptionHandler;
 import com.homa.payment.infra.transport.client.PaymentGatewayClient;
 import com.homa.payment.infra.transport.controller.PaymentController;
+import com.homa.payment.infra.transport.messaging.PayoutReleaseSchedule;
+import com.homa.payment.infra.transport.messaging.TransferRetrySchedule;
 import com.homa.payment.usecase.CustomerPayCheckout;
 import com.homa.payment.usecase.RecordPaymentConfirmation;
+import com.homa.payment.usecase.ReleaseDuePayouts;
+import com.homa.payment.usecase.RetryFailedTransfer;
 import com.homa.payment.usecase.ie.HandleCheckoutRejectedIE;
 import com.homa.payment.usecase.ie.HandleCheckoutStartedIE;
 import com.homa.payment.usecase.ie.ExecuteMoneyOutcome;
+import com.homa.payment.usecase.ie.HandlePayoutAccountChangedIE;
+import com.homa.payment.usecase.ie.HandleReservationCompletedIE;
 import com.homa.payment.usecase.port.in.CheckoutPayer;
 import com.homa.payment.usecase.port.in.CheckoutRejectedIEHandler;
 import com.homa.payment.usecase.port.in.CheckoutStartedIEHandler;
 import com.homa.payment.usecase.port.in.PaymentConfirmationRecorder;
+import com.homa.payment.usecase.port.in.PayoutAccountChangedIEHandler;
+import com.homa.payment.usecase.port.in.PayoutReleaser;
+import com.homa.payment.usecase.port.in.ReservationCompletedIEHandler;
 import com.homa.payment.usecase.port.in.ReservationEndedIEHandler;
+import com.homa.payment.usecase.port.in.TransferRetrier;
 import com.homa.payment.usecase.port.out.PaymentIEPublisher;
 import com.homa.payment.usecase.port.out.PaymentRepository;
+import com.homa.payment.usecase.port.out.PayoutAccountRepository;
+import com.homa.payment.usecase.port.out.PayoutRepository;
 import com.homa.shared.outbox.OutboxPublisher;
 import com.homa.shared.outbox.ProcessedMessageStore;
 import com.homa.shared.security.SignInTokenVerifier;
@@ -33,8 +47,9 @@ import org.springframework.web.method.support.HandlerMethodArgumentResolver;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 /**
- * Wires the Payment context: its store, the payment gateway, its event publisher, each usecase behind its
- * {@code port/in} interface inside a transaction, the listeners for the events it consumes, and its REST API. The
+ * Wires the Payment context: its stores, the payment gateway, its event publisher, each usecase behind its
+ * {@code port/in} interface inside a transaction, the listeners for the events it consumes, the schedules that send
+ * payouts and try failed transfers again, and its REST API. The
  * secret the payment provider signs its confirmations with comes from outside; without it no confirmation is accepted.
  */
 @Configuration
@@ -68,6 +83,16 @@ class PaymentConfiguration implements WebMvcConfigurer {
     @Bean
     PaymentRepository paymentRepository(JdbcClient jdbc) {
         return new JdbcPayments(jdbc);
+    }
+
+    @Bean
+    PayoutRepository payoutRepository(JdbcClient jdbc) {
+        return new JdbcPayouts(jdbc);
+    }
+
+    @Bean
+    PayoutAccountRepository payoutAccountRepository(JdbcClient jdbc) {
+        return new JdbcPayoutAccounts(jdbc);
     }
 
     @Bean
@@ -112,9 +137,44 @@ class PaymentConfiguration implements WebMvcConfigurer {
 
     @Bean
     ReservationEndedIEHandler reservationEndedIEHandler(
-            TransactionalUsecases transaction, PaymentRepository payments, PaymentGatewayClient gateway) {
+            TransactionalUsecases transaction,
+            PaymentRepository payments,
+            PaymentGatewayClient gateway,
+            PayoutRepository payouts) {
         return transaction.wrap(
-                ReservationEndedIEHandler.class, new ExecuteMoneyOutcome(payments, gateway));
+                ReservationEndedIEHandler.class, new ExecuteMoneyOutcome(payments, gateway, payouts));
+    }
+
+    @Bean
+    ReservationCompletedIEHandler reservationCompletedIEHandler(
+            TransactionalUsecases transaction, PayoutRepository payouts) {
+        return transaction.wrap(ReservationCompletedIEHandler.class, new HandleReservationCompletedIE(payouts));
+    }
+
+    @Bean
+    PayoutAccountChangedIEHandler payoutAccountChangedIEHandler(
+            TransactionalUsecases transaction, PayoutAccountRepository accounts) {
+        return transaction.wrap(PayoutAccountChangedIEHandler.class, new HandlePayoutAccountChangedIE(accounts));
+    }
+
+    @Bean
+    PayoutReleaser payoutReleaser(
+            TransactionalUsecases transaction,
+            PayoutRepository payouts,
+            PayoutAccountRepository accounts,
+            PaymentGatewayClient gateway,
+            Clock clock) {
+        return transaction.wrap(PayoutReleaser.class, new ReleaseDuePayouts(payouts, accounts, gateway, clock));
+    }
+
+    @Bean
+    TransferRetrier transferRetrier(
+            TransactionalUsecases transaction,
+            PayoutRepository payouts,
+            PayoutAccountRepository accounts,
+            PaymentGatewayClient gateway,
+            Clock clock) {
+        return transaction.wrap(TransferRetrier.class, new RetryFailedTransfer(payouts, accounts, gateway, clock));
     }
 
     @Bean
@@ -122,8 +182,21 @@ class PaymentConfiguration implements WebMvcConfigurer {
             ProcessedMessageStore processed,
             CheckoutStartedIEHandler checkoutStarted,
             CheckoutRejectedIEHandler checkoutRejected,
-            ReservationEndedIEHandler reservationEnded) {
-        return new PaymentEventListeners(processed, checkoutStarted, checkoutRejected, reservationEnded);
+            ReservationEndedIEHandler reservationEnded,
+            ReservationCompletedIEHandler reservationCompleted,
+            PayoutAccountChangedIEHandler payoutAccountChanged) {
+        return new PaymentEventListeners(
+                processed, checkoutStarted, checkoutRejected, reservationEnded, reservationCompleted, payoutAccountChanged);
+    }
+
+    @Bean
+    PayoutReleaseSchedule payoutReleaseSchedule(PayoutReleaser releaser) {
+        return new PayoutReleaseSchedule(releaser);
+    }
+
+    @Bean
+    TransferRetrySchedule transferRetrySchedule(TransferRetrier retrier) {
+        return new TransferRetrySchedule(retrier);
     }
 
     @Bean

@@ -7,6 +7,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.time.Clock;
 import java.util.Base64;
 import java.util.List;
 import org.springframework.boot.builder.SpringApplicationBuilder;
@@ -43,11 +44,12 @@ public final class RunningHoma implements AutoCloseable {
     }
 
     public static RunningHoma start(
-            StubGateway googleKeys, StubGateway identity, StubGateway payments, StubGateway calendar) {
+            StubGateway googleKeys, StubGateway identity, StubGateway payments, StubGateway calendar, Clock clock) {
         PostgresTestDatabase.emptySchema();
         int port = freePort();
         String key = Base64.getEncoder().encodeToString("0123456789abcdef0123456789abcdef".getBytes());
         ConfigurableApplicationContext application = new SpringApplicationBuilder(HomaApplication.class)
+                .initializers(context -> context.getBeanFactory().registerSingleton("clock", clock))
                 .run(
                         "--server.port=" + port,
                         "--spring.datasource.url=" + PostgresTestDatabase.jdbcUrl(),
@@ -58,6 +60,9 @@ public final class RunningHoma implements AutoCloseable {
                         "--homa.customer.terms-version=" + TERMS_VERSION,
                         "--homa.payment.webhook-secret=" + PAYMENT_WEBHOOK_SECRET,
                         "--homa.reservation.expiry-delay=PT1H",
+                        "--homa.reservation.reminder-delay=PT1H",
+                        "--homa.payment.release-delay=PT1H",
+                        "--homa.payment.retry-delay=PT1H",
                         "--homa.provider.support-agents=" + SUPPORT_EMAIL,
                         "--homa.provider.calendar-sync-delay=PT1H",
                         "--homa.signin.google.audience=" + TestSignIn.CLIENT,

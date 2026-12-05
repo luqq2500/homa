@@ -37,6 +37,7 @@ public final class ViewReservation implements ReservationViewer {
                 checkout.address().arrivalNote(),
                 reservation.total().sen(),
                 reservation.requestedAt(),
-                reservation.acceptanceDeadline().orElse(null));
+                reservation.acceptanceDeadline().orElse(null),
+                reservation.afterPhotos());
     }
 }

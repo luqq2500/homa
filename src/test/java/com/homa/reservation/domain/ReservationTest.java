@@ -143,7 +143,8 @@ class ReservationTest {
     @Test
     @Tag("RES-16")
     void theDeadlineUsesTheHomaValuesTheCheckoutWasStartedWith() {
-        HomaValues longerWindow = new HomaValues(Duration.ofHours(48), Duration.ofHours(1));
+        HomaValues longerWindow = new HomaValues(
+                Duration.ofHours(48), Duration.ofHours(1), Duration.ofHours(24), java.util.List.of());
         Checkout checkout = Checkout.start(
                 ReservationId.generate(), aisyah(), KEMAS_HOME, java.util.Set.of("kitchen cleaning"), Scenes.SATURDAY,
                 java.time.LocalTime.of(10, 0), Duration.ofHours(4), 2, longerWindow, MONDAY_20_00);
@@ -316,16 +317,18 @@ class ReservationTest {
 
     @Test
     @Tag("CHANGE-1")
-    void aReservationOffersNoWayToEditItAndOnlyTheFourWaysItsStatusCanChange() {
+    void aReservationOffersNoWayToEditItAndOnlyTheWaysItsStatusAndRemindersCanChange() {
         List<String> changes = Arrays.stream(Reservation.class.getDeclaredMethods())
                 .filter(method -> Modifier.isPublic(method.getModifiers()))
                 .filter(method -> !Modifier.isStatic(method.getModifiers()))
                 .filter(method -> method.getParameterCount() > 0)
+                .filter(method -> method.getReturnType() != boolean.class)
                 .map(Method::getName)
                 .sorted()
                 .toList();
 
-        assertThat(changes).containsExactly("accept", "decline", "expire", "withdraw");
+        assertThat(changes)
+                .containsExactly("accept", "complete", "completionReminderSent", "decline", "expire", "withdraw");
     }
 
     // A paid checkout that cannot become a reservation
@@ -390,6 +393,8 @@ class ReservationTest {
                 reservation.requestedAt(),
                 reservation.acceptanceDeadline().orElse(null),
                 reservation.endedAt().orElse(null),
+                reservation.afterPhotos(),
+                reservation.remindersSent(),
                 7);
 
         assertThat(restored).usingRecursiveComparison().ignoringFields("version").isEqualTo(reservation);

@@ -1,5 +1,6 @@
 package com.homa.app;
 
+import com.homa.testsupport.MovableClock;
 import com.homa.testsupport.RunningHoma;
 import com.homa.testsupport.RunningHoma.Response;
 import com.homa.testsupport.StubGateway;
@@ -9,6 +10,7 @@ import java.security.GeneralSecurityException;
 import java.time.DayOfWeek;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.HexFormat;
 import java.util.Map;
@@ -34,6 +36,7 @@ final class HomaApp implements AutoCloseable {
     private final StubGateway identity = new StubGateway();
     final StubGateway payments = new StubGateway();
     final StubGateway calendar = new StubGateway();
+    final MovableClock clock = new MovableClock();
     final RunningHoma homa;
 
     HomaApp() {
@@ -59,9 +62,10 @@ final class HomaApp implements AutoCloseable {
                 : "{\"accountReference\": \"acct_other\", \"holderMatches\": false}");
         payments.answers("/payments/start", 200, "{\"paymentUrl\": \"https://pay.example/checkout\"}");
         payments.answers("/payments/refund", 200, "{\"refunded\": true}");
+        payments.answers("/payments/transfer", 200, "{\"transferred\": true}");
         calendar.answers("/calendars/connect", 200, "{\"calendarReference\": \"cal_azman\"}");
         calendar.answers("/calendars/busy", 200, "{\"busy\": []}");
-        homa = RunningHoma.start(keys, identity, payments, calendar);
+        homa = RunningHoma.start(keys, identity, payments, calendar, clock);
     }
 
     private static String result(String name, String number, String born, String residency, String photo) {
@@ -137,6 +141,11 @@ final class HomaApp implements AutoCloseable {
         return day;
     }
 
+    /** When a job on {@code date} that ends at {@code end} (Malaysian time) is over. */
+    static Instant jobEnd(LocalDate date, String end) {
+        return date.atTime(LocalTime.parse(end)).atZone(ZoneId.of("Asia/Kuala_Lumpur")).toInstant();
+    }
+
     /** A checkout for kitchen cleaning at Kemas Home on {@code date}, from {@code start}, for {@code minutes} and one helper. */
     static String checkoutAt(String providerId, LocalDate date, String start, int minutes) {
         return """
@@ -148,7 +157,7 @@ final class HomaApp implements AutoCloseable {
     Response paymentIsConfirmed(String paymentReference, String checkoutId) {
         String body = """
                 {"paymentReference": "%s", "checkoutId": "%s", "confirmedAt": "%s"}"""
-                .formatted(paymentReference, checkoutId, Instant.now());
+                .formatted(paymentReference, checkoutId, clock.instant());
         return homa.post("/payments/confirmations", "X-Homa-Signature", "sha256=" + sign(body), body);
     }
 

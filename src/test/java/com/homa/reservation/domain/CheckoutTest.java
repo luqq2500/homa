@@ -256,7 +256,7 @@ class CheckoutTest {
         assertThat(terms.acceptancePolicy()).isEqualTo(AcceptancePolicy.REQUEST);
         assertThat(terms.minimumNotice()).isEqualTo(Duration.ofHours(2));
         assertThat(terms.buffer()).isEqualTo(Duration.ofMinutes(30));
-        assertThat(terms.homa()).isEqualTo(new HomaValues(Duration.ofHours(24), Duration.ofHours(1)));
+        assertThat(terms.homa()).isEqualTo(HomaValues.current());
     }
 
     @Test

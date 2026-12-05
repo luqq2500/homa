@@ -21,4 +21,8 @@ final class InMemoryProviderTerms implements ProviderTermsRepository {
     public void save(ProviderTerms terms) {
         stored.put(terms.id(), terms);
     }
+
+    void forget(ProviderId providerId) {
+        stored.remove(providerId);
+    }
 }

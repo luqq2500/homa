@@ -6,7 +6,8 @@ import java.time.Instant;
 
 /**
  * A reservation ended without being completed. {@code status} is WITHDRAWN, DECLINED, EXPIRED or CANCELLED. The money
- * outcome says what the customer gets back and what the provider earns, and the two always add up to the total.
+ * outcome says what the customer gets back and what the provider earns, and the two always add up to the total. What the
+ * provider earns is paid out when the Protection Window ends, which is {@code protectionWindowEnd} (PAID-4).
  */
 public record ReservationEndedIE(
         String eventId,
@@ -16,5 +17,6 @@ public record ReservationEndedIE(
         String providerId,
         String status,
         Money customerRefund,
-        Money providerEarning)
+        Money providerEarning,
+        Instant protectionWindowEnd)
         implements ReservationIE {}

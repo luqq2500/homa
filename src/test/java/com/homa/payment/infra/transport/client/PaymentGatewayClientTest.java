@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.homa.kernel.Money;
+import com.homa.payment.usecase.exception.TransferFailed;
 import com.homa.payment.usecase.port.out.PaymentSession;
 import com.homa.shared.gateway.GatewayFailure;
 import com.homa.testsupport.StubGateway;
@@ -80,5 +81,54 @@ class PaymentGatewayClientTest {
 
             assertThatThrownBy(() -> client.refund("card-1", Money.ofRinggit(220))).isInstanceOf(GatewayFailure.class);
         }
+    }
+
+    @Test
+    @Tag("PAID-3")
+    void aTransferNamesThePayoutTheAccountAndTheAmountLeftAfterTheFee() {
+        try (StubGateway gateway = new StubGateway().answers("/payments/transfer", 200, "{\"transferred\": true}")) {
+            PaymentGatewayClient client = new PaymentGatewayClient(gateway.url(), "secret-key");
+
+            client.transfer("reservation-1", "acct_maybank", Money.ofSen(18_590));
+
+            assertThat(gateway.lastReceived().path()).isEqualTo("/payments/transfer");
+            assertThat(gateway.lastReceived().authorization()).isEqualTo("Bearer secret-key");
+            assertThat(gateway.lastReceived().body())
+                    .isEqualTo("{\"payoutReference\":\"reservation-1\",\"accountReference\":\"acct_maybank\",\"amountSen\":18590}");
+        }
+    }
+
+    @Test
+    @Tag("PAID-6")
+    void aTransferTheGatewayDidNotSendFailsSoItCanBeTriedOnceMore() {
+        try (StubGateway gateway = new StubGateway().answers("/payments/transfer", 200, "{\"transferred\": false}")) {
+            PaymentGatewayClient client = new PaymentGatewayClient(gateway.url(), "k");
+
+            assertThatThrownBy(() -> client.transfer("reservation-1", "acct_maybank", Money.ofRinggit(185)))
+                    .isInstanceOf(TransferFailed.class)
+                    .hasMessage("The payment gateway did not send payout reservation-1");
+        }
+    }
+
+    @Test
+    @Tag("PAID-6")
+    void aTransferTheGatewayRefusedFails() {
+        try (StubGateway gateway = new StubGateway().answers("/payments/transfer", 500, "{}")) {
+            PaymentGatewayClient client = new PaymentGatewayClient(gateway.url(), "k");
+
+            assertThatThrownBy(() -> client.transfer("reservation-1", "acct_maybank", Money.ofRinggit(185)))
+                    .isInstanceOf(TransferFailed.class)
+                    .hasMessage("The payment gateway could not send payout reservation-1")
+                    .hasCauseInstanceOf(GatewayFailure.class);
+        }
+    }
+
+    @Test
+    @Tag("PAID-6")
+    void aTransferToAGatewayThatIsNotConfiguredFails() {
+        PaymentGatewayClient client = new PaymentGatewayClient("", "k");
+
+        assertThatThrownBy(() -> client.transfer("reservation-1", "acct_maybank", Money.ofRinggit(185)))
+                .isInstanceOf(TransferFailed.class);
     }
 }

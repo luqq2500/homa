@@ -5,6 +5,7 @@ import com.homa.reservation.domain.Checkout;
 import com.homa.reservation.domain.ReservationId;
 import com.homa.reservation.usecase.port.out.CheckoutRepository;
 import com.homa.shared.persistence.Rows;
+import java.time.Duration;
 import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import tools.jackson.databind.json.JsonMapper;
@@ -33,10 +34,11 @@ public final class JdbcCheckouts implements CheckoutRepository {
                         INSERT INTO checkout (id, customer_id, provider_id, jobs, job_start, job_end, address, city,
                                 arrival_note, hourly_rate_sen, helpers, travel_fee_sen, acceptance_policy,
                                 minimum_notice_minutes, buffer_minutes, acceptance_window_minutes,
-                                acceptance_lead_minutes, total_sen, started_at)
+                                acceptance_lead_minutes, protection_extension_minutes, completion_reminder_minutes,
+                                total_sen, started_at)
                         VALUES (:id, :customer, :provider, CAST(:jobs AS jsonb), :jobStart, :jobEnd, :address, :city,
                                 :arrivalNote, :rate, :helpers, :travel, :policy, :notice, :buffer, :window, :lead,
-                                :total, :startedAt)
+                                :protection, CAST(:reminders AS jsonb), :total, :startedAt)
                         ON CONFLICT (id) DO NOTHING""")
                 .param("id", checkout.id().value())
                 .param("customer", checkout.customerId().value())
@@ -55,6 +57,10 @@ public final class JdbcCheckouts implements CheckoutRepository {
                 .param("buffer", checkout.terms().buffer().toMinutes())
                 .param("window", checkout.terms().homa().acceptanceWindow().toMinutes())
                 .param("lead", checkout.terms().homa().acceptanceLead().toMinutes())
+                .param("protection", checkout.terms().homa().protectionWindowExtension().toMinutes())
+                .param("reminders", json.writeValueAsString(checkout.terms().homa().completionReminders().stream()
+                        .map(Duration::toMinutes)
+                        .toList()))
                 .param("total", checkout.total().sen())
                 .param("startedAt", Rows.utc(checkout.startedAt()))
                 .update();

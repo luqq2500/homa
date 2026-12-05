@@ -1,5 +1,6 @@
 package com.homa.payment.usecase.ie;
 
+import com.homa.kernel.Money;
 import com.homa.payment.domain.CheckoutId;
 import com.homa.payment.domain.Payment;
 import com.homa.payment.domain.Refund;
@@ -8,8 +9,9 @@ import com.homa.payment.usecase.port.out.PaymentRepository;
 import com.homa.payment.usecase.port.out.RefundSender;
 
 /**
- * Sends the money Homa holds for a checkout back to the customer, in full and at once (RES-12, CHANGE-7). A payment
- * that is not held, such as one that was already refunded when the event came again, is left alone.
+ * Sends the money Homa holds for a checkout back to the customer at once, all of it or the part that is the customer's
+ * (RES-12, CHANGE-7). A payment that is not held, such as one that was already refunded when the event came again, is
+ * left alone.
  */
 final class HeldPaymentRefund {
 
@@ -27,10 +29,19 @@ final class HeldPaymentRefund {
     }
 
     void refundInFull(Payment payment) {
-        if (!payment.held()) {
-            return;
+        if (payment.held()) {
+            send(payment, payment.refundInFull());
         }
-        Refund refund = payment.refundInFull();
+    }
+
+    /** Sends {@code part} of the held money back now. The rest of it stays held for the provider's payout (PAID-4). */
+    void refund(Payment payment, Money part) {
+        if (payment.held()) {
+            send(payment, payment.refund(part));
+        }
+    }
+
+    private void send(Payment payment, Refund refund) {
         payments.save(payment);
         refunds.refund(refund.payment().value(), refund.amount());
     }

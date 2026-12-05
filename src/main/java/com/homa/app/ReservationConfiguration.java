@@ -10,13 +10,17 @@ import com.homa.reservation.infra.persistent.JdbcProviderTerms;
 import com.homa.reservation.infra.persistent.JdbcReservations;
 import com.homa.reservation.infra.security.SignedInUserResolver;
 import com.homa.reservation.infra.transport.ReservationExceptionHandler;
+import com.homa.reservation.infra.transport.client.PushReservationNotifier;
 import com.homa.reservation.infra.transport.controller.ReservationController;
+import com.homa.reservation.infra.transport.messaging.CompletionReminderSchedule;
 import com.homa.reservation.infra.transport.messaging.RequestExpirySchedule;
 import com.homa.reservation.usecase.CustomerStartCheckout;
 import com.homa.reservation.usecase.CustomerWithdrawReservation;
 import com.homa.reservation.usecase.ExpireUnansweredRequests;
 import com.homa.reservation.usecase.ProviderAcceptReservation;
+import com.homa.reservation.usecase.ProviderCompleteJob;
 import com.homa.reservation.usecase.ProviderDeclineReservation;
+import com.homa.reservation.usecase.RemindProvidersToComplete;
 import com.homa.reservation.usecase.ViewReservation;
 import com.homa.reservation.usecase.ie.HandleCustomerProfileChangedIE;
 import com.homa.reservation.usecase.ie.HandlePaymentConfirmedIE;
@@ -27,6 +31,8 @@ import com.homa.reservation.usecase.port.in.CustomerProfileChangedIEHandler;
 import com.homa.reservation.usecase.port.in.PaymentConfirmedIEHandler;
 import com.homa.reservation.usecase.port.in.ProviderCalendarSyncedIEHandler;
 import com.homa.reservation.usecase.port.in.ProviderTermsChangedIEHandler;
+import com.homa.reservation.usecase.port.in.CompletionReminder;
+import com.homa.reservation.usecase.port.in.JobCompleter;
 import com.homa.reservation.usecase.port.in.RequestExpirer;
 import com.homa.reservation.usecase.port.in.ReservationAcceptor;
 import com.homa.reservation.usecase.port.in.ReservationDecliner;
@@ -38,9 +44,11 @@ import com.homa.reservation.usecase.port.out.CustomerScheduleRepository;
 import com.homa.reservation.usecase.port.out.ProviderScheduleRepository;
 import com.homa.reservation.usecase.port.out.ProviderTermsRepository;
 import com.homa.reservation.usecase.port.out.ReservationIEPublisher;
+import com.homa.reservation.usecase.port.out.ReservationNotifier;
 import com.homa.reservation.usecase.port.out.ReservationRepository;
 import com.homa.shared.outbox.OutboxPublisher;
 import com.homa.shared.outbox.ProcessedMessageStore;
+import com.homa.shared.push.PushSender;
 import com.homa.shared.security.SignInTokenVerifier;
 import java.time.Clock;
 import java.util.List;
@@ -52,8 +60,8 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 /**
  * Wires the Reservation context: its stores, its event publisher, each usecase behind its {@code port/in} interface
- * inside a transaction, the listeners for the events it consumes, the schedule that expires unanswered requests, and its
- * REST API.
+ * inside a transaction, the listeners for the events it consumes, the schedules that expire unanswered requests and
+ * remind providers to complete their jobs, and its REST API.
  */
 @Configuration
 class ReservationConfiguration implements WebMvcConfigurer {
@@ -109,6 +117,11 @@ class ReservationConfiguration implements WebMvcConfigurer {
     @Bean
     ReservationIEPublisher reservationIEPublisher(OutboxPublisher outbox) {
         return new OutboxReservationIEPublisher(outbox);
+    }
+
+    @Bean
+    ReservationNotifier reservationNotifier(PushSender push) {
+        return new PushReservationNotifier(push);
     }
 
     // Usecases
@@ -186,6 +199,41 @@ class ReservationConfiguration implements WebMvcConfigurer {
     }
 
     @Bean
+    JobCompleter jobCompleter(
+            TransactionalUsecases transaction,
+            ReservationRepository reservations,
+            CustomerProfileRepository customers,
+            ProviderTermsRepository providers,
+            ProviderScheduleRepository providerSchedules,
+            CustomerScheduleRepository customerSchedules,
+            ReservationIEPublisher publisher,
+            ReservationNotifier notifier,
+            Clock clock) {
+        return transaction.wrap(
+                JobCompleter.class,
+                new ProviderCompleteJob(
+                        reservations,
+                        customers,
+                        providers,
+                        providerSchedules,
+                        customerSchedules,
+                        publisher,
+                        notifier,
+                        clock));
+    }
+
+    @Bean
+    CompletionReminder completionReminder(
+            TransactionalUsecases transaction,
+            ReservationRepository reservations,
+            ProviderTermsRepository providers,
+            ReservationNotifier notifier,
+            Clock clock) {
+        return transaction.wrap(
+                CompletionReminder.class, new RemindProvidersToComplete(reservations, providers, notifier, clock));
+    }
+
+    @Bean
     ReservationViewer reservationViewer(
             TransactionalUsecases transaction,
             ReservationRepository reservations,
@@ -249,8 +297,9 @@ class ReservationConfiguration implements WebMvcConfigurer {
             ReservationViewer viewer,
             ReservationAcceptor acceptor,
             ReservationDecliner decliner,
-            ReservationWithdrawer withdrawer) {
-        return new ReservationController(checkoutStarter, viewer, acceptor, decliner, withdrawer);
+            ReservationWithdrawer withdrawer,
+            JobCompleter completer) {
+        return new ReservationController(checkoutStarter, viewer, acceptor, decliner, withdrawer, completer);
     }
 
     @Bean
@@ -261,5 +310,10 @@ class ReservationConfiguration implements WebMvcConfigurer {
     @Bean
     RequestExpirySchedule requestExpirySchedule(RequestExpirer expirer) {
         return new RequestExpirySchedule(expirer);
+    }
+
+    @Bean
+    CompletionReminderSchedule completionReminderSchedule(CompletionReminder reminder) {
+        return new CompletionReminderSchedule(reminder);
     }
 }

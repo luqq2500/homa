@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.homa.ie.events.CheckoutRejectedIE;
 import com.homa.ie.events.CheckoutStartedIE;
+import com.homa.ie.events.PayoutAccountChangedIE;
+import com.homa.ie.events.ReservationCompletedIE;
 import com.homa.ie.events.ReservationEndedIE;
 import com.homa.ie.port.IntegrationEvent;
 import com.homa.kernel.Money;
@@ -38,7 +40,7 @@ class PaymentEventListenersTest {
     }
 
     private PaymentEventListeners listeners() {
-        return new PaymentEventListeners(processed, handled::add, handled::add, handled::add);
+        return new PaymentEventListeners(processed, handled::add, handled::add, handled::add, handled::add, handled::add);
     }
 
     private static CheckoutStartedIE checkout() {
@@ -51,7 +53,38 @@ class PaymentEventListenersTest {
 
     private static ReservationEndedIE ended() {
         return new ReservationEndedIE(
-                "e-3", AT, "checkout-1", "aisyah-1", "kemas-home", "DECLINED", Money.ofRinggit(220), Money.ofSen(0));
+                "e-3", AT, "checkout-1", "aisyah-1", "kemas-home", "DECLINED", Money.ofRinggit(220), Money.ofSen(0), AT);
+    }
+
+    private static ReservationCompletedIE completed() {
+        return new ReservationCompletedIE(
+                "e-4", AT, "checkout-1", "aisyah-1", "kemas-home", Money.ofRinggit(220), AT.plusSeconds(3_600));
+    }
+
+    private static PayoutAccountChangedIE accountChanged() {
+        return new PayoutAccountChangedIE("e-5", AT, "kemas-home", "acct_maybank", true);
+    }
+
+    @Test
+    @Tag("PAID-2")
+    void aCompletedJobIsHandedToItsHandlerOnce() {
+        PaymentEventListeners listeners = listeners();
+
+        listeners.on(completed());
+        listeners.on(completed());
+
+        assertThat(handled).containsExactly(completed());
+    }
+
+    @Test
+    @Tag("SETUP-7")
+    void aChangedPayoutAccountIsHandedToItsHandlerOnce() {
+        PaymentEventListeners listeners = listeners();
+
+        listeners.on(accountChanged());
+        listeners.on(accountChanged());
+
+        assertThat(handled).containsExactly(accountChanged());
     }
 
     @Test
@@ -92,7 +125,7 @@ class PaymentEventListenersTest {
     void aRefundThatFailsIsNotRememberedSoTheEventIsHandledAgain() {
         PaymentEventListeners failing = new PaymentEventListeners(processed, handled::add, event -> {
             throw new IllegalStateException("The gateway is down");
-        }, handled::add);
+        }, handled::add, handled::add, handled::add);
 
         assertThatThrownBy(() -> transaction.executeWithoutResult(status -> failing.on(rejected())))
                 .isInstanceOf(IllegalStateException.class);

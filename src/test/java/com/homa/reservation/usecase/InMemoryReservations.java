@@ -34,6 +34,14 @@ final class InMemoryReservations implements ReservationRepository {
                 .toList();
     }
 
+    @Override
+    public List<Reservation> findOverdueForCompletion(Instant now) {
+        return stored.values().stream()
+                .filter(reservation -> reservation.completionReminderDue(now))
+                .map(InMemoryReservations::copy)
+                .toList();
+    }
+
     int count() {
         return stored.size();
     }
@@ -45,6 +53,8 @@ final class InMemoryReservations implements ReservationRepository {
                 reservation.requestedAt(),
                 reservation.acceptanceDeadline().orElse(null),
                 reservation.endedAt().orElse(null),
+                reservation.afterPhotos(),
+                reservation.remindersSent(),
                 reservation.version());
     }
 }

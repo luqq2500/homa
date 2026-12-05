@@ -2,9 +2,13 @@ package com.homa.payment.infra.event;
 
 import com.homa.ie.events.CheckoutRejectedIE;
 import com.homa.ie.events.CheckoutStartedIE;
+import com.homa.ie.events.PayoutAccountChangedIE;
+import com.homa.ie.events.ReservationCompletedIE;
 import com.homa.ie.events.ReservationEndedIE;
 import com.homa.payment.usecase.port.in.CheckoutRejectedIEHandler;
 import com.homa.payment.usecase.port.in.CheckoutStartedIEHandler;
+import com.homa.payment.usecase.port.in.PayoutAccountChangedIEHandler;
+import com.homa.payment.usecase.port.in.ReservationCompletedIEHandler;
 import com.homa.payment.usecase.port.in.ReservationEndedIEHandler;
 import com.homa.shared.outbox.ProcessedMessageStore;
 import org.springframework.context.event.EventListener;
@@ -20,16 +24,22 @@ public class PaymentEventListeners {
     private final CheckoutStartedIEHandler checkoutStarted;
     private final CheckoutRejectedIEHandler checkoutRejected;
     private final ReservationEndedIEHandler reservationEnded;
+    private final ReservationCompletedIEHandler reservationCompleted;
+    private final PayoutAccountChangedIEHandler payoutAccountChanged;
 
     public PaymentEventListeners(
             ProcessedMessageStore processed,
             CheckoutStartedIEHandler checkoutStarted,
             CheckoutRejectedIEHandler checkoutRejected,
-            ReservationEndedIEHandler reservationEnded) {
+            ReservationEndedIEHandler reservationEnded,
+            ReservationCompletedIEHandler reservationCompleted,
+            PayoutAccountChangedIEHandler payoutAccountChanged) {
         this.processed = processed;
         this.checkoutStarted = checkoutStarted;
         this.checkoutRejected = checkoutRejected;
         this.reservationEnded = reservationEnded;
+        this.reservationCompleted = reservationCompleted;
+        this.payoutAccountChanged = payoutAccountChanged;
     }
 
     @EventListener
@@ -50,6 +60,20 @@ public class PaymentEventListeners {
     public void on(ReservationEndedIE event) {
         if (processed.firstTime(event.eventId(), "payment:ReservationEndedIE")) {
             reservationEnded.handle(event);
+        }
+    }
+
+    @EventListener
+    public void on(ReservationCompletedIE event) {
+        if (processed.firstTime(event.eventId(), "payment:ReservationCompletedIE")) {
+            reservationCompleted.handle(event);
+        }
+    }
+
+    @EventListener
+    public void on(PayoutAccountChangedIE event) {
+        if (processed.firstTime(event.eventId(), "payment:PayoutAccountChangedIE")) {
+            payoutAccountChanged.handle(event);
         }
     }
 }

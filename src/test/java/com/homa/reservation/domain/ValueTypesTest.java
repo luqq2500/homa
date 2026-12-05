@@ -10,6 +10,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -53,15 +54,67 @@ class ValueTypesTest {
     @Test
     @Tag("RES-16")
     void homasValuesAreADayToAcceptAndAnHourBeforeTheJob() {
-        assertThat(HomaValues.current()).isEqualTo(new HomaValues(Duration.ofHours(24), Duration.ofHours(1)));
-        assertThatIllegalArgumentException().isThrownBy(() -> new HomaValues(Duration.ZERO, Duration.ofHours(1)))
+        HomaValues homa = HomaValues.current();
+
+        assertThat(homa.acceptanceWindow()).isEqualTo(Duration.ofHours(24));
+        assertThat(homa.acceptanceLead()).isEqualTo(Duration.ofHours(1));
+        assertThatIllegalArgumentException().isThrownBy(() -> homaValues(Duration.ZERO, Duration.ofHours(1)))
                 .withMessage("The acceptance window must be longer than zero");
-        assertThatIllegalArgumentException().isThrownBy(() -> new HomaValues(Duration.ofHours(-1), Duration.ofHours(1)));
-        assertThatIllegalArgumentException().isThrownBy(() -> new HomaValues(Duration.ofHours(24), Duration.ofHours(-1)))
+        assertThatIllegalArgumentException().isThrownBy(() -> homaValues(Duration.ofHours(-1), Duration.ofHours(1)));
+        assertThatIllegalArgumentException().isThrownBy(() -> homaValues(Duration.ofHours(24), Duration.ofHours(-1)))
                 .withMessage("The acceptance lead cannot be negative");
-        assertThat(new HomaValues(Duration.ofHours(24), Duration.ZERO).acceptanceLead()).isZero();
-        assertThatNullPointerException().isThrownBy(() -> new HomaValues(null, Duration.ZERO)).withMessage("acceptanceWindow");
-        assertThatNullPointerException().isThrownBy(() -> new HomaValues(Duration.ofHours(1), null)).withMessage("acceptanceLead");
+        assertThat(homaValues(Duration.ofHours(24), Duration.ZERO).acceptanceLead()).isZero();
+        assertThatNullPointerException().isThrownBy(() -> homaValues(null, Duration.ZERO)).withMessage("acceptanceWindow");
+        assertThatNullPointerException().isThrownBy(() -> homaValues(Duration.ofHours(1), null)).withMessage("acceptanceLead");
+    }
+
+    @Test
+    @Tag("REPORT-1")
+    @Tag("PAID-2")
+    void theProtectionWindowLastsADayPastTheJobEnd() {
+        HomaValues homa = HomaValues.current();
+
+        assertThat(homa.protectionWindowExtension()).isEqualTo(Duration.ofHours(24));
+        assertThatIllegalArgumentException()
+                .isThrownBy(() -> new HomaValues(Duration.ofHours(24), Duration.ofHours(1), Duration.ZERO, List.of()))
+                .withMessage("The Protection Window must last past the job end");
+        assertThatIllegalArgumentException()
+                .isThrownBy(() -> new HomaValues(Duration.ofHours(24), Duration.ofHours(1), Duration.ofHours(-1), List.of()));
+        assertThatNullPointerException()
+                .isThrownBy(() -> new HomaValues(Duration.ofHours(24), Duration.ofHours(1), null, List.of()))
+                .withMessage("protectionWindowExtension");
+    }
+
+    @Test
+    @Tag("HANDLE-4")
+    void providersAreRemindedAtTheJobEndAndTwoHoursLater() {
+        assertThat(HomaValues.current().completionReminders()).containsExactly(Duration.ZERO, Duration.ofHours(2));
+    }
+
+    @Test
+    @Tag("HANDLE-4")
+    void eachReminderComesAtTheJobEndOrLaterAndAfterTheOneBefore() {
+        String message = "A reminder comes at the job end or later, and after the one before it";
+
+        assertThatIllegalArgumentException().isThrownBy(() -> reminders(Duration.ofMinutes(-1))).withMessage(message);
+        assertThatIllegalArgumentException().isThrownBy(() -> reminders(Duration.ZERO, Duration.ZERO)).withMessage(message);
+        assertThatIllegalArgumentException()
+                .isThrownBy(() -> reminders(Duration.ZERO, Duration.ofHours(2), Duration.ofHours(1)))
+                .withMessage(message);
+        assertThat(reminders(Duration.ZERO, Duration.ofNanos(1)).completionReminders())
+                .containsExactly(Duration.ZERO, Duration.ofNanos(1));
+        assertThat(reminders().completionReminders()).isEmpty();
+        assertThatNullPointerException()
+                .isThrownBy(() -> new HomaValues(Duration.ofHours(24), Duration.ofHours(1), Duration.ofHours(24), null))
+                .withMessage("completionReminders");
+    }
+
+    private static HomaValues homaValues(Duration window, Duration lead) {
+        return new HomaValues(window, lead, Duration.ofHours(24), List.of());
+    }
+
+    private static HomaValues reminders(Duration... reminders) {
+        return new HomaValues(Duration.ofHours(24), Duration.ofHours(1), Duration.ofHours(24), List.of(reminders));
     }
 
     @Test

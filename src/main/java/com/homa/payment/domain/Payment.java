@@ -98,11 +98,23 @@ public final class Payment {
 
     /** Sends the held money back to the customer in full. Only a held payment can be refunded. */
     public Refund refundInFull() {
+        return refund(amount);
+    }
+
+    /**
+     * Sends {@code part} of the held money back to the customer now (CHANGE-7). When it is less than all of it, the
+     * rest is the provider's earning, which is paid out when the Protection Window ends (PAID-4). Only a held payment can
+     * be refunded, and only once.
+     */
+    public Refund refund(Money part) {
         if (status != PaymentStatus.HELD) {
             throw new PaymentRuleViolation("Only a held payment can be refunded. This one is " + status.label());
         }
-        status = PaymentStatus.REFUNDED;
-        return new Refund(counted, amount);
+        if (part.sen() == 0 || part.compareTo(amount) > 0) {
+            throw new PaymentRuleViolation("A refund is for more than nothing and no more than the " + amount + " held");
+        }
+        status = part.equals(amount) ? PaymentStatus.REFUNDED : PaymentStatus.PARTLY_REFUNDED;
+        return new Refund(counted, part);
     }
 
     /** True while Homa holds the customer's money (PAID-1). */

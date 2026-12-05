@@ -11,6 +11,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -51,26 +52,44 @@ public final class JdbcReservations implements ReservationRepository {
                 .list();
     }
 
+    @Override
+    public List<Reservation> findOverdueForCompletion(Instant now) {
+        return jdbc.sql(SELECT + "WHERE r.status = 'RESERVED' "
+                        + "AND r.reminders_sent < jsonb_array_length(c.completion_reminder_minutes) "
+                        + "AND c.job_end + ((c.completion_reminder_minutes ->> r.reminders_sent)::int * INTERVAL '1 minute') <= :now "
+                        + "ORDER BY c.job_end, r.id")
+                .param("now", Rows.utc(now))
+                .query((rs, row) -> reservation(rs))
+                .list();
+    }
+
     private int insert(Reservation reservation) {
         return jdbc.sql("""
-                        INSERT INTO reservation (id, status, requested_at, acceptance_deadline, ended_at, version)
-                        VALUES (:id, :status, :requestedAt, :deadline, :endedAt, 1)
+                        INSERT INTO reservation (id, status, requested_at, acceptance_deadline, ended_at, after_photos,
+                                                 reminders_sent, version)
+                        VALUES (:id, :status, :requestedAt, :deadline, :endedAt, CAST(:photos AS jsonb), :reminders, 1)
                         ON CONFLICT (id) DO NOTHING""")
                 .param("id", reservation.id().value())
                 .param("status", reservation.status().name())
                 .param("requestedAt", Rows.utc(reservation.requestedAt()))
                 .param("deadline", Rows.utc(reservation.acceptanceDeadline().orElse(null)))
                 .param("endedAt", Rows.utc(reservation.endedAt().orElse(null)))
+                .param("photos", json.writeValueAsString(reservation.afterPhotos()))
+                .param("reminders", reservation.remindersSent())
                 .update();
     }
 
     private int update(Reservation reservation) {
         return jdbc.sql("""
-                        UPDATE reservation SET status = :status, ended_at = :endedAt, version = version + 1
+                        UPDATE reservation SET status = :status, ended_at = :endedAt,
+                                               after_photos = CAST(:photos AS jsonb), reminders_sent = :reminders,
+                                               version = version + 1
                         WHERE id = :id AND version = :version""")
                 .param("id", reservation.id().value())
                 .param("status", reservation.status().name())
                 .param("endedAt", Rows.utc(reservation.endedAt().orElse(null)))
+                .param("photos", json.writeValueAsString(reservation.afterPhotos()))
+                .param("reminders", reservation.remindersSent())
                 .param("version", reservation.version())
                 .update();
     }
@@ -82,6 +101,8 @@ public final class JdbcReservations implements ReservationRepository {
                 Rows.instant(rs, "requested_at"),
                 Rows.instant(rs, "acceptance_deadline"),
                 Rows.instant(rs, "ended_at"),
+                json.readValue(rs.getString("after_photos"), new TypeReference<List<String>>() {}),
+                rs.getInt("reminders_sent"),
                 rs.getLong("version"));
     }
 }

@@ -19,6 +19,11 @@ public record MoneyOutcome(Money customerRefund, Money providerEarning) {
         return new MoneyOutcome(total, Money.ofSen(0));
     }
 
+    /** The provider earns everything and the customer gets nothing back: the hours booked are paid (JOB-2). */
+    public static MoneyOutcome paidInFull(Money total) {
+        return new MoneyOutcome(Money.ofSen(0), total);
+    }
+
     public Money total() {
         return customerRefund.plus(providerEarning);
     }

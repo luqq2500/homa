@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.homa.testsupport.RunningHoma.Response;
 import java.time.LocalDate;
 import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
@@ -14,6 +15,7 @@ import org.junit.jupiter.api.Test;
 class ReservationApiTest {
 
     private static final String ANYONE = null;
+    private static final String PHOTOS = "{\"afterPhotos\": [\"photos/kitchen-after.jpg\"]}";
 
     private static HomaApp app;
 
@@ -35,6 +37,11 @@ class ReservationApiTest {
         app.homa.forgetEverything();
         kemasHome = app.openKemasHomeOnSaturdays();
         app.homa.post("/customer", app.aisyah(), HomaApp.aisyahRegisters());
+    }
+
+    @AfterEach
+    void theClockRunsOnTheRealTimeAgain() {
+        app.clock.reset();
     }
 
     private static String message(Response response) {
@@ -63,6 +70,7 @@ class ReservationApiTest {
         assertThat(app.homa.post(reservation + "/accept", ANYONE, null).status()).isEqualTo(401);
         assertThat(app.homa.post(reservation + "/decline", ANYONE, null).status()).isEqualTo(401);
         assertThat(app.homa.post(reservation + "/withdraw", ANYONE, null).status()).isEqualTo(401);
+        assertThat(app.homa.post(reservation + "/complete", ANYONE, PHOTOS).status()).isEqualTo(401);
     }
 
     @Test
@@ -244,5 +252,60 @@ class ReservationApiTest {
         assertThat(withdrawn.status()).isEqualTo(422);
         assertThat(acceptedAgain.status()).isEqualTo(422);
         assertThat(app.homa.get(path, app.aisyah()).json().get("status").asString()).isEqualTo("Reserved");
+    }
+
+    @Test
+    @Tag("HANDLE-3")
+    void onlyTheProviderOfAReservationCanCompleteIt() {
+        String reservationId = aRequestedReservation();
+        app.homa.post("/reservations/" + reservationId + "/accept", app.azman(), null);
+        String path = "/reservations/" + reservationId + "/complete";
+
+        assertThat(app.homa.post(path, app.aisyah(), PHOTOS).status()).isEqualTo(404);
+        assertThat(app.homa.post(path, app.zainab(), PHOTOS).status()).isEqualTo(404);
+        assertThat(app.homa.post("/reservations/no-such-reservation/complete", app.azman(), PHOTOS).status())
+                .isEqualTo(404);
+        assertThat(app.homa.get("/reservations/" + reservationId, app.aisyah()).json().get("status").asString())
+                .isEqualTo("Reserved");
+    }
+
+    @Test
+    @Tag("HANDLE-3")
+    void aJobThatHasNotEndedYetCannotBeCompleted() {
+        String reservationId = aRequestedReservation();
+        app.homa.post("/reservations/" + reservationId + "/accept", app.azman(), null);
+
+        Response refused = app.homa.post("/reservations/" + reservationId + "/complete", app.azman(), PHOTOS);
+
+        assertThat(refused.status()).isEqualTo(422);
+        assertThat(message(refused)).isEqualTo("The job has not ended yet");
+    }
+
+    @Test
+    @Tag("HANDLE-3")
+    void aReservationThatIsStillRequestedCannotBeCompleted() {
+        String reservationId = aRequestedReservation();
+
+        Response refused = app.homa.post("/reservations/" + reservationId + "/complete", app.azman(), PHOTOS);
+
+        assertThat(refused.status()).isEqualTo(422);
+        assertThat(message(refused)).isEqualTo("Only a Reserved reservation can be completed. This one is Requested");
+    }
+
+    @Test
+    @Tag("JOB-3")
+    void aJobIsNotCompletedWithoutAnAfterPhoto() {
+        String reservationId = aRequestedReservation();
+        app.homa.post("/reservations/" + reservationId + "/accept", app.azman(), null);
+        String path = "/reservations/" + reservationId + "/complete";
+        app.clock.moveTo(HomaApp.jobEnd(saturday, "12:00"));
+
+        assertThat(message(app.homa.post(path, app.azman(), "{\"afterPhotos\": []}")))
+                .isEqualTo("Add at least one after-photo to complete the job");
+        assertThat(message(app.homa.post(path, app.azman(), "{}")))
+                .isEqualTo("Add at least one after-photo to complete the job");
+        assertThat(app.homa.post(path, app.azman(), "not json").status()).isEqualTo(400);
+        assertThat(app.homa.get("/reservations/" + reservationId, app.aisyah()).json().get("status").asString())
+                .isEqualTo("Reserved");
     }
 }

@@ -199,4 +199,60 @@ class PaymentTest {
         assertThat(PaymentStatus.HELD.label()).isEqualTo("Held");
         assertThat(PaymentStatus.REFUNDED.label()).isEqualTo("Refunded");
     }
+
+    // Refunding some of it
+
+    @Test
+    @Tag("PAID-4")
+    void aisyahCancelsOnFridayAndGetsRm170BackWhileKemasHomesRm50StaysHeld() {
+        Payment payment = aisyahsCheckout();
+        payment.confirm(CARD, MONDAY_20_00);
+
+        Refund refund = payment.refund(Money.ofRinggit(170));
+
+        assertThat(refund.payment()).isEqualTo(CARD);
+        assertThat(refund.amount()).isEqualTo(Money.ofRinggit(170));
+        assertThat(payment.status()).isEqualTo(PaymentStatus.PARTLY_REFUNDED);
+        assertThat(payment.held()).isFalse();
+    }
+
+    @Test
+    @Tag("PAID-4")
+    void refundingAllOfItIsAFullRefund() {
+        Payment payment = aisyahsCheckout();
+        payment.confirm(CARD, MONDAY_20_00);
+
+        Refund refund = payment.refund(Money.ofRinggit(220));
+
+        assertThat(refund.amount()).isEqualTo(Money.ofRinggit(220));
+        assertThat(payment.status()).isEqualTo(PaymentStatus.REFUNDED);
+    }
+
+    @Test
+    @Tag("PAID-4")
+    void aRefundIsForMoreThanNothingAndNoMoreThanWasHeld() {
+        Payment payment = aisyahsCheckout();
+        payment.confirm(CARD, MONDAY_20_00);
+
+        assertThatThrownBy(() -> payment.refund(Money.ofSen(0)))
+                .isInstanceOf(PaymentRuleViolation.class)
+                .hasMessage("A refund is for more than nothing and no more than the RM220.00 held");
+        assertThatThrownBy(() -> payment.refund(Money.ofSen(22_001)))
+                .isInstanceOf(PaymentRuleViolation.class)
+                .hasMessage("A refund is for more than nothing and no more than the RM220.00 held");
+        assertThat(payment.status()).isEqualTo(PaymentStatus.HELD);
+    }
+
+    @Test
+    @Tag("PAID-4")
+    void aPaymentThatWasPartlyRefundedCannotBeRefundedAgain() {
+        Payment payment = aisyahsCheckout();
+        payment.confirm(CARD, MONDAY_20_00);
+        payment.refund(Money.ofRinggit(170));
+
+        assertThatThrownBy(() -> payment.refund(Money.ofRinggit(50)))
+                .isInstanceOf(PaymentRuleViolation.class)
+                .hasMessage("Only a held payment can be refunded. This one is Partly refunded");
+        assertThatThrownBy(payment::refundInFull).isInstanceOf(PaymentRuleViolation.class);
+    }
 }

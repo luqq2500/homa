@@ -1,10 +1,12 @@
 package com.homa.reservation.domain;
 
 import com.homa.kernel.Money;
+import com.homa.kernel.TimeInterval;
 import com.homa.reservation.domain.exception.CannotReserve;
 import com.homa.reservation.domain.exception.ReservationRuleViolation;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -24,6 +26,8 @@ public final class Reservation {
     private final Instant requestedAt;
     private final Instant acceptanceDeadline;
     private Instant endedAt;
+    private List<String> afterPhotos;
+    private int remindersSent;
     private final long version;
 
     private Reservation(
@@ -32,12 +36,16 @@ public final class Reservation {
             Instant requestedAt,
             Instant acceptanceDeadline,
             Instant endedAt,
+            List<String> afterPhotos,
+            int remindersSent,
             long version) {
         this.checkout = Objects.requireNonNull(checkout, "checkout");
         this.status = Objects.requireNonNull(status, "status");
         this.requestedAt = Objects.requireNonNull(requestedAt, "requestedAt");
         this.acceptanceDeadline = acceptanceDeadline;
         this.endedAt = endedAt;
+        this.afterPhotos = List.copyOf(afterPhotos);
+        this.remindersSent = remindersSent;
         this.version = version;
     }
 
@@ -56,9 +64,10 @@ public final class Reservation {
                     RejectionReason.NOT_RESERVABLE, "There is too little time left before the job to reserve it");
         }
         if (terms.acceptancePolicy() == AcceptancePolicy.INSTANT) {
-            return new Reservation(checkout, ReservationStatus.RESERVED, confirmedAt, null, null, 0);
+            return new Reservation(checkout, ReservationStatus.RESERVED, confirmedAt, null, null, List.of(), 0, 0);
         }
-        return new Reservation(checkout, ReservationStatus.REQUESTED, confirmedAt, deadlineFor(checkout, confirmedAt), null, 0);
+        return new Reservation(
+                checkout, ReservationStatus.REQUESTED, confirmedAt, deadlineFor(checkout, confirmedAt), null, List.of(), 0, 0);
     }
 
     /** The earlier of the window after the request and the lead before the job start (RES-16). */
@@ -76,8 +85,11 @@ public final class Reservation {
             Instant requestedAt,
             Instant acceptanceDeadline,
             Instant endedAt,
+            List<String> afterPhotos,
+            int remindersSent,
             long version) {
-        return new Reservation(checkout, status, requestedAt, acceptanceDeadline, endedAt, version);
+        return new Reservation(
+                checkout, status, requestedAt, acceptanceDeadline, endedAt, afterPhotos, remindersSent, version);
     }
 
     /** The provider accepts a request by its deadline, and the reservation is Reserved (RES-15). */
@@ -108,6 +120,74 @@ public final class Reservation {
             throw new ReservationRuleViolation("The deadline to accept this reservation has not passed yet");
         }
         return end(ReservationStatus.EXPIRED, now);
+    }
+
+    /**
+     * The provider marks the job Completed after the job end, with at least one after-photo. The customer does not
+     * confirm it (HANDLE-3). The customer pays for the hours booked, even if the team finished early (JOB-2), so the
+     * provider earns the whole Total.
+     */
+    public MoneyOutcome complete(Instant now, List<String> photos) {
+        if (status != ReservationStatus.RESERVED) {
+            throw new ReservationRuleViolation(
+                    "Only a Reserved reservation can be completed. This one is " + status.label());
+        }
+        if (now.isBefore(checkout.job().end())) {
+            throw new ReservationRuleViolation("The job has not ended yet");
+        }
+        afterPhotos = requireAfterPhotos(photos);
+        status = ReservationStatus.COMPLETED;
+        endedAt = now;
+        return MoneyOutcome.paidInFull(checkout.total());
+    }
+
+    private static List<String> requireAfterPhotos(List<String> photos) {
+        if (photos == null || photos.isEmpty()) {
+            throw new ReservationRuleViolation("Add at least one after-photo to complete the job");
+        }
+        if (photos.stream().anyMatch(Reservation::isBlank)) {
+            throw new ReservationRuleViolation("Every after-photo needs its key");
+        }
+        return List.copyOf(photos);
+    }
+
+    private static boolean isBlank(String key) {
+        return key == null || key.isBlank();
+    }
+
+    /**
+     * From the job start until 24 hours after the job end: the time a report can be made, and the time a payout waits
+     * (REPORT-1, PAID-2, PAID-4).
+     */
+    public TimeInterval protectionWindow() {
+        return new TimeInterval(
+                checkout.job().start(),
+                checkout.job().end().plus(checkout.terms().homa().protectionWindowExtension()));
+    }
+
+    /**
+     * True when a reservation that is still Reserved has a job that ended, and the next reminder to mark it Completed
+     * is due: at the job end, and 2 hours later (HANDLE-4).
+     */
+    public boolean completionReminderDue(Instant now) {
+        List<Duration> reminders = checkout.terms().homa().completionReminders();
+        return status == ReservationStatus.RESERVED
+                && remindersSent < reminders.size()
+                && !now.isBefore(checkout.job().end().plus(reminders.get(remindersSent)));
+    }
+
+    /**
+     * The provider was reminded at {@code now}. Every reminder whose time has come counts as sent, so a provider who
+     * could not be reached for a while is reminded once, not once for each reminder that was missed.
+     */
+    public void completionReminderSent(Instant now) {
+        if (!completionReminderDue(now)) {
+            throw new ReservationRuleViolation("No reminder to complete this job is due");
+        }
+        Instant end = checkout.job().end();
+        remindersSent = (int) checkout.terms().homa().completionReminders().stream()
+                .filter(reminder -> !now.isBefore(end.plus(reminder)))
+                .count();
     }
 
     private void requireRequested(String what) {
@@ -145,8 +225,19 @@ public final class Reservation {
         return Optional.ofNullable(acceptanceDeadline);
     }
 
+    /** When the reservation reached a final status: completed, withdrawn, declined or expired. */
     public Optional<Instant> endedAt() {
         return Optional.ofNullable(endedAt);
+    }
+
+    /** The photos the provider completed the job with, once it is Completed. */
+    public List<String> afterPhotos() {
+        return afterPhotos;
+    }
+
+    /** How many of the reminders to complete the job were sent. */
+    public int remindersSent() {
+        return remindersSent;
     }
 
     public long version() {

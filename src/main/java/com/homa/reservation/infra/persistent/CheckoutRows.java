@@ -14,6 +14,7 @@ import com.homa.shared.persistence.Rows;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Duration;
+import java.util.List;
 import java.util.Set;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
@@ -33,7 +34,12 @@ final class CheckoutRows {
                 Duration.ofMinutes(rs.getLong("buffer_minutes")),
                 new HomaValues(
                         Duration.ofMinutes(rs.getLong("acceptance_window_minutes")),
-                        Duration.ofMinutes(rs.getLong("acceptance_lead_minutes"))));
+                        Duration.ofMinutes(rs.getLong("acceptance_lead_minutes")),
+                        Duration.ofMinutes(rs.getLong("protection_extension_minutes")),
+                        json.readValue(rs.getString("completion_reminder_minutes"), new TypeReference<List<Long>>() {})
+                                .stream()
+                                .map(Duration::ofMinutes)
+                                .toList()));
         return Checkout.restore(
                 new ReservationId(rs.getString("id")),
                 new CustomerId(rs.getString("customer_id")),

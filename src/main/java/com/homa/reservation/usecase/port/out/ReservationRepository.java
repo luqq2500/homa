@@ -18,4 +18,10 @@ public interface ReservationRepository {
 
     /** The Requested reservations whose acceptance deadline is before {@code now} (RES-17). */
     List<Reservation> findRequestedWithDeadlineBefore(Instant now);
+
+    /**
+     * The Reserved reservations whose job ended before {@code now} and that still have a reminder to complete the job
+     * to send (HANDLE-4). Whether a reminder is due is the reservation's to say.
+     */
+    List<Reservation> findOverdueForCompletion(Instant now);
 }

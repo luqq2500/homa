@@ -38,6 +38,7 @@ final class ReservationWorld {
     final InMemoryProviderTerms providerTerms = new InMemoryProviderTerms();
     final InMemoryCustomerProfiles customerProfiles = new InMemoryCustomerProfiles();
     final RecordingReservationIEPublisher publisher = new RecordingReservationIEPublisher();
+    final RecordingReservationNotifier notifier = new RecordingReservationNotifier();
 
     final CustomerStartCheckout startCheckout = new CustomerStartCheckout(
             customerProfiles, providerTerms, providerSchedules, customerSchedules, checkouts, publisher, clock);
@@ -51,6 +52,10 @@ final class ReservationWorld {
             reservations, customerProfiles, providerTerms, providerSchedules, customerSchedules, publisher, clock);
     final ExpireUnansweredRequests expire =
             new ExpireUnansweredRequests(reservations, providerSchedules, customerSchedules, publisher, clock);
+    final ProviderCompleteJob completeJob = new ProviderCompleteJob(
+            reservations, customerProfiles, providerTerms, providerSchedules, customerSchedules, publisher, notifier, clock);
+    final RemindProvidersToComplete remindToComplete =
+            new RemindProvidersToComplete(reservations, providerTerms, notifier, clock);
     final ViewReservation view = new ViewReservation(reservations, customerProfiles, providerTerms);
     final HandleProviderTermsChangedIE providerTermsChanged =
             new HandleProviderTermsChangedIE(providerTerms, providerSchedules);
@@ -99,6 +104,14 @@ final class ReservationWorld {
         String checkoutId = aisyahStartsHerCheckout().checkoutId();
         paymentIsConfirmed(checkoutId);
         return checkoutId;
+    }
+
+    /** Aisyah pays, and Kemas Home accepts. The clock moves to Saturday {@code hour}:{@code minute} in Malaysia. */
+    String aisyahsJobIsReservedAndTheClockMovesToSaturday(int hour, int minute) {
+        String reservationId = aisyahPays();
+        accept.accept(new com.homa.reservation.usecase.dto.AcceptReservationRequest(AZMAN, reservationId));
+        clock.advance(java.time.Duration.between(clock.instant(), Scenes.saturdayAt(hour, minute)));
+        return reservationId;
     }
 
     Reservation reservation(String id) {

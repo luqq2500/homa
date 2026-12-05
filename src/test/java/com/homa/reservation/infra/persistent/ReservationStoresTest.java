@@ -10,6 +10,7 @@ import com.homa.reservation.domain.Checkout;
 import com.homa.reservation.domain.CustomerId;
 import com.homa.reservation.domain.CustomerProfile;
 import com.homa.reservation.domain.CustomerSchedule;
+import com.homa.reservation.domain.HomaValues;
 import com.homa.reservation.domain.HomeAddress;
 import com.homa.reservation.domain.ProviderId;
 import com.homa.reservation.domain.ProviderSchedule;
@@ -317,6 +318,117 @@ class ReservationStoresTest {
         reservations.save(accepted);
 
         assertThat(reservations.findRequestedWithDeadlineBefore(MONDAY_20_00.plus(Duration.ofDays(3)))).isEmpty();
+    }
+
+    private Reservation reservedForSaturday() {
+        ProviderTerms instantKemasHome = ProviderTermsBuilder.kemasHome().instant().build();
+        Checkout checkout = Scenes.checkout(Scenes.aisyah(), instantKemasHome, 10, 4, 2);
+        checkouts.save(checkout);
+        Reservation reserved = Reservation.request(checkout, instantKemasHome, MONDAY_20_00);
+        reservations.save(reserved);
+        return reserved;
+    }
+
+    @Test
+    @Tag("HANDLE-3")
+    void aCompletedReservationComesBackWithItsAfterPhotosAndTheTimeItEnded() {
+        Reservation reserved = reservedForSaturday();
+        Reservation loaded = reservations.find(reserved.id()).orElseThrow();
+        Instant afterTheJob = loaded.checkout().job().end().plusSeconds(60);
+        loaded.complete(afterTheJob, List.of("photos/kitchen.jpg", "photos/laundry.jpg"));
+
+        reservations.save(loaded);
+
+        Reservation found = reservations.find(reserved.id()).orElseThrow();
+        assertThat(found.status()).isEqualTo(ReservationStatus.COMPLETED);
+        assertThat(found.afterPhotos()).containsExactly("photos/kitchen.jpg", "photos/laundry.jpg");
+        assertThat(found.endedAt()).contains(afterTheJob);
+        assertThat(found.version()).isEqualTo(2);
+    }
+
+    @Test
+    @Tag("HANDLE-4")
+    void theRemindersAlreadySentComeBackAsTheyWere() {
+        Reservation reserved = reservedForSaturday();
+        Reservation loaded = reservations.find(reserved.id()).orElseThrow();
+        loaded.completionReminderSent(loaded.checkout().job().end());
+
+        reservations.save(loaded);
+
+        assertThat(reservations.find(reserved.id()).orElseThrow().remindersSent()).isEqualTo(1);
+    }
+
+    @Test
+    @Tag("HANDLE-4")
+    void theHomaValuesAReservationWasMadeWithComeBackWithItsCheckout() {
+        Reservation reserved = reservedForSaturday();
+
+        HomaValues homa = reservations.find(reserved.id()).orElseThrow().checkout().terms().homa();
+
+        assertThat(homa).isEqualTo(HomaValues.current());
+        assertThat(homa.completionReminders()).containsExactly(Duration.ZERO, Duration.ofHours(2));
+        assertThat(homa.protectionWindowExtension()).isEqualTo(Duration.ofHours(24));
+    }
+
+    @Test
+    @Tag("HANDLE-4")
+    void onlyReservedJobsThatEndedWithRemindersLeftAreFoundOverdueForCompletion() {
+        Reservation reserved = reservedForSaturday();
+        Instant jobEnd = reserved.checkout().job().end();
+
+        assertThat(reservations.findOverdueForCompletion(jobEnd.minusSeconds(1))).isEmpty();
+        assertThat(reservations.findOverdueForCompletion(jobEnd))
+                .extracting(Reservation::id)
+                .containsExactly(reserved.id());
+    }
+
+    @Test
+    @Tag("HANDLE-4")
+    void aReservationWhoseRemindersWereAllSentOrWhichWasCompletedIsNotOverdue() {
+        Reservation reserved = reservedForSaturday();
+        Instant jobEnd = reserved.checkout().job().end();
+        Reservation loaded = reservations.find(reserved.id()).orElseThrow();
+        loaded.completionReminderSent(jobEnd.plus(Duration.ofHours(3)));
+        reservations.save(loaded);
+
+        assertThat(reservations.findOverdueForCompletion(jobEnd.plus(Duration.ofDays(1)))).isEmpty();
+    }
+
+    @Test
+    @Tag("HANDLE-4")
+    void aReservationRemindedAtTheJobEndIsOverdueAgainOnlyTwoHoursLater() {
+        Reservation reserved = reservedForSaturday();
+        Instant jobEnd = reserved.checkout().job().end();
+        Reservation loaded = reservations.find(reserved.id()).orElseThrow();
+        loaded.completionReminderSent(jobEnd);
+        reservations.save(loaded);
+
+        assertThat(reservations.findOverdueForCompletion(jobEnd.plus(Duration.ofMinutes(119)))).isEmpty();
+        assertThat(reservations.findOverdueForCompletion(jobEnd.plus(Duration.ofHours(2))))
+                .extracting(Reservation::id)
+                .containsExactly(reserved.id());
+    }
+
+    @Test
+    @Tag("HANDLE-3")
+    void aCompletedReservationIsNotOverdueForCompletion() {
+        Reservation reserved = reservedForSaturday();
+        Instant jobEnd = reserved.checkout().job().end();
+        Reservation loaded = reservations.find(reserved.id()).orElseThrow();
+        loaded.complete(jobEnd, List.of("photos/kitchen.jpg"));
+        reservations.save(loaded);
+
+        assertThat(reservations.findOverdueForCompletion(jobEnd.plus(Duration.ofDays(1)))).isEmpty();
+    }
+
+    @Test
+    @Tag("HANDLE-4")
+    void aRequestThatWasNeverAcceptedIsNotOverdueForCompletion() {
+        Reservation request = aisyahsRequest();
+        reservations.save(request);
+
+        assertThat(reservations.findOverdueForCompletion(request.checkout().job().end().plus(Duration.ofDays(1))))
+                .isEmpty();
     }
 
     @Test
