@@ -28,9 +28,8 @@ public final class HandleCustomerDataErasedIE implements CustomerDataErasedIEHan
     public void handle(CustomerDataErasedIE event) {
         CustomerId customer = new CustomerId(event.customerId());
         for (Chat chat : chats.findOfCustomer(customer)) {
-            if (chat.anonymiseForDeletedCustomer(clock.instant())) {
-                chats.save(chat);
-            }
+            chat.anonymiseForDeletedCustomer(clock.instant());
+            chats.save(chat);
         }
         customers.forget(customer);
     }

@@ -145,4 +145,13 @@ class CompletedReservationTest {
         assertThat(reservation.completedAt()).isEqualTo(DONE);
         assertThatThrownBy(() -> reservation.rate(Party.CUSTOMER, 5, null, LATER)).isInstanceOf(RatingRuleViolation.class);
     }
+
+    @Test
+    @Tag("RATE-1")
+    void aCompletedReservationKnowsTheAccountsOfItsCustomerAndItsProvider() {
+        CompletedReservation reservation = completed();
+
+        assertThat(reservation.customerAccount()).contains("GOOGLE:google-customer");
+        assertThat(reservation.providerAccount()).isEqualTo("GOOGLE:google-provider");
+    }
 }

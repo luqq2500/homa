@@ -132,4 +132,25 @@ class AnonymiseExpiredReservationDataTest {
         assertThat(world.facts.find(new ReservationId(SupportWorld.RESERVATION)).orElseThrow().customerAccount())
                 .isEqualTo(SupportWorld.CUSTOMER);
     }
+
+    @Test
+    void aResolvedReportWhoseReservationIsNotKnownIsLeftAlone() {
+        world.reports.save(Report.restore(
+                new ReportId("report-9"),
+                new ReservationId("reservation-9"),
+                com.homa.support.domain.Party.CUSTOMER,
+                com.homa.support.domain.ReportCategory.OTHER,
+                "Something happened",
+                java.util.Optional.empty(),
+                java.util.List.of(),
+                Instant.parse("2025-01-01T00:00:00Z"),
+                ReportStatus.RESOLVED,
+                "Settled",
+                Instant.parse("2025-01-02T00:00:00Z"),
+                1));
+        world.clockMovesTo(TWELVE_MONTHS_LATER);
+
+        assertThat(world.anonymise.anonymise()).isZero();
+        assertThat(report("report-9").isAnonymised()).isFalse();
+    }
 }

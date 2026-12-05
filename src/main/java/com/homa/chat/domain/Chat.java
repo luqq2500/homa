@@ -113,14 +113,16 @@ public final class Chat {
      * when something was cleared now (Compliance: retention).
      */
     public boolean anonymise(Instant now, boolean reservationInAnOpenReport) {
-        if (kind != ChatKind.RESERVATION || reservationInAnOpenReport || messages.isEmpty() || readOnlyFrom == null) {
-            return false;
-        }
-        if (now.isBefore(readOnlyFrom.atZone(MALAYSIA).plus(RETENTION).toInstant())) {
+        if (reservationInAnOpenReport || messages.isEmpty() || !retentionIsOver(now)) {
             return false;
         }
         messages.clear();
         return true;
+    }
+
+    /** Only a reservation chat has a time it stopped taking messages, so an Enquiry's retention never ends this way. */
+    private boolean retentionIsOver(Instant now) {
+        return readOnlyFrom != null && !now.isBefore(readOnlyFrom.atZone(MALAYSIA).plus(RETENTION).toInstant());
     }
 
     /**

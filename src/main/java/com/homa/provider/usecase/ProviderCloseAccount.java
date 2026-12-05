@@ -1,6 +1,5 @@
 package com.homa.provider.usecase;
 
-import com.homa.provider.domain.HelperStatus;
 import com.homa.provider.domain.Provider;
 import com.homa.provider.usecase.dto.CloseAccountRequest;
 import com.homa.provider.usecase.port.in.ProviderCloser;
@@ -42,8 +41,6 @@ public final class ProviderCloseAccount implements ProviderCloser {
         providers.save(provider);
         announcer.termsChanged(provider);
         departures.mayHaveLeft(provider.personId());
-        provider.helpers().stream()
-                .filter(helper -> helper.status() != HelperStatus.REMOVED)
-                .forEach(helper -> departures.mayHaveLeft(helper.personId()));
+        provider.helpers().forEach(helper -> departures.mayHaveLeft(helper.personId()));
     }
 }

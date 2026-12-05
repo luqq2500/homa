@@ -111,4 +111,39 @@ class PurgeDepartedIdentityDataTest {
 
         assertThat(world.purger.purge()).isZero();
     }
+
+    @Test
+    void aLeapYearMakesTwelveMonthsLongerThanThreeHundredSixtyFiveDaysAndTheHelperIsKeptUntilTheirDate() {
+        world.clockMovesTo(Instant.parse("2027-12-10T12:00:00Z"));
+        world.azmanOpensKemasHome();
+        String departed = world.azmanAddsNurul();
+        theProviderRemoves(departed);
+        world.clockMovesTo(Instant.parse("2028-12-09T12:00:00Z"));
+
+        assertThat(world.purger.purge()).isZero();
+        assertThat(person(departed).isPurged()).isFalse();
+
+        world.clockMovesTo(Instant.parse("2028-12-10T12:00:00Z"));
+
+        assertThat(world.purger.purge()).isEqualTo(1);
+    }
+
+    @Test
+    void aHelperWhoIsStillOnAnotherProvidersTeamHasNotLeftWhenOneProviderRemovesThem() {
+        world.azmanOpensKemasHome();
+        String shared = world.azmanAddsSiti();
+        Person nurul = CheckBuilder.nurul().verifiedPerson();
+        world.persons.save(nurul);
+        com.homa.provider.domain.Provider another = com.homa.provider.domain.Provider.open(
+                com.homa.provider.domain.ProviderId.generate(),
+                "Another Home",
+                nurul,
+                new com.homa.provider.domain.SignInSubject(com.homa.provider.domain.SignInProvider.GOOGLE, "google-nurul"));
+        another.addHelper(new PersonId(shared));
+        world.providers.save(another);
+
+        theProviderRemoves(shared);
+
+        assertThat(person(shared).leftAt()).isEmpty();
+    }
 }

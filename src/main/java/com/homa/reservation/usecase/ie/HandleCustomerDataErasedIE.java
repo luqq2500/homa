@@ -27,9 +27,8 @@ public final class HandleCustomerDataErasedIE implements CustomerDataErasedIEHan
         CustomerId customer = new CustomerId(event.customerId());
         profiles.delete(customer);
         for (Reservation reservation : reservations.findOfCustomer(customer)) {
-            if (reservation.anonymiseForDeletedCustomer()) {
-                reservations.save(reservation);
-            }
+            reservation.anonymiseForDeletedCustomer();
+            reservations.save(reservation);
         }
     }
 }

@@ -18,17 +18,20 @@ final class InMemoryCompletedReservations implements CompletedReservationReposit
 
     @Override
     public Optional<CompletedReservation> find(ReservationId id) {
-        return Optional.ofNullable(stored.get(id));
+        return Optional.ofNullable(stored.get(id)).map(InMemoryCompletedReservations::copy);
     }
 
     @Override
     public void save(CompletedReservation reservation) {
-        stored.put(reservation.id(), reservation);
+        stored.put(reservation.id(), copy(reservation));
     }
 
     @Override
     public List<CompletedReservation> findOfCustomer(CustomerId customer) {
-        return stored.values().stream().filter(reservation -> reservation.customerId().equals(customer)).toList();
+        return stored.values().stream()
+                .filter(reservation -> reservation.customerId().equals(customer))
+                .map(InMemoryCompletedReservations::copy)
+                .toList();
     }
 
     @Override
@@ -41,5 +44,23 @@ final class InMemoryCompletedReservations implements CompletedReservationReposit
 
     int count() {
         return stored.size();
+    }
+
+    /** What is stored and what is loaded are copies, as with a database, so only a save keeps a change. */
+    private static CompletedReservation copy(CompletedReservation reservation) {
+        return CompletedReservation.restore(
+                reservation.id(),
+                reservation.customerId(),
+                reservation.customerAccount().orElse(null),
+                reservation.providerAccount(),
+                reservation.completedAt(),
+                reservation.ratings().stream()
+                        .map(rating -> HomaRating.restore(
+                                rating.reservationId(),
+                                rating.party(),
+                                rating.stars(),
+                                rating.comment().orElse(null),
+                                rating.ratedAt()))
+                        .toList());
     }
 }

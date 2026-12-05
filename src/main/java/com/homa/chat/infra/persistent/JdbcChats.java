@@ -79,12 +79,10 @@ public final class JdbcChats implements ChatRepository {
         Rows.requireOneRow(isNew ? insert(chat) : update(chat), "Chat " + chat.id().value());
         int stored = isNew ? 0 : storedMessages(chat);
         List<Message> messages = chat.messages();
-        if (stored > messages.size()) {
-            jdbc.sql("DELETE FROM chat_message WHERE chat_id = :id AND seq >= :from")
-                    .param("id", chat.id().value())
-                    .param("from", messages.size())
-                    .update();
-        }
+        jdbc.sql("DELETE FROM chat_message WHERE chat_id = :id AND seq >= :from")
+                .param("id", chat.id().value())
+                .param("from", messages.size())
+                .update();
         for (int seq = stored; seq < messages.size(); seq++) {
             insertMessage(chat, seq, messages.get(seq));
         }
