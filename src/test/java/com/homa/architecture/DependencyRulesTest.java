@@ -82,7 +82,7 @@ class DependencyRulesTest {
         "com.homa.reservation.infra.transport.controller.C, com.homa.reservation.infra.transport.controller.Other,  true",
         "com.homa.reservation.infra.transport.controller.C, org.springframework.web.bind.annotation.RestController, true",
         "com.homa.reservation.infra.transport.controller.C, java.util.List,                                         true",
-        "com.homa.reservation.infra.transport.controller.C, com.homa.reservation.usecase.HomeownerStartCheckout,    false",
+        "com.homa.reservation.infra.transport.controller.C, com.homa.reservation.usecase.CustomerStartCheckout,    false",
         "com.homa.reservation.infra.transport.controller.C, com.homa.reservation.domain.Reservation,                false",
         "com.homa.reservation.infra.transport.controller.C, com.homa.reservation.usecase.port.out.Repository,       false",
         "com.homa.reservation.infra.transport.controller.C, com.homa.reservation.infra.persistent.Repo,             false",

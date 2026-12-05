@@ -1,6 +1,6 @@
 package com.homa.provider.infra.security;
 
-import com.homa.provider.infra.transport.controller.SignedInOwner;
+import com.homa.provider.infra.transport.controller.SignedInProvider;
 import com.homa.provider.infra.transport.controller.SignedInSupportAgent;
 import com.homa.shared.security.SignInTokenVerifier;
 import com.homa.shared.security.VerifiedSignIn;
@@ -14,7 +14,7 @@ import org.springframework.web.method.support.HandlerMethodArgumentResolver;
 import org.springframework.web.method.support.ModelAndViewContainer;
 
 /**
- * Gives a controller method the caller named in the bearer token: a {@link SignedInOwner}, or a
+ * Gives a controller method the caller named in the bearer token: a {@link SignedInProvider}, or a
  * {@link SignedInSupportAgent} when the token's verified email is on Homa's Support list. A method that asks for neither
  * is public.
  */
@@ -32,7 +32,7 @@ public final class SignedInResolver implements HandlerMethodArgumentResolver {
     @Override
     public boolean supportsParameter(MethodParameter parameter) {
         Class<?> type = parameter.getParameterType();
-        return type == SignedInOwner.class || type == SignedInSupportAgent.class;
+        return type == SignedInProvider.class || type == SignedInSupportAgent.class;
     }
 
     @Override
@@ -42,8 +42,8 @@ public final class SignedInResolver implements HandlerMethodArgumentResolver {
             NativeWebRequest request,
             WebDataBinderFactory binders) {
         VerifiedSignIn signIn = verifier.verifyBearer(request.getHeader("Authorization"));
-        if (parameter.getParameterType() == SignedInOwner.class) {
-            return new SignedInOwner(signIn.provider(), signIn.subject());
+        if (parameter.getParameterType() == SignedInProvider.class) {
+            return new SignedInProvider(signIn.provider(), signIn.subject());
         }
         if (signIn.verifiedEmail() == null || !supportEmails.contains(normalised(signIn.verifiedEmail()))) {
             throw new SupportAccessDenied("Only Homa Support can do this");

@@ -2,7 +2,7 @@ package com.homa.provider.domain;
 
 import java.util.UUID;
 
-/** Identifies an owner or a helper. */
+/** Identifies a provider or a helper. */
 public record PersonId(String value) {
 
     public PersonId {

@@ -11,7 +11,7 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * An owner or a helper: someone Homa has verified. A person exists only once their check passed, so having one is
+ * A provider or a helper: someone Homa has verified. A person exists only once their check passed, so having one is
  * the proof that they are a Malaysian citizen or permanent resident, aged 18 or above, who agreed to the privacy
  * notice themselves (SETUP-1, TEAM-1).
  */
@@ -140,7 +140,7 @@ public final class Person {
     }
 
     /**
-     * For storing the person and for checking a payout account's holder (SETUP-6). It never goes to a homeowner or a
+     * For storing the person and for checking a payout account's holder (SETUP-6). It never goes to a customer or a
      * provider.
      */
     public IdentityNumber identityNumber() {

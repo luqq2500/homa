@@ -168,7 +168,7 @@ class EditOfferingTest {
     @Test
     @Tag("OFFER-1")
     @Tag("SETUP-3")
-    void onlyAnOwnerWithAProviderCanEditAnOffering() {
+    void onlyAnProviderWithAProviderCanEditAnOffering() {
         EditOfferingRequest request = new EditOfferingRequest(
                 GOOGLE, "google-stranger", Set.of(), Set.of(), Set.of(), 2_500, 0, "REQUEST", null, null, null, null);
 

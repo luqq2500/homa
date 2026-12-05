@@ -12,7 +12,7 @@
 
     <!--
         One source tree, one package per module under com.homa: kernel, ie, shared, app, and one package per
-        bounded context (reservation, provider, payment, support, chat, homeowner, feedback), each with its
+        bounded context (reservation, provider, payment, support, chat, customer, feedback), each with its
         layers below it (domain, usecase, infra). The dependency allowlist in docs/homa-mvp-backend-development-plan.md
         is enforced by the ArchUnit tests in com.homa.architecture.
     -->
@@ -185,15 +185,15 @@
                         <param>com.homa.kernel.*</param>
                         <param>com.homa.provider.domain.*</param>
                         <param>com.homa.provider.usecase.*</param>
-                        <param>com.homa.homeowner.domain.*</param>
-                        <param>com.homa.homeowner.usecase.*</param>
+                        <param>com.homa.customer.domain.*</param>
+                        <param>com.homa.customer.usecase.*</param>
                     </targetClasses>
                     <targetTests>
                         <param>com.homa.kernel.*</param>
                         <param>com.homa.provider.domain.*</param>
                         <param>com.homa.provider.usecase.*</param>
-                        <param>com.homa.homeowner.domain.*</param>
-                        <param>com.homa.homeowner.usecase.*</param>
+                        <param>com.homa.customer.domain.*</param>
+                        <param>com.homa.customer.usecase.*</param>
                     </targetTests>
                     <excludedTestClasses>
                         <param>*ArchitectureTest</param>

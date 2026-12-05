@@ -2,7 +2,7 @@ package com.homa.reservation.domain.exception;
 
 import com.homa.reservation.domain.RejectionReason;
 
-/** The time, the homeowner or the provider cannot take this reservation. The reason says which. */
+/** The time, the customer or the provider cannot take this reservation. The reason says which. */
 public final class CannotReserve extends ReservationRuleViolation {
 
     private final RejectionReason reason;

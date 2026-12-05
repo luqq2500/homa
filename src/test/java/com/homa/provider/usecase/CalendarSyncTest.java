@@ -37,7 +37,7 @@ class CalendarSyncTest {
 
     private void kemasHomeIsLive() {
         kemasHome = world.kemasHomeGoesLive();
-        azman = world.providers.findById(kemasHome).orElseThrow().ownerId();
+        azman = world.providers.findById(kemasHome).orElseThrow().personId();
     }
 
     private CalendarSync sync() {
@@ -69,7 +69,7 @@ class CalendarSyncTest {
     @Test
     @Tag("OFFER-4")
     @Tag("SETUP-3")
-    void onlyAnOwnerWithAProviderCanConnectACalendar() {
+    void onlyAnProviderWithAProviderCanConnectACalendar() {
         assertThatThrownBy(() -> world.calendarConnector.connect(new ConnectCalendarRequest(GOOGLE, "nobody", "x")))
                 .isInstanceOf(ProviderNotFound.class);
     }
@@ -152,7 +152,7 @@ class CalendarSyncTest {
 
     @Test
     @Tag("OFFER-5")
-    void whenSyncFailsTheLastSyncedCalendarStaysInUseAndTheOwnerIsTold() {
+    void whenSyncFailsTheLastSyncedCalendarStaysInUseAndTheProviderIsTold() {
         kemasHomeIsLive();
         azmanConnects("google-cal");
         world.calendarReader.busyIn("google-cal", TUESDAY_AFTERNOON);
@@ -170,7 +170,7 @@ class CalendarSyncTest {
 
     @Test
     @Tag("OFFER-5")
-    void theOwnerIsToldOnceWhileTheFailureLastsAndAgainAfterItRecoversAndFailsAgain() {
+    void theProviderIsToldOnceWhileTheFailureLastsAndAgainAfterItRecoversAndFailsAgain() {
         kemasHomeIsLive();
         azmanConnects("google-cal");
         world.calendarReader.goesDown("google-cal");

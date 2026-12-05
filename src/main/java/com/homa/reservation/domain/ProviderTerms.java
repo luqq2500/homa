@@ -8,12 +8,12 @@ import java.util.Set;
 
 /**
  * What Reservation knows of a provider's terms, as the Provider context last announced them: whether it can be
- * reserved, what it offers and charges, and what it asks of a reservation (OFFER-1 to OFFER-9). {@code ownerAccount}
- * is the owner's Google or Apple account, which says who may accept and decline its reservations.
+ * reserved, what it offers and charges, and what it asks of a reservation (OFFER-1 to OFFER-9). {@code providerAccount}
+ * is the provider's Google or Apple account, which says who may accept and decline its reservations.
  */
 public record ProviderTerms(
         ProviderId id,
-        String ownerAccount,
+        String providerAccount,
         boolean reservable,
         Set<String> jobs,
         Set<String> cities,
@@ -29,7 +29,7 @@ public record ProviderTerms(
 
     public ProviderTerms {
         Objects.requireNonNull(id, "id");
-        Texts.require(ownerAccount, "The owner's Google or Apple account");
+        Texts.require(providerAccount, "The provider's Google or Apple account");
         jobs = Set.copyOf(jobs);
         cities = Set.copyOf(cities);
         Objects.requireNonNull(hourlyRate, "hourlyRate");

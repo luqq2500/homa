@@ -14,20 +14,20 @@ import com.homa.provider.usecase.port.out.PersonRepository;
 /** A new face photo replaces the old one only once the verification service confirms it is the same face (SETUP-4). */
 public final class PersonReplaceProfilePhoto implements ProfilePhotoReplacer {
 
-    private final SignedInOwners owners;
+    private final SignedInProviders signedIn;
     private final PersonRepository persons;
     private final IdentityVerificationService verification;
 
     public PersonReplaceProfilePhoto(
-            SignedInOwners owners, PersonRepository persons, IdentityVerificationService verification) {
-        this.owners = owners;
+            SignedInProviders signedIn, PersonRepository persons, IdentityVerificationService verification) {
+        this.signedIn = signedIn;
         this.persons = persons;
         this.verification = verification;
     }
 
     @Override
     public ReplaceProfilePhotoResponse replace(ReplaceProfilePhotoRequest request) {
-        Provider provider = owners.providerOf(request.signInProvider(), request.signInSubject());
+        Provider provider = signedIn.providerOf(request.signInProvider(), request.signInSubject());
         PersonId personId = new PersonId(request.personId());
         if (!provider.includes(personId)) {
             throw new PersonNotFound("That person is not on this provider's team");

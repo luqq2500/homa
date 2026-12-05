@@ -20,7 +20,7 @@ class ValueTypesTest {
     void anIdCannotBeBlankAndEachNewReservationGetsItsOwn() {
         assertThatIllegalArgumentException().isThrownBy(() -> new ReservationId(" ")).withMessage("The reservation ID is required");
         assertThatIllegalArgumentException().isThrownBy(() -> new ProviderId("")).withMessage("The provider ID is required");
-        assertThatIllegalArgumentException().isThrownBy(() -> new HomeownerId(null)).withMessage("The homeowner ID is required");
+        assertThatIllegalArgumentException().isThrownBy(() -> new CustomerId(null)).withMessage("The customer ID is required");
         assertThat(ReservationId.generate()).isNotEqualTo(ReservationId.generate());
     }
 
@@ -109,23 +109,23 @@ class ValueTypesTest {
     }
 
     @Test
-    void aHomeownersProfileNeedsWhoTheyAreWhereTheyLiveAndWhenItWasAnnounced() {
+    void aCustomersProfileNeedsWhoTheyAreWhereTheyLiveAndWhenItWasAnnounced() {
         HomeAddress address = new HomeAddress("12 Jalan Salak 3", "Salak Tinggi", "Guardhouse");
-        HomeownerId id = new HomeownerId("aisyah-1");
+        CustomerId id = new CustomerId("aisyah-1");
         Instant at = Instant.parse("2026-12-07T12:00:00Z");
 
-        assertThatIllegalArgumentException().isThrownBy(() -> new HomeownerProfile(id, " ", address, at))
+        assertThatIllegalArgumentException().isThrownBy(() -> new CustomerProfile(id, " ", address, at))
                 .withMessage("The Google or Apple account is required");
-        assertThatNullPointerException().isThrownBy(() -> new HomeownerProfile(null, "GOOGLE:1", address, at))
+        assertThatNullPointerException().isThrownBy(() -> new CustomerProfile(null, "GOOGLE:1", address, at))
                 .withMessage("id");
-        assertThatNullPointerException().isThrownBy(() -> new HomeownerProfile(id, "GOOGLE:1", null, at))
+        assertThatNullPointerException().isThrownBy(() -> new CustomerProfile(id, "GOOGLE:1", null, at))
                 .withMessage("address");
-        assertThatNullPointerException().isThrownBy(() -> new HomeownerProfile(id, "GOOGLE:1", address, null))
+        assertThatNullPointerException().isThrownBy(() -> new CustomerProfile(id, "GOOGLE:1", address, null))
                 .withMessage("asOf");
     }
 
     @Test
-    void aProvidersTermsNeedTheirOwnersAccountAndEveryTerm() {
+    void aProvidersTermsNeedTheirProvidersAccountAndEveryTerm() {
         ProviderTerms kemasHome = ProviderTermsBuilder.kemasHome().build();
 
         assertThatIllegalArgumentException()
@@ -133,7 +133,7 @@ class ValueTypesTest {
                         kemasHome.id(), "", true, kemasHome.jobs(), kemasHome.cities(), kemasHome.hourlyRate(),
                         kemasHome.travelFee(), kemasHome.acceptancePolicy(), kemasHome.minimumNotice(), kemasHome.buffer(),
                         1, kemasHome.minimumDuration(), 2, kemasHome.asOf()))
-                .withMessage("The owner's Google or Apple account is required");
+                .withMessage("The provider's Google or Apple account is required");
         assertThatNullPointerException()
                 .isThrownBy(() -> new ProviderTerms(
                         null, "GOOGLE:1", true, Set.of(), Set.of(), kemasHome.hourlyRate(), kemasHome.travelFee(),

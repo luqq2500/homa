@@ -8,7 +8,7 @@ import com.homa.provider.usecase.exception.CalendarUnavailable;
 import com.homa.provider.usecase.port.in.ProviderCalendarSyncer;
 import com.homa.provider.usecase.port.out.CalendarSyncRepository;
 import com.homa.provider.usecase.port.out.ExternalCalendarReader;
-import com.homa.provider.usecase.port.out.OwnerNotifier;
+import com.homa.provider.usecase.port.out.ProviderNotifier;
 import com.homa.provider.usecase.port.out.ProviderRepository;
 import java.time.Clock;
 import java.time.Duration;
@@ -19,14 +19,14 @@ import java.util.List;
 
 /**
  * Reads every provider's calendars on a schedule (OFFER-4). When one cannot be read, the last busy time stays in use
- * and the owner is told once, when it starts to fail (OFFER-5).
+ * and the provider is told once, when it starts to fail (OFFER-5).
  */
 public final class SyncProviderCalendars implements ProviderCalendarSyncer {
 
     private final CalendarSyncRepository calendars;
     private final ProviderRepository providers;
     private final ExternalCalendarReader reader;
-    private final OwnerNotifier notifier;
+    private final ProviderNotifier notifier;
     private final ProviderAnnouncer announcer;
     private final Clock clock;
     private final Duration horizon;
@@ -36,7 +36,7 @@ public final class SyncProviderCalendars implements ProviderCalendarSyncer {
             CalendarSyncRepository calendars,
             ProviderRepository providers,
             ExternalCalendarReader reader,
-            OwnerNotifier notifier,
+            ProviderNotifier notifier,
             ProviderAnnouncer announcer,
             Clock clock,
             Duration horizon) {
@@ -67,7 +67,7 @@ public final class SyncProviderCalendars implements ProviderCalendarSyncer {
                 calendars.save(sync);
                 if (!wasFailing) {
                     Provider provider = providers.findById(sync.providerId()).orElseThrow();
-                    notifier.calendarSyncFailed(provider.ownerId());
+                    notifier.calendarSyncFailed(provider.personId());
                 }
             }
         }

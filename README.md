@@ -2,8 +2,9 @@
 
 > Everyone deserves a well-cared home.
 
-Homa is a marketplace that helps busy homeowners get their homecare chores done by local providers. This repository holds
-the MVP backend.
+Homa is a marketplace that helps busy customers get their homecare chores done by local providers. A **user** is anyone
+who signs in with Google or Apple; a user can be a **customer**, a **provider**, or both. This repository holds the MVP
+backend.
 
 What the MVP does is in [`docs/homa-mvp-features.md`](docs/homa-mvp-features.md) (v1.0, 81 rules). How it is built is in
 [`docs/homa-mvp-backend-development-plan.md`](docs/homa-mvp-backend-development-plan.md): 7 bounded contexts, 16
@@ -21,6 +22,7 @@ src/main/java/com/homa/
   shared/outbox/             the outbox, in-process delivery after the commit, and the processed-message store
   shared/push/               PushSender: tells a person something on their phone (logs only, until a service is chosen)
   provider/                  the Provider context (slice 1): domain, usecase and infra, with its own ie/events
+  customer/                  the Customer context (slice 2): a customer's profile, home address, photo and terms acceptance
   app/                       composition root: HomaApplication, wiring, the outbox relay, GET /health
   ...                        the other six contexts are added slice by slice, each with domain, usecase and infra
 src/main/resources/db/migration/   Flyway migrations
@@ -65,9 +67,10 @@ the feature that needs it is used. Settings are read from the environment (Sprin
 |---|---|
 | `homa.provider.identity-number-key` | Required. Base64, at least 32 bytes. Encrypts the identity numbers and makes the hash that recognises a person. Losing it makes every stored number unreadable. |
 | `homa.provider.support-agents` | Support agents' emails, comma separated. Only they can read an identity number, and each read is recorded. |
-| `homa.signin.google.audience`, `homa.signin.apple.audience` | Homa's client ID with each sign-in provider. A provider with none is not accepted. |
+| `homa.signin.google.audience`, `homa.signin.apple.audience` | Homa's client ID with Google and with Apple. A sign-in with none configured is not accepted. |
 | `homa.gateway.identity.*`, `homa.gateway.payments.*`, `homa.gateway.calendar.*` | `url` and `api-key` of the gateway in front of each external service. The vendors are not chosen, so each gateway speaks a small JSON contract, described in the client's class comment under `provider/infra/transport/client`. |
 | `homa.provider.calendar-sync-delay`, `homa.provider.calendar-horizon` | How often calendars are read (default 15 minutes) and how far ahead (default 60 days). |
+| `homa.customer.terms-version` | Required once customers register. The version of the Terms of Service a customer agrees to; there is no default. |
 
 Every `usecase/port/in` bean is wrapped in a transaction in `app/` (`TransactionalUsecases`), because the usecase layer
 knows no framework. One call to a port is one transaction.
@@ -85,7 +88,7 @@ in the handler's transaction, so a replay changes nothing.
 Every rule ID on the features page is tested by at least one test tagged with it, such as `@Tag("CHANGE-5")`.
 
 Test method names are camelCase sentences in the language of the features page: the people (`azmanAddsSiti…`), the
-words of the domain (owner, helper, provider, payout account, reservable) and what should happen, not how it is built.
+words of the domain (customer, provider, helper, payout account, reservable) and what should happen, not how it is built.
 They name behaviour, such as `aForeignerCannotOpenAProviderAndNothingIsKept`, never `testOnboard` or `returns422`.
 Write amounts and acronyms as words (`Rm25`, not `RM25`). `tools/rule_tags.py` fails a name that is not camelCase, starts
 with `test`, or has such a capital run. Anything under "Not in the MVP" stays out of the code completely.
@@ -95,7 +98,7 @@ with `test`, or has such a capital run. Anything under "Not in the MVP" stays ou
 | Slice | Delivers | Status |
 |---|---|---|
 | 0 | Skeleton: Maven build, kernel, ArchUnit, PIT, CRAP gate, rule-tag check, CI, outbox and relay, health endpoint | Done |
-| 1 | Provider ready: sign-in, verified owners and helpers, offering, payout account, calendars, find and page | Done |
+| 1 | Provider ready: sign-in, verified providers and helpers, offering, payout account, calendars, find and page | Done |
 | 2 | Reserve and pay | Not started |
 | 3 | Job done and paid | Not started |
 | 4 | Change or cancel | Not started |

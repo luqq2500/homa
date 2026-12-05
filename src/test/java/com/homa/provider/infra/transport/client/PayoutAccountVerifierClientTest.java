@@ -16,7 +16,7 @@ class PayoutAccountVerifierClientTest {
     @Test
     @Tag("SETUP-2")
     @Tag("SETUP-6")
-    void theOwnersNameAndNumberAreUsedToCheckWhoHoldsTheAccount() {
+    void theProvidersNameAndNumberAreUsedToCheckWhoHoldsTheAccount() {
         try (StubGateway gateway = new StubGateway()
                 .answers("/payout-accounts/check", 200, "{\"accountReference\": \"acct_maybank\", \"holderMatches\": true}")) {
             PayoutAccountVerifierClient client = new PayoutAccountVerifierClient(gateway.url(), "secret-key");
@@ -32,12 +32,12 @@ class PayoutAccountVerifierClientTest {
 
     @Test
     @Tag("SETUP-2")
-    void anAccountHeldBySomeoneElseIsReportedAsNotTheOwners() {
+    void anAccountHeldBySomeoneElseIsReportedAsNotTheProviders() {
         try (StubGateway gateway = new StubGateway()
                 .answers("/payout-accounts/check", 200, "{\"accountReference\": \"acct_cimb\", \"holderMatches\": false}")) {
             PayoutAccountVerifierClient client = new PayoutAccountVerifierClient(gateway.url(), "k");
 
-            assertThat(client.check("tok", "Azman", new IdentityNumber("800101141234")).heldInOwnersName()).isFalse();
+            assertThat(client.check("tok", "Azman", new IdentityNumber("800101141234")).heldByProvider()).isFalse();
         }
     }
 

@@ -20,18 +20,18 @@ public final class Scenes {
     private Scenes() {}
 
     /** Aisyah, who lives in Salak Tinggi. */
-    public static HomeownerProfile aisyah() {
-        return new HomeownerProfile(
-                new HomeownerId("aisyah-1"),
+    public static CustomerProfile aisyah() {
+        return new CustomerProfile(
+                new CustomerId("aisyah-1"),
                 "GOOGLE:google-aisyah",
                 new HomeAddress("12 Jalan Salak 3", "Salak Tinggi", "Guardhouse: say unit B-12-3"),
                 MONDAY_20_00);
     }
 
     /** Mei, who also lives in Salak Tinggi. */
-    public static HomeownerProfile mei() {
-        return new HomeownerProfile(
-                new HomeownerId("mei-1"),
+    public static CustomerProfile mei() {
+        return new CustomerProfile(
+                new CustomerId("mei-1"),
                 "GOOGLE:google-mei",
                 new HomeAddress("8 Jalan Cempaka 2", "Salak Tinggi", "Blue gate"),
                 MONDAY_20_00);
@@ -51,10 +51,10 @@ public final class Scenes {
         return checkout(aisyah(), ProviderTermsBuilder.kemasHome().build(), 10, 4, 2);
     }
 
-    public static Checkout checkout(HomeownerProfile homeowner, ProviderTerms provider, int startHour, int hours, int helpers) {
+    public static Checkout checkout(CustomerProfile customer, ProviderTerms provider, int startHour, int hours, int helpers) {
         return Checkout.start(
                 ReservationId.generate(),
-                homeowner,
+                customer,
                 provider,
                 Set.of("kitchen cleaning", "laundry folding"),
                 SATURDAY,

@@ -32,14 +32,14 @@ class ProviderTest {
 
     @Test
     @Tag("SETUP-1")
-    void aProviderBelongsToItsOneOwner() {
+    void aProviderBelongsToItsOneProvider() {
         ProviderId id = ProviderId.generate();
 
         Provider kemasHome = Provider.open(id, "Kemas Home", azman, new SignInSubject(SignInProvider.APPLE, "a-1"));
 
         assertThat(kemasHome.id()).isEqualTo(id);
         assertThat(kemasHome.name()).isEqualTo("Kemas Home");
-        assertThat(kemasHome.ownerId()).isEqualTo(azman.id());
+        assertThat(kemasHome.personId()).isEqualTo(azman.id());
         assertThat(kemasHome.helpers()).isEmpty();
         assertThat(kemasHome.payoutAccount()).isEmpty();
         assertThat(kemasHome.reservable()).isFalse();
@@ -67,7 +67,7 @@ class ProviderTest {
 
     @Test
     @Tag("SETUP-1")
-    void aProviderNeedsANameAndAnOwner() {
+    void aProviderNeedsANameAndAnProvider() {
         SignInSubject subject = new SignInSubject(SignInProvider.GOOGLE, "g");
 
         assertThatThrownBy(() -> Provider.open(ProviderId.generate(), " ", azman, subject))
@@ -78,7 +78,7 @@ class ProviderTest {
                 .withMessage("id");
         assertThatNullPointerException()
                 .isThrownBy(() -> Provider.restore(ProviderId.generate(), "Kemas Home", null, subject, List.of(), null))
-                .withMessage("ownerId");
+                .withMessage("personId");
         assertThatNullPointerException()
                 .isThrownBy(() -> Provider.open(ProviderId.generate(), "Kemas Home", azman, null))
                 .withMessage("signInSubject");
@@ -120,13 +120,13 @@ class ProviderTest {
 
     @Test
     @Tag("SETUP-2")
-    void aPayoutAccountNotInTheOwnersNameIsNotVerified() {
+    void aPayoutAccountNotInTheProvidersNameIsNotVerified() {
         Provider kemasHome = kemasHome();
         kemasHome.changePayoutAccount(maybank);
 
         assertThatThrownBy(() -> kemasHome.verifyPayoutAccount(maybank, false))
                 .isInstanceOf(ProviderRuleViolation.class)
-                .hasMessage("The payout account must be in the owner's name");
+                .hasMessage("The payout account must be in the provider's own name");
         assertThat(kemasHome.payoutAccount()).contains(new PayoutAccount(maybank, false));
     }
 
@@ -219,10 +219,10 @@ class ProviderTest {
 
     @Test
     @Tag("TEAM-2")
-    void theOwnerCanAlsoWorkAsAHelperInTheirOwnTeam() {
+    void theProviderCanAlsoWorkAsAHelperInTheirOwnTeam() {
         Provider kemasHome = kemasHomeOnTheMap();
 
-        kemasHome.ownerJoinsAsHelper();
+        kemasHome.providerJoinsAsHelper();
 
         assertThat(kemasHome.helpers())
                 .containsExactly(new Helper(siti, HelperStatus.ACTIVE), new Helper(azman.id(), HelperStatus.ACTIVE));
@@ -231,12 +231,12 @@ class ProviderTest {
 
     @Test
     @Tag("TEAM-2")
-    void theOwnerAloneIsEnoughToBeReserved() {
+    void theProviderAloneIsEnoughToBeReserved() {
         Provider kemasHome = kemasHome();
         kemasHome.changePayoutAccount(maybank);
         kemasHome.verifyPayoutAccount(maybank, true);
 
-        kemasHome.ownerJoinsAsHelper();
+        kemasHome.providerJoinsAsHelper();
 
         assertThat(kemasHome.reservable()).isTrue();
     }
@@ -353,7 +353,7 @@ class ProviderTest {
 
     @Test
     @Tag("TEAM-1")
-    void theOwnerAndEveryoneOnTheTeamBelongToTheProviderButARemovedHelperDoesNot() {
+    void theProviderAndEveryoneOnTheTeamBelongToItButARemovedHelperDoesNot() {
         Provider kemasHome = kemasHomeOnTheMap();
         kemasHome.addHelper(nurul);
         kemasHome.deactivateHelper(nurul);
@@ -385,7 +385,7 @@ class ProviderTest {
 
         assertThat(restored.id()).isEqualTo(id);
         assertThat(restored.name()).isEqualTo("Kemas Home");
-        assertThat(restored.ownerId()).isEqualTo(azman.id());
+        assertThat(restored.personId()).isEqualTo(azman.id());
         assertThat(restored.signInSubject()).isEqualTo(subject);
         assertThat(restored.helpers()).isEqualTo(team);
         assertThat(restored.payoutAccount()).contains(new PayoutAccount(cimb, true));

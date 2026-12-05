@@ -10,7 +10,7 @@ import java.time.Instant;
 import java.util.List;
 
 /**
- * Talks to the calendar gateway, which fronts the calendar providers and keeps the owner's access to them.
+ * Talks to the calendar gateway, which fronts the calendar services and keeps the provider's access to them.
  *
  * <pre>
  * POST /calendars/connect  {"authorizationCode": "..."}  -> {"calendarReference": "cal_..."}

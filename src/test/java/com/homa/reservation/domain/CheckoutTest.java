@@ -41,7 +41,7 @@ class CheckoutTest {
         assertThat(checkout.jobs()).containsExactlyInAnyOrder("kitchen cleaning", "laundry folding");
         assertThat(checkout.job()).isEqualTo(Scenes.saturday(10, 14));
         assertThat(checkout.terms().helpers()).isEqualTo(2);
-        assertThat(checkout.homeownerId()).isEqualTo(aisyah().id());
+        assertThat(checkout.customerId()).isEqualTo(aisyah().id());
         assertThat(checkout.providerId()).isEqualTo(KEMAS_HOME.id());
         assertThat(checkout.startedAt()).isEqualTo(MONDAY_20_00);
     }
@@ -264,7 +264,7 @@ class CheckoutTest {
     void theCheckoutKeepsTheAddressShownAtCheckoutWhenAisyahMovesHouseAfterwards() {
         Checkout atCheckout = Scenes.aisyahsCheckout();
 
-        HomeownerProfile movedToCyberjaya = new HomeownerProfile(
+        CustomerProfile movedToCyberjaya = new CustomerProfile(
                 aisyah().id(), aisyah().account(), new HomeAddress("1 Jalan Baru", "Cyberjaya", "Gate B"), MONDAY_20_00);
         Checkout afterMoving = Scenes.checkout(movedToCyberjaya, KEMAS_HOME, 10, 4, 2);
 
@@ -278,7 +278,7 @@ class CheckoutTest {
         Checkout checkout = Scenes.aisyahsCheckout();
 
         Checkout restored = Checkout.restore(
-                checkout.id(), checkout.homeownerId(), checkout.providerId(), checkout.jobs(), checkout.job(),
+                checkout.id(), checkout.customerId(), checkout.providerId(), checkout.jobs(), checkout.job(),
                 checkout.address(), checkout.terms(), checkout.total(), checkout.startedAt());
 
         assertThat(restored).usingRecursiveComparison().isEqualTo(checkout);
@@ -290,7 +290,7 @@ class CheckoutTest {
         Checkout ok = Scenes.aisyahsCheckout();
         TimeInterval job = ok.job();
 
-        assertThatThrownBy(() -> Checkout.restore(ok.id(), ok.homeownerId(), ok.providerId(), Set.of(), job,
+        assertThatThrownBy(() -> Checkout.restore(ok.id(), ok.customerId(), ok.providerId(), Set.of(), job,
                         ok.address(), ok.terms(), ok.total(), ok.startedAt()))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("A reservation has at least one job");

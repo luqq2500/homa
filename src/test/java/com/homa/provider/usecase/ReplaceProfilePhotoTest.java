@@ -30,7 +30,7 @@ class ReplaceProfilePhotoTest {
     @Test
     @Tag("SETUP-4")
     void aNewPhotoThatIsVerifiedReplacesTheOldOne() {
-        String azman = world.azmanOpensKemasHome().ownerId();
+        String azman = world.azmanOpensKemasHome().personId();
 
         ReplaceProfilePhotoResponse response = world.photoReplacer.replace(
                 new ReplaceProfilePhotoRequest(GOOGLE, AZMAN, azman, "photos/azman-2"));
@@ -44,7 +44,7 @@ class ReplaceProfilePhotoTest {
     @Test
     @Tag("SETUP-4")
     void aNewPhotoThatIsNotVerifiedLeavesTheOldPhotoInUse() {
-        String azman = world.azmanOpensKemasHome().ownerId();
+        String azman = world.azmanOpensKemasHome().personId();
         world.verification.faceWillNotMatch();
 
         ReplaceProfilePhotoResponse response = world.photoReplacer.replace(
@@ -57,7 +57,7 @@ class ReplaceProfilePhotoTest {
 
     @Test
     @Tag("SETUP-4")
-    void theOwnerCanReplaceAHelpersPhoto() {
+    void theProviderCanReplaceAHelpersPhoto() {
         world.azmanOpensKemasHome();
         String siti = world.azmanAddsSiti();
 

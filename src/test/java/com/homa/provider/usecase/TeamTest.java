@@ -63,7 +63,7 @@ class TeamTest {
     @Test
     @Tag("TEAM-1")
     @Tag("SETUP-3")
-    void onlyTheOwnerOfAProviderCanAddHelpers() {
+    void onlyTheProviderOfAProviderCanAddHelpers() {
         world.azmanOpensKemasHome();
         world.verification.finished("v-siti", CheckBuilder.siti().build());
 
@@ -88,7 +88,7 @@ class TeamTest {
     @Tag("TEAM-2")
     void azmanSometimesJoinsJobsAsAHelperWhenNurulIsOnLeave() {
         ProviderId id = new ProviderId(world.azmanOpensKemasHome().providerId());
-        PersonId azmanId = kemasHome(id).ownerId();
+        PersonId azmanId = kemasHome(id).personId();
 
         world.helperJoiner.join(new JoinAsHelperRequest(GOOGLE, AZMAN));
 

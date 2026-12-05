@@ -14,7 +14,7 @@ import java.util.Objects;
 /**
  * One provider's time: when it works, when its external calendars say it is busy, and the time held by every Requested
  * or Reserved reservation, from the job start until the job end plus the buffer (RES-10). A provider has one
- * reservation at a time. Claims are decided here in the order they are recorded, so when several homeowners pay for the
+ * reservation at a time. Claims are decided here in the order they are recorded, so when several customers pay for the
  * same time, the first confirmed payment wins (RES-12).
  */
 public final class ProviderSchedule {

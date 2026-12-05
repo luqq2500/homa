@@ -24,14 +24,14 @@ class JdbcProvidersTest {
 
     @Test
     @Tag("SETUP-1")
-    void aSavedProviderComesBackWithItsOwnerAndSignIn() {
+    void aSavedProviderComesBackWithItsPersonAndSignIn() {
         Provider kemasHome = db.savedKemasHome();
 
         Provider found = db.providers.findById(kemasHome.id()).orElseThrow();
 
         assertThat(found.id()).isEqualTo(kemasHome.id());
         assertThat(found.name()).isEqualTo("Kemas Home");
-        assertThat(found.ownerId()).isEqualTo(kemasHome.ownerId());
+        assertThat(found.personId()).isEqualTo(kemasHome.personId());
         assertThat(found.signInSubject()).isEqualTo(new SignInSubject(SignInProvider.GOOGLE, "google-azman"));
         assertThat(found.helpers()).isEmpty();
         assertThat(found.payoutAccount()).isEmpty();
@@ -63,7 +63,7 @@ class JdbcProvidersTest {
         db.persons.save(nurul);
         kemasHome.addHelper(nurul.id());
         kemasHome.addHelper(siti.id());
-        kemasHome.ownerJoinsAsHelper();
+        kemasHome.providerJoinsAsHelper();
         kemasHome.deactivateHelper(siti.id());
         kemasHome.removeHelper(nurul.id());
         db.providers.save(kemasHome);
@@ -74,7 +74,7 @@ class JdbcProvidersTest {
                 .containsExactly(
                         new Helper(nurul.id(), HelperStatus.REMOVED),
                         new Helper(siti.id(), HelperStatus.INACTIVE),
-                        new Helper(kemasHome.ownerId(), HelperStatus.ACTIVE));
+                        new Helper(kemasHome.personId(), HelperStatus.ACTIVE));
         assertThat(found.activeHelperCount()).isEqualTo(1);
     }
 

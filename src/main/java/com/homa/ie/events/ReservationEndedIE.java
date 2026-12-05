@@ -6,15 +6,15 @@ import java.time.Instant;
 
 /**
  * A reservation ended without being completed. {@code status} is WITHDRAWN, DECLINED, EXPIRED or CANCELLED. The money
- * outcome says what the homeowner gets back and what the provider earns, and the two always add up to the total.
+ * outcome says what the customer gets back and what the provider earns, and the two always add up to the total.
  */
 public record ReservationEndedIE(
         String eventId,
         Instant occurredAt,
         String reservationId,
-        String homeownerId,
+        String customerId,
         String providerId,
         String status,
-        Money homeownerRefund,
+        Money customerRefund,
         Money providerEarning)
         implements ReservationIE {}

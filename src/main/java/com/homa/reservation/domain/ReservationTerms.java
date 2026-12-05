@@ -5,7 +5,7 @@ import java.time.Duration;
 import java.util.Objects;
 
 /**
- * What a reservation was priced and checked against when the homeowner started the checkout: the provider's rate,
+ * What a reservation was priced and checked against when the customer started the checkout: the provider's rate,
  * travel fee, acceptance policy, minimum notice and buffer, the helpers chosen, and Homa's values. It never changes
  * afterwards, so a later change to the provider's terms or Homa's values does not touch the reservation (P3, RES-9).
  */

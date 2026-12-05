@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
-/** Slice 1's exit check, through the real HTTP API: Kemas Home is live and found by a Salak Tinggi homeowner. */
+/** Slice 1's exit check, through the real HTTP API: Kemas Home is live and found by a Salak Tinggi customer. */
 class ProviderReadyTest {
 
     private static HomaApp app;
@@ -39,7 +39,7 @@ class ProviderReadyTest {
     @Tag("OFFER-1")
     @Tag("FIND-1")
     @Tag("FIND-2")
-    void kemasHomeIsLiveAndFoundByAHomeownerInSalakTinggi() {
+    void kemasHomeIsLiveAndFoundByACustomerInSalakTinggi() {
         String azman = app.azman();
 
         // Azman signs in with Google, verifies with his MyKad and opens Kemas Home.
@@ -81,7 +81,7 @@ class ProviderReadyTest {
         assertThat(page.json().get("travelFeeSen").asLong()).isEqualTo(2000);
         assertThat(page.json().get("acceptancePolicy").asString()).isEqualTo("REQUEST");
 
-        // No homeowner or provider response carries anyone's MyKad number (SETUP-6).
+        // No customer or provider response carries anyone's MyKad number (SETUP-6).
         for (Response response : new Response[] {opened, payout, siti, found, page}) {
             assertThat(response.body()).doesNotContain("800101", "950310", "141234", "105678");
         }

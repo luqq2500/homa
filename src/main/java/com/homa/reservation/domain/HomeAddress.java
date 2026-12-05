@@ -1,6 +1,6 @@
 package com.homa.reservation.domain;
 
-/** Where the job is, as the homeowner gave it: the address, its city and the note for arriving (RES-1). */
+/** Where the job is, as the customer gave it: the address, its city and the note for arriving (RES-1). */
 public record HomeAddress(String address, String city, String arrivalNote) {
 
     public HomeAddress {

@@ -164,7 +164,7 @@ class ReservationTest {
 
         assertThat(reservation.status()).isEqualTo(ReservationStatus.EXPIRED);
         assertThat(reservation.endedAt()).contains(TUESDAY_20_00.plusSeconds(1));
-        assertThat(outcome.homeownerRefund()).isEqualTo(Money.ofRinggit(220));
+        assertThat(outcome.customerRefund()).isEqualTo(Money.ofRinggit(220));
         assertThat(outcome.providerEarning()).isEqualTo(Money.ofSen(0));
     }
 
@@ -225,7 +225,7 @@ class ReservationTest {
 
         assertThat(reservation.status()).isEqualTo(ReservationStatus.WITHDRAWN);
         assertThat(reservation.endedAt()).contains(mondayNine);
-        assertThat(outcome.homeownerRefund()).isEqualTo(Money.ofRinggit(220));
+        assertThat(outcome.customerRefund()).isEqualTo(Money.ofRinggit(220));
         assertThat(outcome.providerEarning()).isEqualTo(Money.ofSen(0));
         assertThat(outcome.total()).isEqualTo(reservation.total());
     }

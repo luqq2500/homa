@@ -58,16 +58,16 @@ public final class JdbcProviders implements ProviderRepository {
     public void save(Provider provider) {
         PayoutAccount account = provider.payoutAccount().orElse(null);
         jdbc.sql("""
-                        INSERT INTO provider (id, name, owner_id, sign_in_provider, sign_in_subject,
+                        INSERT INTO provider (id, name, person_id, sign_in_provider, sign_in_subject,
                                               payout_account_reference, payout_account_verified)
-                        VALUES (:id, :name, :owner, :signInProvider, :signInSubject, :accountReference, :accountVerified)
+                        VALUES (:id, :name, :provider, :signInProvider, :signInSubject, :accountReference, :accountVerified)
                         ON CONFLICT (id) DO UPDATE SET
                             name = EXCLUDED.name,
                             payout_account_reference = EXCLUDED.payout_account_reference,
                             payout_account_verified = EXCLUDED.payout_account_verified""")
                 .param("id", provider.id().value())
                 .param("name", provider.name())
-                .param("owner", provider.ownerId().value())
+                .param("provider", provider.personId().value())
                 .param("signInProvider", provider.signInSubject().provider().name())
                 .param("signInSubject", provider.signInSubject().subject())
                 .param("accountReference", account == null ? null : account.reference().value())
@@ -99,7 +99,7 @@ public final class JdbcProviders implements ProviderRepository {
         return Provider.restore(
                 new ProviderId(id),
                 rs.getString("name"),
-                new PersonId(rs.getString("owner_id")),
+                new PersonId(rs.getString("person_id")),
                 new SignInSubject(SignInProvider.valueOf(rs.getString("sign_in_provider")), rs.getString("sign_in_subject")),
                 team,
                 reference == null ? null : new PayoutAccount(new AccountReference(reference), rs.getBoolean("payout_account_verified")));

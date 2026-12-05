@@ -54,7 +54,7 @@ public final class RunningHoma implements AutoCloseable {
                         "--spring.datasource.password=" + PostgresTestDatabase.password(),
                         "--spring.datasource.hikari.connection-timeout=2000",
                         "--homa.provider.identity-number-key=" + key,
-                        "--homa.homeowner.terms-version=" + TERMS_VERSION,
+                        "--homa.customer.terms-version=" + TERMS_VERSION,
                         "--homa.provider.support-agents=" + SUPPORT_EMAIL,
                         "--homa.provider.calendar-sync-delay=PT1H",
                         "--homa.signin.google.audience=" + TestSignIn.CLIENT,

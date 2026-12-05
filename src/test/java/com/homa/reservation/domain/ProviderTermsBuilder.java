@@ -16,7 +16,7 @@ import java.util.Set;
  */
 public record ProviderTermsBuilder(
         ProviderId id,
-        String ownerAccount,
+        String providerAccount,
         boolean reservable,
         Set<String> jobs,
         Set<String> cities,
@@ -63,57 +63,57 @@ public record ProviderTermsBuilder(
     }
 
     public ProviderTermsBuilder instant() {
-        return new ProviderTermsBuilder(id, ownerAccount, reservable, jobs, cities, hourlyRate, travelFee,
+        return new ProviderTermsBuilder(id, providerAccount, reservable, jobs, cities, hourlyRate, travelFee,
                 AcceptancePolicy.INSTANT, minimumNotice, buffer, minimumHelpers, minimumDuration, activeHelpers, asOf);
     }
 
     public ProviderTermsBuilder notReservable() {
-        return new ProviderTermsBuilder(id, ownerAccount, false, jobs, cities, hourlyRate, travelFee, policy,
+        return new ProviderTermsBuilder(id, providerAccount, false, jobs, cities, hourlyRate, travelFee, policy,
                 minimumNotice, buffer, minimumHelpers, minimumDuration, activeHelpers, asOf);
     }
 
     public ProviderTermsBuilder rate(Money rate) {
-        return new ProviderTermsBuilder(id, ownerAccount, reservable, jobs, cities, rate, travelFee, policy,
+        return new ProviderTermsBuilder(id, providerAccount, reservable, jobs, cities, rate, travelFee, policy,
                 minimumNotice, buffer, minimumHelpers, minimumDuration, activeHelpers, asOf);
     }
 
     public ProviderTermsBuilder serving(String... cities) {
-        return new ProviderTermsBuilder(id, ownerAccount, reservable, jobs, Set.of(cities), hourlyRate, travelFee,
+        return new ProviderTermsBuilder(id, providerAccount, reservable, jobs, Set.of(cities), hourlyRate, travelFee,
                 policy, minimumNotice, buffer, minimumHelpers, minimumDuration, activeHelpers, asOf);
     }
 
     public ProviderTermsBuilder minimumNotice(Duration notice) {
-        return new ProviderTermsBuilder(id, ownerAccount, reservable, jobs, cities, hourlyRate, travelFee, policy,
+        return new ProviderTermsBuilder(id, providerAccount, reservable, jobs, cities, hourlyRate, travelFee, policy,
                 notice, buffer, minimumHelpers, minimumDuration, activeHelpers, asOf);
     }
 
     public ProviderTermsBuilder buffer(Duration buffer) {
-        return new ProviderTermsBuilder(id, ownerAccount, reservable, jobs, cities, hourlyRate, travelFee, policy,
+        return new ProviderTermsBuilder(id, providerAccount, reservable, jobs, cities, hourlyRate, travelFee, policy,
                 minimumNotice, buffer, minimumHelpers, minimumDuration, activeHelpers, asOf);
     }
 
     public ProviderTermsBuilder minimumHelpers(int helpers) {
-        return new ProviderTermsBuilder(id, ownerAccount, reservable, jobs, cities, hourlyRate, travelFee, policy,
+        return new ProviderTermsBuilder(id, providerAccount, reservable, jobs, cities, hourlyRate, travelFee, policy,
                 minimumNotice, buffer, helpers, minimumDuration, activeHelpers, asOf);
     }
 
     public ProviderTermsBuilder minimumDuration(Duration duration) {
-        return new ProviderTermsBuilder(id, ownerAccount, reservable, jobs, cities, hourlyRate, travelFee, policy,
+        return new ProviderTermsBuilder(id, providerAccount, reservable, jobs, cities, hourlyRate, travelFee, policy,
                 minimumNotice, buffer, minimumHelpers, duration, activeHelpers, asOf);
     }
 
     public ProviderTermsBuilder activeHelpers(int helpers) {
-        return new ProviderTermsBuilder(id, ownerAccount, reservable, jobs, cities, hourlyRate, travelFee, policy,
+        return new ProviderTermsBuilder(id, providerAccount, reservable, jobs, cities, hourlyRate, travelFee, policy,
                 minimumNotice, buffer, minimumHelpers, minimumDuration, helpers, asOf);
     }
 
     public ProviderTermsBuilder asOf(Instant asOf) {
-        return new ProviderTermsBuilder(id, ownerAccount, reservable, jobs, cities, hourlyRate, travelFee, policy,
+        return new ProviderTermsBuilder(id, providerAccount, reservable, jobs, cities, hourlyRate, travelFee, policy,
                 minimumNotice, buffer, minimumHelpers, minimumDuration, activeHelpers, asOf);
     }
 
     public ProviderTerms build() {
-        return new ProviderTerms(id, ownerAccount, reservable, jobs, cities, hourlyRate, travelFee, policy,
+        return new ProviderTerms(id, providerAccount, reservable, jobs, cities, hourlyRate, travelFee, policy,
                 minimumNotice, buffer, minimumHelpers, minimumDuration, activeHelpers, asOf);
     }
 }

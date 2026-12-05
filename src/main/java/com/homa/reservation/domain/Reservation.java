@@ -9,7 +9,7 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * A homeowner's paid claim on a provider's time. It exists only once the payment is confirmed, and starts Requested
+ * A customer's paid claim on a provider's time. It exists only once the payment is confirmed, and starts Requested
  * (RES-8). It is Reserved at once when the provider takes reservations Instant (RES-14), and when the provider accepts
  * it by the deadline when the provider takes Requests (RES-15). A reservation cannot be edited (CHANGE-1): the booking it
  * keeps, in {@link #checkout()}, never changes, and the only things that happen to it are the ones below.
@@ -89,19 +89,19 @@ public final class Reservation {
         status = ReservationStatus.RESERVED;
     }
 
-    /** The provider declines a request: the homeowner is refunded in full (HANDLE-1). */
+    /** The provider declines a request: the customer is refunded in full (HANDLE-1). */
     public MoneyOutcome decline(Instant now) {
         requireRequested("declined");
         return end(ReservationStatus.DECLINED, now);
     }
 
-    /** The homeowner withdraws a request for free: refunded in full (CHANGE-2). */
+    /** The customer withdraws a request for free: refunded in full (CHANGE-2). */
     public MoneyOutcome withdraw(Instant now) {
         requireRequested("withdrawn");
         return end(ReservationStatus.WITHDRAWN, now);
     }
 
-    /** A request the provider did not answer by its deadline expires, and the homeowner is refunded in full (RES-17). */
+    /** A request the provider did not answer by its deadline expires, and the customer is refunded in full (RES-17). */
     public MoneyOutcome expire(Instant now) {
         requireRequested("expired");
         if (!now.isAfter(acceptanceDeadline)) {

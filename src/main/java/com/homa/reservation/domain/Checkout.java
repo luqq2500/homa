@@ -12,7 +12,7 @@ import java.util.Set;
 import java.util.TreeSet;
 
 /**
- * A homeowner's quote for a provider's time: the jobs, the job time, the helpers, the address and the terms it was
+ * A customer's quote for a provider's time: the jobs, the job time, the helpers, the address and the terms it was
  * priced against, kept as they were when the checkout started (RES-9). It becomes a reservation only when the payment
  * is confirmed; until then it holds no time, so a checkout can be abandoned for free.
  */
@@ -21,7 +21,7 @@ public final class Checkout {
     private static final Duration STEP = Duration.ofMinutes(15);
 
     private final ReservationId id;
-    private final HomeownerId homeownerId;
+    private final CustomerId customerId;
     private final ProviderId providerId;
     private final Set<String> jobs;
     private final TimeInterval job;
@@ -32,7 +32,7 @@ public final class Checkout {
 
     private Checkout(
             ReservationId id,
-            HomeownerId homeownerId,
+            CustomerId customerId,
             ProviderId providerId,
             Set<String> jobs,
             TimeInterval job,
@@ -41,7 +41,7 @@ public final class Checkout {
             Money total,
             Instant startedAt) {
         this.id = Objects.requireNonNull(id, "id");
-        this.homeownerId = Objects.requireNonNull(homeownerId, "homeownerId");
+        this.customerId = Objects.requireNonNull(customerId, "customerId");
         this.providerId = Objects.requireNonNull(providerId, "providerId");
         this.jobs = Set.copyOf(jobs);
         if (this.jobs.isEmpty()) {
@@ -55,13 +55,13 @@ public final class Checkout {
     }
 
     /**
-     * Starts a checkout: the homeowner picks some of the provider's jobs, a date and start time (in Malaysian time),
+     * Starts a checkout: the customer picks some of the provider's jobs, a date and start time (in Malaysian time),
      * the hours and the helpers, and the address is the one on their profile (RES-3). Whether the provider is free
      * at that time is the provider's schedule to say.
      */
     public static Checkout start(
             ReservationId id,
-            HomeownerProfile homeowner,
+            CustomerProfile customer,
             ProviderTerms provider,
             Set<String> jobs,
             LocalDate date,
@@ -75,8 +75,8 @@ public final class Checkout {
         if (!provider.reservable()) {
             throw new ReservationRuleViolation("This provider cannot be reserved right now");
         }
-        if (!provider.cities().contains(homeowner.address().city())) {
-            throw new ReservationRuleViolation("This provider does not serve " + homeowner.address().city());
+        if (!provider.cities().contains(customer.address().city())) {
+            throw new ReservationRuleViolation("This provider does not serve " + customer.address().city());
         }
         requireHelpersWithinWhatTheProviderCanSend(provider, helpers);
         requireAValidLength(provider, length);
@@ -95,7 +95,7 @@ public final class Checkout {
                 provider.buffer(),
                 homa);
         return new Checkout(
-                id, homeowner.id(), provider.id(), jobs, job, homeowner.address(), terms, terms.total(length), now);
+                id, customer.id(), provider.id(), jobs, job, customer.address(), terms, terms.total(length), now);
     }
 
     private static void requireJobsTheProviderOffers(ProviderTerms provider, Set<String> jobs) {
@@ -133,7 +133,7 @@ public final class Checkout {
     /** Rebuilds a stored checkout. */
     public static Checkout restore(
             ReservationId id,
-            HomeownerId homeownerId,
+            CustomerId customerId,
             ProviderId providerId,
             Set<String> jobs,
             TimeInterval job,
@@ -141,15 +141,15 @@ public final class Checkout {
             ReservationTerms terms,
             Money total,
             Instant startedAt) {
-        return new Checkout(id, homeownerId, providerId, jobs, job, address, terms, total, startedAt);
+        return new Checkout(id, customerId, providerId, jobs, job, address, terms, total, startedAt);
     }
 
     public ReservationId id() {
         return id;
     }
 
-    public HomeownerId homeownerId() {
-        return homeownerId;
+    public CustomerId customerId() {
+        return customerId;
     }
 
     public ProviderId providerId() {

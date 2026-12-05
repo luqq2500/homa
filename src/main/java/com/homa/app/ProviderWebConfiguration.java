@@ -3,9 +3,9 @@ package com.homa.app;
 import com.homa.shared.security.SignInTokenVerifier;
 import com.homa.provider.infra.security.SignedInResolver;
 import com.homa.provider.infra.transport.ProviderExceptionHandler;
-import com.homa.provider.infra.transport.controller.HomeownerProviderController;
-import com.homa.provider.infra.transport.controller.OwnerProviderController;
-import com.homa.provider.infra.transport.controller.OwnerTeamController;
+import com.homa.provider.infra.transport.controller.CustomerProviderController;
+import com.homa.provider.infra.transport.controller.ProviderController;
+import com.homa.provider.infra.transport.controller.ProviderTeamController;
 import com.homa.provider.infra.transport.controller.SupportIdentityController;
 import com.homa.provider.usecase.port.in.CalendarConnector;
 import com.homa.provider.usecase.port.in.HelperAdder;
@@ -14,7 +14,7 @@ import com.homa.provider.usecase.port.in.HelperReactivator;
 import com.homa.provider.usecase.port.in.HelperRemover;
 import com.homa.provider.usecase.port.in.IdentityNumberRevealer;
 import com.homa.provider.usecase.port.in.OfferingEditor;
-import com.homa.provider.usecase.port.in.OwnerHelperJoiner;
+import com.homa.provider.usecase.port.in.ProviderHelperJoiner;
 import com.homa.provider.usecase.port.in.PayoutAccountChanger;
 import com.homa.provider.usecase.port.in.ProfilePhotoReplacer;
 import com.homa.provider.usecase.port.in.ProviderFinder;
@@ -58,29 +58,29 @@ class ProviderWebConfiguration implements WebMvcConfigurer {
     }
 
     @Bean
-    OwnerProviderController ownerProviderController(
+    ProviderController providerController(
             ProviderOnboarder onboarder,
             OfferingEditor offerings,
             WorkingHoursSetter workingHours,
             CalendarConnector calendars,
             PayoutAccountChanger payoutAccounts) {
-        return new OwnerProviderController(onboarder, offerings, workingHours, calendars, payoutAccounts);
+        return new ProviderController(onboarder, offerings, workingHours, calendars, payoutAccounts);
     }
 
     @Bean
-    OwnerTeamController ownerTeamController(
+    ProviderTeamController providerTeamController(
             HelperAdder adder,
-            OwnerHelperJoiner joiner,
+            ProviderHelperJoiner joiner,
             HelperDeactivator deactivator,
             HelperReactivator reactivator,
             HelperRemover remover,
             ProfilePhotoReplacer photos) {
-        return new OwnerTeamController(adder, joiner, deactivator, reactivator, remover, photos);
+        return new ProviderTeamController(adder, joiner, deactivator, reactivator, remover, photos);
     }
 
     @Bean
-    HomeownerProviderController homeownerProviderController(ProviderFinder finder, ProviderPageViewer pages) {
-        return new HomeownerProviderController(finder, pages);
+    CustomerProviderController customerProviderController(ProviderFinder finder, ProviderPageViewer pages) {
+        return new CustomerProviderController(finder, pages);
     }
 
     @Bean

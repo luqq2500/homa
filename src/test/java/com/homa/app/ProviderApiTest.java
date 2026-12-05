@@ -49,7 +49,7 @@ class ProviderApiTest {
 
     @Test
     @Tag("SETUP-9")
-    void anOwnerMustBeSignedInToActOnTheirProvider() {
+    void anProviderMustBeSignedInToActOnTheirProvider() {
         Response response = app.homa.post("/provider", null, KEMAS_HOME);
 
         assertThat(response.status()).isEqualTo(401);
@@ -75,7 +75,7 @@ class ProviderApiTest {
     @Test
     @Tag("SETUP-9")
     @Tag("SETUP-3")
-    void anOwnerIsKnownByTheirGoogleAccount() {
+    void anProviderIsKnownByTheirGoogleAccount() {
         app.openKemasHome();
 
         Response otherAccount = app.homa.put("/provider/offering", app.zainab(), HomaApp.kemasHomeOffering());
@@ -86,7 +86,7 @@ class ProviderApiTest {
 
     @Test
     @Tag("FIND-1")
-    void homeownersLookAtProvidersWithoutSigningIn() {
+    void customersLookAtProvidersWithoutSigningIn() {
         assertThat(app.homa.get("/providers?city=Salak%20Tinggi", null).status()).isEqualTo(200);
     }
 
@@ -130,7 +130,7 @@ class ProviderApiTest {
     }
 
     @Test
-    void whenTheIdentityServiceFailsTheOwnerIsToldToTryAgainAndNothingInternalLeaks() {
+    void whenTheIdentityServiceFailsTheProviderIsToldToTryAgainAndNothingInternalLeaks() {
         Response response = app.homa.post(
                 "/provider", app.azman(), "{\"providerName\": \"Kemas Home\", \"verificationId\": \"v-gateway-down\"}");
 
@@ -213,7 +213,7 @@ class ProviderApiTest {
 
     @Test
     @Tag("TEAM-2")
-    void ownersTeamChangesStepByStep() {
+    void providersTeamChangesStepByStep() {
         app.openKemasHome();
         app.homa.put("/provider/payout-account", app.azman(), HomaApp.BANK_ACCOUNT);
         String siti = app.homa
@@ -252,11 +252,11 @@ class ProviderApiTest {
 
     @Test
     @Tag("TEAM-3")
-    void theOwnerCanJoinTheirOwnTeamAsAHelper() {
+    void theProviderCanJoinTheirOwnTeamAsAHelper() {
         app.openKemasHome();
         app.homa.put("/provider/payout-account", app.azman(), HomaApp.BANK_ACCOUNT);
 
-        assertThat(app.homa.post("/provider/team/owner", app.azman(), null).status()).isEqualTo(204);
+        assertThat(app.homa.post("/provider/team/self", app.azman(), null).status()).isEqualTo(204);
 
         assertThat(app.homa.get("/providers?city=Salak%20Tinggi", null).json().get("providers")).hasSize(1);
     }
@@ -292,13 +292,13 @@ class ProviderApiTest {
 
     @Test
     @Tag("SETUP-2")
-    void aPayoutAccountThatIsNotInTheOwnersNameIsNotAccepted() {
+    void aPayoutAccountThatIsNotInTheProvidersNameIsNotAccepted() {
         app.openKemasHome();
 
         Response response = app.homa.put("/provider/payout-account", app.azman(), "{\"accountToken\": \"tok_someone_else\"}");
 
         assertThat(response.status()).isEqualTo(422);
-        assertThat(message(response)).isEqualTo("The payout account must be in the owner's name");
+        assertThat(message(response)).isEqualTo("The payout account must be in the provider's own name");
     }
 
     // Calendars
@@ -362,7 +362,7 @@ class ProviderApiTest {
 
     @Test
     @Tag("SETUP-6")
-    void anOwnerCannotReadAnIdentityNumber() {
+    void anProviderCannotReadAnIdentityNumber() {
         app.openKemasHome();
         String azmanId = jdbc().sql("SELECT id FROM person").query(String.class).single();
 

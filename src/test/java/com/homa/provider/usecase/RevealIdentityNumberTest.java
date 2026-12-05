@@ -61,7 +61,7 @@ class RevealIdentityNumberTest {
 
     @Test
     @Tag("SETUP-6")
-    void noProviderOrHomeownerEverSeesAnIdentityNumber() {
+    void noProviderOrCustomerEverSeesAnIdentityNumber() {
         world.kemasHomeGoesLive();
         String everythingAProviderSees = world.providerPageViewer
                         .view(new ViewProviderPageRequest(

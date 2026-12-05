@@ -38,17 +38,17 @@ class OnboardProviderTest {
 
         Provider kemasHome = world.providers.findById(new ProviderId(opened.providerId())).orElseThrow();
         assertThat(kemasHome.name()).isEqualTo("Kemas Home");
-        assertThat(kemasHome.ownerId()).isEqualTo(new PersonId(opened.ownerId()));
+        assertThat(kemasHome.personId()).isEqualTo(new PersonId(opened.personId()));
         assertThat(kemasHome.signInSubject()).isEqualTo(new SignInSubject(SignInProvider.GOOGLE, AZMAN));
         assertThat(kemasHome.reservable()).isFalse();
     }
 
     @Test
     @Tag("SETUP-5")
-    void homaHoldsTheOwnersNamePhotoVerificationResultAndNumber() {
+    void homaHoldsTheProvidersNamePhotoVerificationResultAndNumber() {
         OnboardProviderResponse opened = world.azmanOpensKemasHome();
 
-        Person azman = world.persons.findById(new PersonId(opened.ownerId())).orElseThrow();
+        Person azman = world.persons.findById(new PersonId(opened.personId())).orElseThrow();
         assertThat(azman.name()).isEqualTo("Azman");
         assertThat(azman.photo()).isEqualTo(new PhotoRef("photos/azman-1"));
         assertThat(azman.verifiedAt()).isEqualTo(CheckBuilder.NOW);
@@ -69,7 +69,7 @@ class OnboardProviderTest {
 
     @Test
     @Tag("SETUP-1")
-    void anOwnerUnderEighteenCannotOpenAProvider() {
+    void anProviderUnderEighteenCannotOpenAProvider() {
         LocalDate bornInMalaysiaOnTheDayAfterThisDateEighteenYearsAgo = LocalDate.of(2008, 12, 8);
         world.verification.finished(
                 "v-young", CheckBuilder.azman().bornOn(bornInMalaysiaOnTheDayAfterThisDateEighteenYearsAgo).build());
@@ -138,7 +138,7 @@ class OnboardProviderTest {
                 world.onboarder.onboard(new OnboardProviderRequest("APPLE", "apple-azman", "Azman Cleaning", "v-again"));
 
         assertThat(world.persons.count()).isEqualTo(1);
-        assertThat(world.persons.findById(new PersonId(second.ownerId())).orElseThrow().name())
+        assertThat(world.persons.findById(new PersonId(second.personId())).orElseThrow().name())
                 .isEqualTo("Azman bin Ali");
     }
 

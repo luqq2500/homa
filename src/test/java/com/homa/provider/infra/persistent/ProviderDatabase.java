@@ -41,9 +41,9 @@ final class ProviderDatabase {
         return savedProviderOf(azman, "Kemas Home", "google-azman");
     }
 
-    Provider savedProviderOf(Person owner, String name, String subject) {
+    Provider savedProviderOf(Person person, String name, String subject) {
         Provider provider = Provider.open(
-                ProviderId.generate(), name, owner, new SignInSubject(SignInProvider.GOOGLE, subject));
+                ProviderId.generate(), name, person, new SignInSubject(SignInProvider.GOOGLE, subject));
         providers.save(provider);
         return provider;
     }

@@ -61,14 +61,14 @@ class ChangePayoutAccountTest {
     @Test
     @Tag("SETUP-6")
     @Tag("SETUP-2")
-    void theBankChecksTheAccountAgainstTheOwnersNameAndNumber() {
+    void theBankChecksTheAccountAgainstTheProvidersNameAndNumber() {
         world.azmanOpensKemasHome();
 
         world.payoutAccountChanger.change(new ChangePayoutAccountRequest(GOOGLE, AZMAN, "maybank"));
 
         assertThat(world.payoutVerifier.lastToken()).isEqualTo("maybank");
-        assertThat(world.payoutVerifier.lastOwnerName()).isEqualTo("Azman");
-        assertThat(world.payoutVerifier.lastOwnerNumber()).isEqualTo(new IdentityNumber("800101141234"));
+        assertThat(world.payoutVerifier.lastPersonName()).isEqualTo("Azman");
+        assertThat(world.payoutVerifier.lastPersonNumber()).isEqualTo(new IdentityNumber("800101141234"));
     }
 
     @Test
@@ -82,7 +82,7 @@ class ChangePayoutAccountTest {
         assertThatThrownBy(() -> world.payoutAccountChanger.change(
                         new ChangePayoutAccountRequest(GOOGLE, AZMAN, "cimb")))
                 .isInstanceOf(ProviderRuleViolation.class)
-                .hasMessage("The payout account must be in the owner's name");
+                .hasMessage("The payout account must be in the provider's own name");
 
         assertThat(provider(id).payoutAccount())
                 .contains(new PayoutAccount(new AccountReference("acct_maybank"), true));
@@ -122,9 +122,9 @@ class ChangePayoutAccountTest {
 
     @Test
     @Tag("SETUP-7")
-    void theOwnerIsToldOfEveryChange() {
+    void theProviderIsToldOfEveryChange() {
         ProviderId id = world.kemasHomeGoesLive();
-        PersonId azman = provider(id).ownerId();
+        PersonId azman = provider(id).personId();
         assertThat(world.notifier.payoutChanges()).containsExactly(azman);
 
         world.payoutAccountChanger.change(new ChangePayoutAccountRequest(GOOGLE, AZMAN, "cimb"));
@@ -145,7 +145,7 @@ class ChangePayoutAccountTest {
 
     @Test
     @Tag("SETUP-7")
-    void anOwnerWhoseRecordIsMissingCannotChangeThePayoutAccount() {
+    void anProviderWhoseRecordIsMissingCannotChangeThePayoutAccount() {
         world.azmanOpensKemasHome();
         ProviderWorld without = new ProviderWorld();
         without.providers.save(world.providers
@@ -156,13 +156,13 @@ class ChangePayoutAccountTest {
         assertThatThrownBy(() -> without.payoutAccountChanger.change(
                         new ChangePayoutAccountRequest(GOOGLE, AZMAN, "maybank")))
                 .isInstanceOf(PersonNotFound.class)
-                .hasMessage("The owner is not known");
+                .hasMessage("The provider is not known");
     }
 
     @Test
     @Tag("SETUP-7")
     @Tag("SETUP-3")
-    void onlyAnOwnerWithAProviderCanChangeAPayoutAccount() {
+    void onlyAnProviderWithAProviderCanChangeAPayoutAccount() {
         assertThatThrownBy(() -> world.payoutAccountChanger.change(
                         new ChangePayoutAccountRequest(GOOGLE, "google-stranger", "maybank")))
                 .isInstanceOf(ProviderNotFound.class);

@@ -1,21 +1,21 @@
 package com.homa.app;
 
-import com.homa.provider.usecase.HomeownerFindProviders;
-import com.homa.provider.usecase.HomeownerViewProviderPage;
-import com.homa.provider.usecase.OwnerAddHelper;
-import com.homa.provider.usecase.OwnerChangePayoutAccount;
-import com.homa.provider.usecase.OwnerConnectCalendar;
-import com.homa.provider.usecase.OwnerDeactivateHelper;
-import com.homa.provider.usecase.OwnerEditOffering;
-import com.homa.provider.usecase.OwnerJoinAsHelper;
-import com.homa.provider.usecase.OwnerOnboardProvider;
-import com.homa.provider.usecase.OwnerReactivateHelper;
-import com.homa.provider.usecase.OwnerRemoveHelper;
-import com.homa.provider.usecase.OwnerSetWorkingHours;
+import com.homa.provider.usecase.CustomerFindProviders;
+import com.homa.provider.usecase.CustomerViewProviderPage;
+import com.homa.provider.usecase.ProviderAddHelper;
+import com.homa.provider.usecase.ProviderChangePayoutAccount;
+import com.homa.provider.usecase.ProviderConnectCalendar;
+import com.homa.provider.usecase.ProviderDeactivateHelper;
+import com.homa.provider.usecase.ProviderEditOffering;
+import com.homa.provider.usecase.ProviderJoinAsHelper;
+import com.homa.provider.usecase.ProviderOpenAccount;
+import com.homa.provider.usecase.ProviderReactivateHelper;
+import com.homa.provider.usecase.ProviderRemoveHelper;
+import com.homa.provider.usecase.ProviderSetWorkingHours;
 import com.homa.provider.usecase.PersonReplaceProfilePhoto;
 import com.homa.provider.usecase.PersonVerifier;
 import com.homa.provider.usecase.ProviderAnnouncer;
-import com.homa.provider.usecase.SignedInOwners;
+import com.homa.provider.usecase.SignedInProviders;
 import com.homa.provider.usecase.SupportRevealIdentityNumber;
 import com.homa.provider.usecase.SyncProviderCalendars;
 import com.homa.provider.usecase.port.in.CalendarConnector;
@@ -25,7 +25,7 @@ import com.homa.provider.usecase.port.in.HelperReactivator;
 import com.homa.provider.usecase.port.in.HelperRemover;
 import com.homa.provider.usecase.port.in.IdentityNumberRevealer;
 import com.homa.provider.usecase.port.in.OfferingEditor;
-import com.homa.provider.usecase.port.in.OwnerHelperJoiner;
+import com.homa.provider.usecase.port.in.ProviderHelperJoiner;
 import com.homa.provider.usecase.port.in.PayoutAccountChanger;
 import com.homa.provider.usecase.port.in.ProfilePhotoReplacer;
 import com.homa.provider.usecase.port.in.ProviderCalendarSyncer;
@@ -37,7 +37,7 @@ import com.homa.provider.usecase.port.out.CalendarSyncRepository;
 import com.homa.provider.usecase.port.out.ExternalCalendarReader;
 import com.homa.provider.usecase.port.out.IdentityVerificationService;
 import com.homa.provider.usecase.port.out.OfferingRepository;
-import com.homa.provider.usecase.port.out.OwnerNotifier;
+import com.homa.provider.usecase.port.out.ProviderNotifier;
 import com.homa.provider.usecase.port.out.PayoutAccountVerifier;
 import com.homa.provider.usecase.port.out.PersonRepository;
 import com.homa.provider.usecase.port.out.PresetCatalog;
@@ -53,7 +53,7 @@ import com.homa.provider.infra.persistent.SecretBox;
 import com.homa.provider.infra.transport.client.CalendarGatewayClient;
 import com.homa.provider.infra.transport.client.IdentityVerificationClient;
 import com.homa.provider.infra.transport.client.PayoutAccountVerifierClient;
-import com.homa.provider.infra.transport.client.PushOwnerNotifier;
+import com.homa.provider.infra.transport.client.PushProviderNotifier;
 import com.homa.provider.infra.transport.messaging.CalendarSyncSchedule;
 import com.homa.shared.outbox.OutboxPublisher;
 import com.homa.shared.push.LoggingPushSender;
@@ -131,8 +131,8 @@ class ProviderConfiguration {
     }
 
     @Bean
-    OwnerNotifier ownerNotifier(PushSender push) {
-        return new PushOwnerNotifier(push);
+    ProviderNotifier providerNotifier(PushSender push) {
+        return new PushProviderNotifier(push);
     }
 
     @Bean
@@ -143,8 +143,8 @@ class ProviderConfiguration {
     // Collaborators the usecases share
 
     @Bean
-    SignedInOwners signedInOwners(ProviderRepository providers) {
-        return new SignedInOwners(providers);
+    SignedInProviders signedInProviders(ProviderRepository providers) {
+        return new SignedInProviders(providers);
     }
 
     @Bean
@@ -162,90 +162,90 @@ class ProviderConfiguration {
     @Bean
     ProviderOnboarder providerOnboarder(
             TransactionalUsecases transaction, ProviderRepository providers, PersonVerifier personVerifier) {
-        return transaction.wrap(ProviderOnboarder.class, new OwnerOnboardProvider(providers, personVerifier));
+        return transaction.wrap(ProviderOnboarder.class, new ProviderOpenAccount(providers, personVerifier));
     }
 
     @Bean
     HelperAdder helperAdder(
             TransactionalUsecases transaction,
-            SignedInOwners owners,
+            SignedInProviders signedIn,
             PersonVerifier personVerifier,
             ProviderRepository providers,
             ProviderAnnouncer announcer) {
-        return transaction.wrap(HelperAdder.class, new OwnerAddHelper(owners, personVerifier, providers, announcer));
+        return transaction.wrap(HelperAdder.class, new ProviderAddHelper(signedIn, personVerifier, providers, announcer));
     }
 
     @Bean
-    OwnerHelperJoiner ownerHelperJoiner(
+    ProviderHelperJoiner providerHelperJoiner(
             TransactionalUsecases transaction,
-            SignedInOwners owners,
+            SignedInProviders signedIn,
             ProviderRepository providers,
             ProviderAnnouncer announcer) {
-        return transaction.wrap(OwnerHelperJoiner.class, new OwnerJoinAsHelper(owners, providers, announcer));
+        return transaction.wrap(ProviderHelperJoiner.class, new ProviderJoinAsHelper(signedIn, providers, announcer));
     }
 
     @Bean
     HelperDeactivator helperDeactivator(
             TransactionalUsecases transaction,
-            SignedInOwners owners,
+            SignedInProviders signedIn,
             ProviderRepository providers,
             ProviderAnnouncer announcer) {
-        return transaction.wrap(HelperDeactivator.class, new OwnerDeactivateHelper(owners, providers, announcer));
+        return transaction.wrap(HelperDeactivator.class, new ProviderDeactivateHelper(signedIn, providers, announcer));
     }
 
     @Bean
     HelperReactivator helperReactivator(
             TransactionalUsecases transaction,
-            SignedInOwners owners,
+            SignedInProviders signedIn,
             ProviderRepository providers,
             ProviderAnnouncer announcer) {
-        return transaction.wrap(HelperReactivator.class, new OwnerReactivateHelper(owners, providers, announcer));
+        return transaction.wrap(HelperReactivator.class, new ProviderReactivateHelper(signedIn, providers, announcer));
     }
 
     @Bean
     HelperRemover helperRemover(
             TransactionalUsecases transaction,
-            SignedInOwners owners,
+            SignedInProviders signedIn,
             ProviderRepository providers,
             ProviderAnnouncer announcer) {
-        return transaction.wrap(HelperRemover.class, new OwnerRemoveHelper(owners, providers, announcer));
+        return transaction.wrap(HelperRemover.class, new ProviderRemoveHelper(signedIn, providers, announcer));
     }
 
     @Bean
     ProfilePhotoReplacer profilePhotoReplacer(
             TransactionalUsecases transaction,
-            SignedInOwners owners,
+            SignedInProviders signedIn,
             PersonRepository persons,
             IdentityVerificationService verification) {
-        return transaction.wrap(ProfilePhotoReplacer.class, new PersonReplaceProfilePhoto(owners, persons, verification));
+        return transaction.wrap(ProfilePhotoReplacer.class, new PersonReplaceProfilePhoto(signedIn, persons, verification));
     }
 
     @Bean
     OfferingEditor offeringEditor(
             TransactionalUsecases transaction,
-            SignedInOwners owners,
+            SignedInProviders signedIn,
             OfferingRepository offerings,
             PresetCatalog presets,
             ProviderAnnouncer announcer) {
-        return transaction.wrap(OfferingEditor.class, new OwnerEditOffering(owners, offerings, presets, announcer));
+        return transaction.wrap(OfferingEditor.class, new ProviderEditOffering(signedIn, offerings, presets, announcer));
     }
 
     @Bean
     WorkingHoursSetter workingHoursSetter(
             TransactionalUsecases transaction,
-            SignedInOwners owners,
+            SignedInProviders signedIn,
             OfferingRepository offerings,
             ProviderAnnouncer announcer) {
-        return transaction.wrap(WorkingHoursSetter.class, new OwnerSetWorkingHours(owners, offerings, announcer));
+        return transaction.wrap(WorkingHoursSetter.class, new ProviderSetWorkingHours(signedIn, offerings, announcer));
     }
 
     @Bean
     CalendarConnector calendarConnector(
             TransactionalUsecases transaction,
-            SignedInOwners owners,
+            SignedInProviders signedIn,
             ExternalCalendarReader reader,
             CalendarSyncRepository calendars) {
-        return transaction.wrap(CalendarConnector.class, new OwnerConnectCalendar(owners, reader, calendars));
+        return transaction.wrap(CalendarConnector.class, new ProviderConnectCalendar(signedIn, reader, calendars));
     }
 
     /**
@@ -258,7 +258,7 @@ class ProviderConfiguration {
             CalendarSyncRepository calendars,
             ProviderRepository providers,
             ExternalCalendarReader reader,
-            OwnerNotifier notifier,
+            ProviderNotifier notifier,
             ProviderAnnouncer announcer,
             Clock clock,
             @Value("${homa.provider.calendar-horizon:P60D}") Duration horizon) {
@@ -270,15 +270,15 @@ class ProviderConfiguration {
     @Bean
     PayoutAccountChanger payoutAccountChanger(
             TransactionalUsecases transaction,
-            SignedInOwners owners,
+            SignedInProviders signedIn,
             PersonRepository persons,
             PayoutAccountVerifier verifier,
             ProviderRepository providers,
-            OwnerNotifier notifier,
+            ProviderNotifier notifier,
             ProviderAnnouncer announcer) {
         return transaction.wrap(
                 PayoutAccountChanger.class,
-                new OwnerChangePayoutAccount(owners, persons, verifier, providers, notifier, announcer));
+                new ProviderChangePayoutAccount(signedIn, persons, verifier, providers, notifier, announcer));
     }
 
     @Bean
@@ -290,13 +290,13 @@ class ProviderConfiguration {
     @Bean
     ProviderFinder providerFinder(
             TransactionalUsecases transaction, OfferingRepository offerings, ProviderRepository providers) {
-        return transaction.wrap(ProviderFinder.class, new HomeownerFindProviders(offerings, providers));
+        return transaction.wrap(ProviderFinder.class, new CustomerFindProviders(offerings, providers));
     }
 
     @Bean
     ProviderPageViewer providerPageViewer(
             TransactionalUsecases transaction, ProviderRepository providers, OfferingRepository offerings) {
-        return transaction.wrap(ProviderPageViewer.class, new HomeownerViewProviderPage(providers, offerings));
+        return transaction.wrap(ProviderPageViewer.class, new CustomerViewProviderPage(providers, offerings));
     }
 
     @Bean

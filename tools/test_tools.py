@@ -65,7 +65,7 @@ class PageTest(unittest.TestCase):
     def test_rules_are_the_ids_that_start_a_table_row(self):
         page = (
             "| ID | Rule |\n"
-            "| FIND-1 | A homeowner finds a provider. |\n"
+            "| FIND-1 | A customer finds a provider. |\n"
             "| RES-2 | See FIND-1 in a sentence. |\n"
             "Some text FIND-9 | not a row\n"
         )

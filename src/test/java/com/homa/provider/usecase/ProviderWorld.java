@@ -15,7 +15,7 @@ import com.homa.provider.usecase.port.in.HelperReactivator;
 import com.homa.provider.usecase.port.in.HelperRemover;
 import com.homa.provider.usecase.port.in.IdentityNumberRevealer;
 import com.homa.provider.usecase.port.in.OfferingEditor;
-import com.homa.provider.usecase.port.in.OwnerHelperJoiner;
+import com.homa.provider.usecase.port.in.ProviderHelperJoiner;
 import com.homa.provider.usecase.port.in.PayoutAccountChanger;
 import com.homa.provider.usecase.port.in.ProfilePhotoReplacer;
 import com.homa.provider.usecase.port.in.ProviderCalendarSyncer;
@@ -51,27 +51,27 @@ final class ProviderWorld {
             Set.of("vacuum cleaner", "mop"),
             Set.of("Salak Tinggi", "Cyberjaya", "Putrajaya", "Shah Alam"));
 
-    private final SignedInOwners owners = new SignedInOwners(providers);
+    private final SignedInProviders signedIn = new SignedInProviders(providers);
     private final PersonVerifier personVerifier = new PersonVerifier(verification, persons, clock);
     private final ProviderAnnouncer announcer = new ProviderAnnouncer(offerings, events, clock);
 
-    final ProviderOnboarder onboarder = new OwnerOnboardProvider(providers, personVerifier);
-    final HelperAdder helperAdder = new OwnerAddHelper(owners, personVerifier, providers, announcer);
-    final OwnerHelperJoiner helperJoiner = new OwnerJoinAsHelper(owners, providers, announcer);
-    final HelperDeactivator helperDeactivator = new OwnerDeactivateHelper(owners, providers, announcer);
-    final HelperReactivator helperReactivator = new OwnerReactivateHelper(owners, providers, announcer);
-    final HelperRemover helperRemover = new OwnerRemoveHelper(owners, providers, announcer);
-    final ProfilePhotoReplacer photoReplacer = new PersonReplaceProfilePhoto(owners, persons, verification);
-    final OfferingEditor offeringEditor = new OwnerEditOffering(owners, offerings, () -> presets, announcer);
-    final WorkingHoursSetter workingHoursSetter = new OwnerSetWorkingHours(owners, offerings, announcer);
-    final CalendarConnector calendarConnector = new OwnerConnectCalendar(owners, calendarReader, calendars);
+    final ProviderOnboarder onboarder = new ProviderOpenAccount(providers, personVerifier);
+    final HelperAdder helperAdder = new ProviderAddHelper(signedIn, personVerifier, providers, announcer);
+    final ProviderHelperJoiner helperJoiner = new ProviderJoinAsHelper(signedIn, providers, announcer);
+    final HelperDeactivator helperDeactivator = new ProviderDeactivateHelper(signedIn, providers, announcer);
+    final HelperReactivator helperReactivator = new ProviderReactivateHelper(signedIn, providers, announcer);
+    final HelperRemover helperRemover = new ProviderRemoveHelper(signedIn, providers, announcer);
+    final ProfilePhotoReplacer photoReplacer = new PersonReplaceProfilePhoto(signedIn, persons, verification);
+    final OfferingEditor offeringEditor = new ProviderEditOffering(signedIn, offerings, () -> presets, announcer);
+    final WorkingHoursSetter workingHoursSetter = new ProviderSetWorkingHours(signedIn, offerings, announcer);
+    final CalendarConnector calendarConnector = new ProviderConnectCalendar(signedIn, calendarReader, calendars);
     final ProviderCalendarSyncer calendarSyncer = new SyncProviderCalendars(
             calendars, providers, calendarReader, notifier, announcer, clock, Duration.ofDays(60));
     final PayoutAccountChanger payoutAccountChanger =
-            new OwnerChangePayoutAccount(owners, persons, payoutVerifier, providers, notifier, announcer);
+            new ProviderChangePayoutAccount(signedIn, persons, payoutVerifier, providers, notifier, announcer);
     final IdentityNumberRevealer identityNumberRevealer = new SupportRevealIdentityNumber(persons, clock);
-    final ProviderFinder providerFinder = new HomeownerFindProviders(offerings, providers);
-    final ProviderPageViewer providerPageViewer = new HomeownerViewProviderPage(providers, offerings);
+    final ProviderFinder providerFinder = new CustomerFindProviders(offerings, providers);
+    final ProviderPageViewer providerPageViewer = new CustomerViewProviderPage(providers, offerings);
 
     /** Azman verifies with his MyKad and opens Kemas Home. */
     OnboardProviderResponse azmanOpensKemasHome() {

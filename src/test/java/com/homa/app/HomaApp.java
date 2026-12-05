@@ -9,7 +9,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 /**
  * The application as the API tests see it: Google's keys, the identity, payment and calendar gateways all stand-ins,
  * and a few people Homa can verify. Siti and Nurul are helpers, Azman and Zainab own providers, and Aisyah and Farid
- * are homeowners.
+ * are customers.
  */
 final class HomaApp implements AutoCloseable {
 
