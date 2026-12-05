@@ -14,6 +14,7 @@ import com.homa.reservation.usecase.port.out.ReservationIEPublisher;
 import com.homa.reservation.usecase.port.out.ReservationNotifier;
 import com.homa.reservation.usecase.port.out.ReservationRepository;
 import java.time.Clock;
+import java.util.Optional;
 
 /**
  * A provider marks a job Completed with an after-photo, and the customer is told with the photo. No customer
@@ -48,11 +49,11 @@ public final class ProviderCompleteJob implements JobCompleter {
     public CompleteJobResponse complete(CompleteJobRequest request) {
         Reservation reservation = lookup.ofProvider(request.account(), request.reservationId());
         MoneyOutcome outcome = reservation.complete(clock.instant(), request.afterPhotos());
-        ending.settleCompleted(reservation, outcome);
-        customers.find(reservation.checkout().customerId())
-                .map(CustomerProfile::account)
-                .ifPresent(account -> notifier.jobCompleted(
-                        account, reservation.id().value(), reservation.afterPhotos().get(0)));
+        Optional<String> customerAccount =
+                customers.find(reservation.checkout().customerId()).map(CustomerProfile::account);
+        ending.settleCompleted(reservation, outcome, customerAccount.orElse(null), request.account());
+        customerAccount.ifPresent(account -> notifier.jobCompleted(
+                account, reservation.id().value(), reservation.afterPhotos().get(0)));
         return new CompleteJobResponse(
                 reservation.status().label(), reservation.protectionWindow().end());
     }

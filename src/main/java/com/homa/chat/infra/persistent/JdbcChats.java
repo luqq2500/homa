@@ -66,11 +66,25 @@ public final class JdbcChats implements ChatRepository {
     }
 
     @Override
+    public List<Chat> findReservationChatsReadOnlyBy(Instant before) {
+        return chatsWhere(
+                "kind = 'RESERVATION' AND read_only_from <= :before "
+                        + "AND EXISTS (SELECT 1 FROM chat_message m WHERE m.chat_id = chat.id)",
+                Map.of("before", Rows.utc(before)));
+    }
+
+    @Override
     public void save(Chat chat) {
         boolean isNew = chat.version() == 0;
         Rows.requireOneRow(isNew ? insert(chat) : update(chat), "Chat " + chat.id().value());
         int stored = isNew ? 0 : storedMessages(chat);
         List<Message> messages = chat.messages();
+        if (stored > messages.size()) {
+            jdbc.sql("DELETE FROM chat_message WHERE chat_id = :id AND seq >= :from")
+                    .param("id", chat.id().value())
+                    .param("from", messages.size())
+                    .update();
+        }
         for (int seq = stored; seq < messages.size(); seq++) {
             insertMessage(chat, seq, messages.get(seq));
         }

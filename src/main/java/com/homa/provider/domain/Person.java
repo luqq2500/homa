@@ -4,6 +4,7 @@ import com.homa.provider.domain.exception.ProviderRuleViolation;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.Period;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -19,14 +20,22 @@ public final class Person {
 
     public static final int MINIMUM_AGE = 18;
 
+    /** What a purged person's name and photo say instead (Compliance: retention). */
+    public static final String REMOVED = "Removed";
+
+    private static final Period RETENTION = Period.ofMonths(12);
+    private static final ZoneId MALAYSIA = ZoneId.of("Asia/Kuala_Lumpur");
+
     private final PersonId id;
     private String name;
-    private final IdentityNumber identityNumber;
+    private IdentityNumber identityNumber;
     private Instant verifiedAt;
     private Instant privacyNoticeAgreedAt;
     private PhotoRef photo;
     private PhotoRef pendingPhoto;
     private final List<IdentityNumberView> numberViews;
+    private Instant leftAt;
+    private Instant purgedAt;
 
     private Person(
             PersonId id,
@@ -36,7 +45,9 @@ public final class Person {
             Instant privacyNoticeAgreedAt,
             PhotoRef photo,
             PhotoRef pendingPhoto,
-            List<IdentityNumberView> numberViews) {
+            List<IdentityNumberView> numberViews,
+            Instant leftAt,
+            Instant purgedAt) {
         this.id = Objects.requireNonNull(id, "id");
         if (name == null || name.isBlank()) {
             throw new IllegalArgumentException("The name is required");
@@ -48,6 +59,8 @@ public final class Person {
         this.photo = Objects.requireNonNull(photo, "photo");
         this.pendingPhoto = pendingPhoto;
         this.numberViews = new ArrayList<>(numberViews);
+        this.leftAt = leftAt;
+        this.purgedAt = purgedAt;
     }
 
     /** Homa's decision on what a check means. {@code today} is the date in Malaysia. */
@@ -73,7 +86,9 @@ public final class Person {
                 check.checkedAt(),
                 check.facePhoto(),
                 null,
-                List.of());
+                List.of(),
+                null,
+                null);
     }
 
     /**
@@ -90,6 +105,7 @@ public final class Person {
         this.privacyNoticeAgreedAt = fresh.privacyNoticeAgreedAt;
         this.photo = fresh.photo;
         this.pendingPhoto = null;
+        this.leftAt = null;
     }
 
     /** Rebuilds a stored person. */
@@ -101,8 +117,38 @@ public final class Person {
             Instant privacyNoticeAgreedAt,
             PhotoRef photo,
             PhotoRef pendingPhoto,
-            List<IdentityNumberView> numberViews) {
-        return new Person(id, name, identityNumber, verifiedAt, privacyNoticeAgreedAt, photo, pendingPhoto, numberViews);
+            List<IdentityNumberView> numberViews,
+            Instant leftAt,
+            Instant purgedAt) {
+        return new Person(
+                id, name, identityNumber, verifiedAt, privacyNoticeAgreedAt, photo, pendingPhoto, numberViews, leftAt, purgedAt);
+    }
+
+    /**
+     * The person is on no team any more: they were removed, or the provider they were part of closed. Homa keeps their
+     * identity data for twelve months from now (Compliance: retention). Being verified again, to join a team, starts the
+     * time over.
+     */
+    public void leaves(Instant now) {
+        if (leftAt == null) {
+            leftAt = Objects.requireNonNull(now, "now");
+        }
+    }
+
+    /**
+     * Twelve months after the person left, their name, number and photos are removed. Support's record of who opened the
+     * number stays. True when something was removed now (Compliance: retention).
+     */
+    public boolean purge(Instant now) {
+        if (purgedAt != null || leftAt == null || now.isBefore(leftAt.atZone(MALAYSIA).plus(RETENTION).toInstant())) {
+            return false;
+        }
+        name = REMOVED;
+        identityNumber = IdentityNumber.REMOVED;
+        photo = new PhotoRef(REMOVED);
+        pendingPhoto = null;
+        purgedAt = now;
+        return true;
     }
 
     /** A new photo waits here. The photo in use stays until this one is verified (SETUP-4). */
@@ -129,12 +175,28 @@ public final class Person {
 
     /** The only way to read the number for a person: Support, and the view is recorded (SETUP-6). */
     public IdentityNumber revealNumberTo(SupportAgent agent, Instant at) {
+        if (purgedAt != null) {
+            throw new ProviderRuleViolation("This person's identity data was removed");
+        }
         numberViews.add(new IdentityNumberView(agent, at));
         return identityNumber;
     }
 
     public PersonId id() {
         return id;
+    }
+
+    /** When the person stopped being on any team, if they did. */
+    public Optional<Instant> leftAt() {
+        return Optional.ofNullable(leftAt);
+    }
+
+    public boolean isPurged() {
+        return purgedAt != null;
+    }
+
+    public Optional<Instant> purgedAt() {
+        return Optional.ofNullable(purgedAt);
     }
 
     public String name() {

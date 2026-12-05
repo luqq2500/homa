@@ -2,7 +2,18 @@ package com.homa.app;
 
 import com.homa.customer.infra.event.OutboxCustomerIEPublisher;
 import com.homa.customer.infra.persistent.JdbcCustomers;
+import com.homa.customer.infra.persistent.ClasspathPrivacyNotices;
 import com.homa.customer.infra.security.SignedInCustomerResolver;
+import com.homa.customer.infra.security.SignedInStaffResolver;
+import com.homa.customer.infra.transport.controller.CustomerSupportController;
+import com.homa.customer.infra.transport.controller.PrivacyNoticeController;
+import com.homa.customer.usecase.SupportDeleteCustomerAccount;
+import com.homa.customer.usecase.SupportExportCustomerData;
+import com.homa.customer.usecase.VisitorReadPrivacyNotice;
+import com.homa.customer.usecase.port.in.CustomerAccountDeleter;
+import com.homa.customer.usecase.port.in.PersonalDataExporter;
+import com.homa.customer.usecase.port.in.PrivacyNoticeReader;
+import com.homa.customer.usecase.port.out.PrivacyNotices;
 import com.homa.customer.infra.transport.CustomerExceptionHandler;
 import com.homa.customer.infra.transport.controller.CustomerController;
 import com.homa.customer.usecase.CustomerRegister;
@@ -12,6 +23,7 @@ import com.homa.customer.usecase.port.out.CustomerRepository;
 import com.homa.shared.outbox.OutboxPublisher;
 import com.homa.shared.security.SignInTokenVerifier;
 import java.time.Clock;
+import java.util.HashSet;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -28,14 +40,24 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 class CustomerConfiguration implements WebMvcConfigurer {
 
     private final SignedInCustomerResolver signedIn;
+    private final SignedInStaffResolver staff;
 
-    CustomerConfiguration(SignedInCustomerResolver signedIn) {
+    CustomerConfiguration(SignedInCustomerResolver signedIn, SignedInStaffResolver staff) {
         this.signedIn = signedIn;
+        this.staff = staff;
     }
 
     @Override
     public void addArgumentResolvers(List<HandlerMethodArgumentResolver> resolvers) {
         resolvers.add(signedIn);
+        resolvers.add(staff);
+    }
+
+    @Bean
+    static SignedInStaffResolver customerSignedInStaffResolver(
+            SignInTokenVerifier verifier,
+            @Value("${homa.customer.support-agents:${homa.provider.support-agents:}}") List<String> staffEmails) {
+        return new SignedInStaffResolver(verifier, new HashSet<>(staffEmails));
     }
 
     @Bean
@@ -61,6 +83,37 @@ class CustomerConfiguration implements WebMvcConfigurer {
             Clock clock,
             @Value("${homa.customer.terms-version}") String termsVersion) {
         return transaction.wrap(CustomerRegistrar.class, new CustomerRegister(customers, publisher, clock, termsVersion));
+    }
+
+    @Bean
+    PrivacyNotices privacyNotices(@Value("${homa.customer.terms-version}") String termsVersion) {
+        return new ClasspathPrivacyNotices(termsVersion);
+    }
+
+    @Bean
+    PrivacyNoticeReader privacyNoticeReader(PrivacyNotices notices) {
+        return new VisitorReadPrivacyNotice(notices);
+    }
+
+    @Bean
+    CustomerAccountDeleter customerAccountDeleter(
+            TransactionalUsecases transaction, CustomerRepository customers, CustomerIEPublisher publisher, Clock clock) {
+        return transaction.wrap(CustomerAccountDeleter.class, new SupportDeleteCustomerAccount(customers, publisher, clock));
+    }
+
+    @Bean
+    PersonalDataExporter customerPersonalDataExporter(TransactionalUsecases transaction, CustomerRepository customers) {
+        return transaction.wrap(PersonalDataExporter.class, new SupportExportCustomerData(customers));
+    }
+
+    @Bean
+    PrivacyNoticeController privacyNoticeController(PrivacyNoticeReader reader) {
+        return new PrivacyNoticeController(reader);
+    }
+
+    @Bean
+    CustomerSupportController customerSupportController(CustomerAccountDeleter deleter) {
+        return new CustomerSupportController(deleter);
     }
 
     @Bean

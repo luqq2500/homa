@@ -61,7 +61,8 @@ class PaymentEventListenersTest {
 
     private static ReservationCompletedIE completed() {
         return new ReservationCompletedIE(
-                "e-4", AT, "checkout-1", "aisyah-1", "kemas-home", Money.ofRinggit(220), AT.plusSeconds(3_600));
+                "e-4", AT, "checkout-1", "aisyah-1", "GOOGLE:google-customer", "kemas-home", "GOOGLE:google-provider",
+                Money.ofRinggit(220), AT.plusSeconds(3_600));
     }
 
     private static PayoutAccountChangedIE accountChanged() {

@@ -6,6 +6,9 @@ package com.homa.provider.domain;
  */
 public record IdentityNumber(String digits) {
 
+    /** What a person who was purged holds in place of their number (Compliance: retention). */
+    public static final IdentityNumber REMOVED = new IdentityNumber("000000000000");
+
     public IdentityNumber {
         if (digits == null || digits.isBlank()) {
             throw new IllegalArgumentException("The MyKad or MyPR number is required");

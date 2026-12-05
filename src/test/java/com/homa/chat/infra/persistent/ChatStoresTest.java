@@ -32,6 +32,7 @@ class ChatStoresTest {
     private static final Instant FRIDAY_18_00 = Instant.parse("2026-12-11T10:00:00Z");
     private static final Instant SUNDAY_14_00 = Instant.parse("2026-12-13T06:00:00Z");
 
+    private JdbcClient jdbc;
     private JdbcChats chats;
     private JdbcCustomerDirectory customers;
     private JdbcProviderDirectory providers;
@@ -39,7 +40,7 @@ class ChatStoresTest {
     @BeforeEach
     void freshSchema() {
         DataSource dataSource = PostgresTestDatabase.freshMigratedSchema();
-        JdbcClient jdbc = JdbcClient.create(dataSource);
+        jdbc = JdbcClient.create(dataSource);
         chats = new JdbcChats(jdbc);
         customers = new JdbcCustomerDirectory(jdbc);
         providers = new JdbcProviderDirectory(jdbc);
@@ -241,5 +242,42 @@ class ChatStoresTest {
         providers.save(later);
 
         assertThat(providers.find(KEMAS_HOME)).contains(later);
+    }
+
+    @Test
+    void aClearedChatLosesItsStoredMessagesAndIsNotFoundAgainAsHoldingAny() {
+        Chat chat = saturdaysChat();
+        chat.post(com.homa.chat.domain.Party.CUSTOMER, "The gate code is 1234", java.util.Optional.of("photos/gate"), FRIDAY_18_00);
+        chats.save(chat);
+        Chat stored = chats.find(chat.id()).orElseThrow();
+        assertThat(chats.findReservationChatsReadOnlyBy(SUNDAY_14_00)).hasSize(1);
+        assertThat(chats.findReservationChatsReadOnlyBy(SUNDAY_14_00.minusSeconds(1))).isEmpty();
+
+        stored.anonymise(SUNDAY_14_00.plusSeconds(86_400L * 366), false);
+        chats.save(stored);
+
+        assertThat(chats.find(chat.id()).orElseThrow().messages()).isEmpty();
+        assertThat(chats.findReservationChatsReadOnlyBy(SUNDAY_14_00.plusSeconds(86_400L * 366))).isEmpty();
+    }
+
+    @Test
+    void aForgottenCustomerIsNoLongerFoundByAccount() {
+        customers.save(AISYAH, "GOOGLE:google-aisyah");
+
+        customers.forget(AISYAH);
+
+        assertThat(customers.findByAccount("GOOGLE:google-aisyah")).isEmpty();
+    }
+
+    @Test
+    void anOpenReportIsRememberedUntilItIsResolved() {
+        com.homa.chat.infra.persistent.JdbcOpenReports openReports = new com.homa.chat.infra.persistent.JdbcOpenReports(jdbc);
+
+        openReports.opened("report-1", "reservation-1");
+        openReports.opened("report-1", "reservation-1");
+        assertThat(openReports.anyOpenAbout("reservation-1")).isTrue();
+
+        openReports.resolved("report-1");
+        assertThat(openReports.anyOpenAbout("reservation-1")).isFalse();
     }
 }

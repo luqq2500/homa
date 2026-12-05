@@ -13,6 +13,7 @@ import com.homa.support.domain.ReservationId;
 import com.homa.support.usecase.port.out.ReportRepository;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -35,6 +36,24 @@ public final class JdbcReports implements ReportRepository {
                 .param("id", id.value())
                 .query((rs, row) -> report(rs))
                 .optional();
+    }
+
+    @Override
+    public List<Report> findAbout(ReservationId reservation) {
+        return jdbc.sql("SELECT * FROM report WHERE reservation_id = :reservation ORDER BY filed_at, id")
+                .param("reservation", reservation.value())
+                .query((rs, row) -> report(rs))
+                .list();
+    }
+
+    @Override
+    public List<Report> findResolvedHoldingContentFiledBy(Instant before) {
+        return jdbc.sql("SELECT * FROM report WHERE status = 'RESOLVED' AND filed_at <= :before AND description <> :removed "
+                        + "ORDER BY filed_at, id")
+                .param("before", Rows.utc(before))
+                .param("removed", Report.REMOVED)
+                .query((rs, row) -> report(rs))
+                .list();
     }
 
     @Override
@@ -72,16 +91,32 @@ public final class JdbcReports implements ReportRepository {
     }
 
     private int update(Report report) {
-        return jdbc.sql("""
+        Optional<Evidence> media = report.media();
+        int changed = jdbc.sql("""
                         UPDATE report SET status = :status, resolution = :resolution, resolved_at = :resolvedAt,
-                                          version = version + 1
+                                          description = :description, photo = :photo, photo_latitude = :latitude,
+                                          photo_longitude = :longitude, version = version + 1
                         WHERE id = :id AND version = :version""")
                 .param("id", report.id().value())
+                .param("description", report.description())
+                .param("photo", media.map(Evidence::photo).orElse(null))
+                .param("latitude", media.flatMap(Evidence::location).map(Location::latitude).orElse(null))
+                .param("longitude", media.flatMap(Evidence::location).map(Location::longitude).orElse(null))
                 .param("status", report.status().name())
                 .param("resolution", report.resolution().orElse(null))
                 .param("resolvedAt", Rows.utc(report.resolvedAt().orElse(null)))
                 .param("version", report.version())
                 .update();
+        if (changed == 1 && report.isAnonymised()) {
+            jdbc.sql("""
+                            UPDATE report_answer SET text = :removed, photo = NULL, photo_latitude = NULL,
+                                                     photo_longitude = NULL
+                            WHERE report_id = :id""")
+                    .param("id", report.id().value())
+                    .param("removed", Report.REMOVED)
+                    .update();
+        }
+        return changed;
     }
 
     private int storedAnswers(Report report) {

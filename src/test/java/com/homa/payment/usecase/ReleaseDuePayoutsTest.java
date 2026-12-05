@@ -3,6 +3,7 @@ package com.homa.payment.usecase;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.homa.kernel.Money;
+import com.homa.payment.domain.LedgerEntry;
 import com.homa.payment.domain.PayoutStatus;
 import com.homa.payment.domain.ReservationId;
 import com.homa.payment.usecase.ScriptedTransfers.Transfer;
@@ -37,6 +38,40 @@ class ReleaseDuePayoutsTest {
         assertThat(world.transfers.sent())
                 .containsExactly(new Transfer(PaymentWorld.CHECKOUT, "acct_maybank", Money.ofSen(18_590)));
         assertThat(world.payout().status()).isEqualTo(PayoutStatus.RELEASED);
+    }
+
+    @Test
+    @Tag("PAID-2")
+    void releaseJobTransfersEveryDuePayout() {
+        theCustomersJobIsCompletedAndTheProviderHasAVerifiedAccount();
+
+        world.clockMovesTo(PaymentWorld.PROTECTION_WINDOW_END);
+        world.release.release();
+
+        assertThat(world.transfers.sent())
+                .containsExactly(new Transfer(PaymentWorld.CHECKOUT, "acct_maybank", Money.ofSen(18_590)));
+        assertThat(world.ledger.lines(LedgerEntry.Kind.PAYOUT_SENT))
+                .singleElement()
+                .satisfies(line -> {
+                    assertThat(line.reservationId()).isEqualTo(new ReservationId(PaymentWorld.CHECKOUT));
+                    assertThat(line.amount()).isEqualTo(Money.ofSen(18_590));
+                    assertThat(line.recordedAt()).isEqualTo(PaymentWorld.PROTECTION_WINDOW_END);
+                    assertThat(line.id()).isNotBlank();
+                });
+    }
+
+    @Test
+    @Tag("PAID-2")
+    void aTransferThatFailsLeavesNoLedgerLineUntilItIsSent() {
+        theCustomersJobIsCompletedAndTheProviderHasAVerifiedAccount();
+        world.transfers.bounceTheNext(1);
+
+        world.clockMovesTo(PaymentWorld.PROTECTION_WINDOW_END);
+        world.release.release();
+        assertThat(world.ledger.lines(LedgerEntry.Kind.PAYOUT_SENT)).isEmpty();
+
+        world.retry.retry();
+        assertThat(world.ledger.lines(LedgerEntry.Kind.PAYOUT_SENT)).hasSize(1);
     }
 
     @Test

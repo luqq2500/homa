@@ -1,0 +1,19 @@
+DRAFT: this notice needs a legal review before Homa publishes it.
+
+Homa Privacy Notice
+
+Who we are. Homa connects customers with home-cleaning providers in Malaysia. Homa decides why and how your personal data is used, and Homa is the one to ask about it.
+
+What we keep, and why.
+- Customers: your name, the Google or Apple account you sign in with, your home address, city, arrival note and optional photo; what you said in chats, to Support and in your ratings of Homa. We use it to make reservations, to let the provider find your home, to settle disputes and to keep Homa safe.
+- Providers and helpers: your name, face photo, MyKad or MyPR number (kept encrypted), the result of your identity check, and your payout account. We use it to check that you are who you say you are and to pay you.
+- Payments: what each payment, refund and payout was, for how much and when. We keep these records for 7 years, because the law asks us to.
+
+How long we keep it.
+- Your home address, arrival note, chats and photos from a reservation are removed 12 months after the reservation's Protection Window ends. A report that is still open keeps them until it is resolved.
+- A provider's and a helper's identity data are kept while they are on the team or the provider is open, and removed 12 months after they are removed or the provider closes.
+- You can ask Homa to delete your customer account. We then delete or anonymise what we hold about you, except payment records.
+
+Your rights. You can ask what personal data Homa holds about you, and ask for it to be corrected or deleted. Homa answers within 21 days.
+
+Agreeing. You agree to this notice together with the Terms of Service. A helper agrees to it on their own phone before they join a team.

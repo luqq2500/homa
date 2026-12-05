@@ -120,4 +120,16 @@ class JdbcPaymentsTest {
 
         assertThatThrownBy(() -> payments.save(aisyahsCheckout())).isInstanceOf(ConcurrentChange.class);
     }
+
+    @Test
+    void aCustomersPaymentsAreFoundByTheirAccountOldestCheckoutFirst() {
+        payments.save(Payment.expect(new CheckoutId("checkout-2"), "GOOGLE:google-aisyah", Money.ofRinggit(80)));
+        payments.save(aisyahsCheckout());
+        payments.save(Payment.expect(new CheckoutId("checkout-3"), "GOOGLE:google-mei", Money.ofRinggit(60)));
+
+        assertThat(payments.findOfCustomer("GOOGLE:google-aisyah"))
+                .extracting(payment -> payment.checkoutId().value())
+                .containsExactly("checkout-1", "checkout-2");
+        assertThat(payments.findOfCustomer("GOOGLE:google-nobody")).isEmpty();
+    }
 }

@@ -31,6 +31,24 @@ class RecordPaymentConfirmationTest {
     }
 
     @Test
+    @Tag("PAID-1")
+    void theMoneyHeldIsWrittenToTheLedgerOnceAndAnExtraPaymentRefundedIsToo() {
+        world.theCustomerStartsHerCheckout();
+
+        world.paymentIsConfirmed("card-1");
+        world.paymentIsConfirmed("card-1");
+        world.paymentIsConfirmed("bank-1");
+
+        assertThat(world.ledger.lines())
+                .extracting(line -> line.kind() + ":" + line.amount().sen())
+                .containsExactly("PAYMENT_HELD:22000", "REFUND_SENT:22000");
+        assertThat(world.ledger.lines()).allSatisfy(line -> {
+            assertThat(line.reservationId().value()).isEqualTo(PaymentWorld.CHECKOUT);
+            assertThat(line.recordedAt()).isEqualTo(world.clock.instant());
+        });
+    }
+
+    @Test
     @Tag("RES-8")
     void reservationIsToldThatTheCheckoutWasPaidAndWhen() {
         world.theCustomerStartsHerCheckout();

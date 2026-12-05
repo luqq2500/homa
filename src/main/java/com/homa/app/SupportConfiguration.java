@@ -1,5 +1,7 @@
 package com.homa.app;
 
+import com.homa.support.usecase.port.in.PersonalDataExporter;
+import com.homa.support.usecase.SupportExportReportData;
 import com.homa.shared.outbox.OutboxPublisher;
 import com.homa.shared.outbox.ProcessedMessageStore;
 import com.homa.shared.security.SignInTokenVerifier;
@@ -13,6 +15,11 @@ import com.homa.support.infra.security.SignedInResolver;
 import com.homa.support.infra.transport.SupportExceptionHandler;
 import com.homa.support.infra.transport.controller.ReportController;
 import com.homa.support.infra.transport.controller.SupportController;
+import com.homa.support.infra.transport.messaging.ReservationDataAnonymiserSchedule;
+import com.homa.support.usecase.AnonymiseExpiredReservationData;
+import com.homa.support.usecase.ie.HandleCustomerDataErasedIE;
+import com.homa.support.usecase.port.in.CustomerDataErasedIEHandler;
+import com.homa.support.usecase.port.in.ReservationDataAnonymiser;
 import com.homa.support.usecase.PartyAnswerReport;
 import com.homa.support.usecase.PartyFileReport;
 import com.homa.support.usecase.SupportConfirmNoShow;
@@ -175,11 +182,30 @@ class SupportConfiguration implements WebMvcConfigurer {
     }
 
     @Bean
+    CustomerDataErasedIEHandler supportCustomerDataErasedIEHandler(
+            TransactionalUsecases transaction, ReservationFactsRepository facts, ReportRepository reports) {
+        return transaction.wrap(CustomerDataErasedIEHandler.class, new HandleCustomerDataErasedIE(facts, reports));
+    }
+
+    @Bean
+    ReservationDataAnonymiser supportReservationDataAnonymiser(
+            TransactionalUsecases transaction, ReportRepository reports, ReservationFactsRepository facts, Clock clock) {
+        return transaction.wrap(
+                ReservationDataAnonymiser.class, new AnonymiseExpiredReservationData(reports, facts, clock));
+    }
+
+    @Bean
+    ReservationDataAnonymiserSchedule supportReservationDataAnonymiserSchedule(ReservationDataAnonymiser anonymiser) {
+        return new ReservationDataAnonymiserSchedule(anonymiser);
+    }
+
+    @Bean
     SupportEventListeners supportEventListeners(
             ProcessedMessageStore processed,
             ReservationRequestedIEHandler reservationRequested,
-            ReservationEndedIEHandler reservationEnded) {
-        return new SupportEventListeners(processed, reservationRequested, reservationEnded);
+            ReservationEndedIEHandler reservationEnded,
+            CustomerDataErasedIEHandler customerDataErased) {
+        return new SupportEventListeners(processed, reservationRequested, reservationEnded, customerDataErased);
     }
 
     // Delivery
@@ -202,5 +228,12 @@ class SupportConfiguration implements WebMvcConfigurer {
     @Bean
     SupportExceptionHandler supportExceptionHandler() {
         return new SupportExceptionHandler();
+    }
+
+
+    @Bean
+    PersonalDataExporter supportPersonalDataExporter(
+            TransactionalUsecases transaction, ReservationFactsRepository facts, ReportRepository reports) {
+        return transaction.wrap(PersonalDataExporter.class, new SupportExportReportData(facts, reports));
     }
 }

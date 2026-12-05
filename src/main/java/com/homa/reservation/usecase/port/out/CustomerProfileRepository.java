@@ -11,4 +11,7 @@ public interface CustomerProfileRepository {
     Optional<CustomerProfile> find(CustomerId customerId);
 
     void save(CustomerProfile profile);
+
+    /** Forgets the customer's profile: their address and arrival note. */
+    void delete(CustomerId customerId);
 }

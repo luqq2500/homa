@@ -24,6 +24,11 @@ public final class JdbcCustomerDirectory implements CustomerDirectory {
     }
 
     @Override
+    public void forget(CustomerId id) {
+        jdbc.sql("DELETE FROM chat_customer WHERE customer_id = :id").param("id", id.value()).update();
+    }
+
+    @Override
     public void save(CustomerId id, String account) {
         jdbc.sql("""
                         INSERT INTO chat_customer (customer_id, account) VALUES (:id, :account)

@@ -27,6 +27,11 @@ final class InMemoryCustomerProfiles implements CustomerProfileRepository {
         stored.put(profile.id(), profile);
     }
 
+    @Override
+    public void delete(CustomerId customerId) {
+        stored.remove(customerId);
+    }
+
     void forget(CustomerId customerId) {
         stored.remove(customerId);
     }

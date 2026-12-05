@@ -495,4 +495,77 @@ class ReservationStoresTest {
     void aReservationThatWasNeverMadeIsNotFound() {
         assertThat(reservations.find(Scenes.aisyahsCheckout().id())).isEmpty();
     }
+
+    // Retention
+
+    private Reservation completedForAisyah() {
+        Reservation reservation = aisyahsRequest();
+        reservation.accept(MONDAY_20_00.plus(Duration.ofHours(2)));
+        reservation.complete(Scenes.saturdayAt(14, 0), List.of("photos/kitchen-after"));
+        reservations.save(reservation);
+        return reservations.find(reservation.id()).orElseThrow();
+    }
+
+    @Test
+    void anAnonymisedReservationKeepsItsCityAndLosesItsAddressArrivalNoteAndPhotos() {
+        Reservation reservation = completedForAisyah();
+        reservation.anonymise(reservation.personalDataExpiresAt(), false);
+
+        reservations.save(reservation);
+
+        Reservation stored = reservations.find(reservation.id()).orElseThrow();
+        assertThat(stored.isAnonymised()).isTrue();
+        assertThat(stored.checkout().address().city()).isEqualTo(Scenes.aisyah().address().city());
+        assertThat(stored.afterPhotos()).isEmpty();
+        assertThat(stored.total()).isEqualTo(reservation.total());
+    }
+
+    @Test
+    void theReservationsHoldingAnAddressAreFoundByWhenTheirJobEnded() {
+        Reservation reservation = completedForAisyah();
+        Instant jobEnd = reservation.checkout().job().end();
+
+        assertThat(reservations.findHoldingAddressWithJobEndedBy(jobEnd.minusSeconds(1))).isEmpty();
+        assertThat(reservations.findHoldingAddressWithJobEndedBy(jobEnd)).hasSize(1);
+
+        reservation.anonymise(reservation.personalDataExpiresAt(), false);
+        reservations.save(reservation);
+
+        assertThat(reservations.findHoldingAddressWithJobEndedBy(jobEnd)).isEmpty();
+    }
+
+    @Test
+    void theReservationsHoldingAnAddressOfACustomerAreFoundByCustomer() {
+        Reservation reservation = completedForAisyah();
+
+        assertThat(reservations.findOfCustomer(Scenes.aisyah().id())).hasSize(1);
+        assertThat(reservations.findOfCustomer(Scenes.mei().id())).isEmpty();
+
+        reservation.anonymiseForDeletedCustomer();
+        reservations.save(reservation);
+
+        assertThat(reservations.findOfCustomer(Scenes.aisyah().id())).isEmpty();
+    }
+
+    @Test
+    void aDeletedCustomersProfileIsForgotten() {
+        profiles.save(Scenes.aisyah());
+
+        profiles.delete(Scenes.aisyah().id());
+
+        assertThat(profiles.find(Scenes.aisyah().id())).isEmpty();
+    }
+
+    @Test
+    void anOpenReportIsRememberedUntilItIsResolved() {
+        JdbcOpenReports openReports = new JdbcOpenReports(jdbc);
+        com.homa.reservation.domain.ReservationId reservation = Scenes.aisyahsCheckout().id();
+
+        openReports.opened("report-1", reservation);
+        openReports.opened("report-1", reservation);
+        assertThat(openReports.anyOpenAbout(reservation)).isTrue();
+
+        openReports.resolved("report-1");
+        assertThat(openReports.anyOpenAbout(reservation)).isFalse();
+    }
 }

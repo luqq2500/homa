@@ -6,6 +6,7 @@ import com.homa.reservation.domain.exception.CannotReserve;
 import com.homa.reservation.domain.exception.ReservationRuleViolation;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.Period;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -20,6 +21,9 @@ import java.util.Optional;
  * as the first left it (CHANGE-3). {@link #version()} is how the store tells.
  */
 public final class Reservation {
+
+    /** How long after its Protection Window ends a reservation keeps the customer's address, the arrival note and the photos. */
+    private static final Period RETENTION = Period.ofMonths(12);
 
     private final Checkout checkout;
     private ReservationStatus status;
@@ -294,6 +298,45 @@ public final class Reservation {
         return new TimeInterval(
                 checkout.job().start(),
                 checkout.job().end().plus(checkout.terms().homa().protectionWindowExtension()));
+    }
+
+    /**
+     * Clears the address, the arrival note and the photos twelve months after the Protection Window ended, unless the
+     * reservation is in an open report: it stays whole until the report is resolved. The IDs, the times and the money
+     * stay. True when something was cleared now (Compliance: retention).
+     */
+    public boolean anonymise(Instant now, boolean inAnOpenReport) {
+        if (inAnOpenReport || isAnonymised() || now.isBefore(personalDataExpiresAt())) {
+            return false;
+        }
+        clearPersonalData();
+        return true;
+    }
+
+    /**
+     * The customer's account was deleted: a reservation that ended loses its address, arrival note and photos at once.
+     * One that is still open keeps them, because the job still needs the address. True when something was cleared.
+     */
+    public boolean anonymiseForDeletedCustomer() {
+        if (endedAt == null || isAnonymised()) {
+            return false;
+        }
+        clearPersonalData();
+        return true;
+    }
+
+    /** When the address, the arrival note and the photos are cleared: twelve months after the Protection Window ends, in Malaysian time. */
+    public Instant personalDataExpiresAt() {
+        return protectionWindow().end().atZone(MalaysiaTime.ZONE).plus(RETENTION).toInstant();
+    }
+
+    public boolean isAnonymised() {
+        return checkout.address().isRemoved();
+    }
+
+    private void clearPersonalData() {
+        checkout.removeAddress();
+        afterPhotos = List.of();
     }
 
     /**

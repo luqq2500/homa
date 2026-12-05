@@ -2,11 +2,15 @@ package com.homa.payment.usecase.ie;
 
 import com.homa.kernel.Money;
 import com.homa.payment.domain.CheckoutId;
+import com.homa.payment.domain.LedgerEntry;
 import com.homa.payment.domain.Payment;
 import com.homa.payment.domain.Refund;
+import com.homa.payment.domain.ReservationId;
 import com.homa.payment.usecase.exception.PaymentNotFound;
+import com.homa.payment.usecase.port.out.Ledger;
 import com.homa.payment.usecase.port.out.PaymentRepository;
 import com.homa.payment.usecase.port.out.RefundSender;
+import java.time.Clock;
 
 /**
  * Sends the money Homa holds for a checkout back to the customer at once, all of it or the part that is the customer's
@@ -17,10 +21,14 @@ final class HeldPaymentRefund {
 
     private final PaymentRepository payments;
     private final RefundSender refunds;
+    private final Ledger ledger;
+    private final Clock clock;
 
-    HeldPaymentRefund(PaymentRepository payments, RefundSender refunds) {
+    HeldPaymentRefund(PaymentRepository payments, RefundSender refunds, Ledger ledger, Clock clock) {
         this.payments = payments;
         this.refunds = refunds;
+        this.ledger = ledger;
+        this.clock = clock;
     }
 
     Payment ofCheckout(String checkoutId) {
@@ -44,5 +52,10 @@ final class HeldPaymentRefund {
     private void send(Payment payment, Refund refund) {
         payments.save(payment);
         refunds.refund(refund.payment().value(), refund.amount());
+        ledger.append(LedgerEntry.of(
+                LedgerEntry.Kind.REFUND_SENT,
+                new ReservationId(payment.checkoutId().value()),
+                refund.amount(),
+                clock.instant()));
     }
 }

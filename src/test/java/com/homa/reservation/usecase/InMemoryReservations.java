@@ -1,5 +1,7 @@
 package com.homa.reservation.usecase;
 
+import com.homa.reservation.domain.Checkout;
+import com.homa.reservation.domain.CustomerId;
 import com.homa.reservation.domain.ProviderId;
 import com.homa.reservation.domain.Reservation;
 import com.homa.reservation.domain.ReservationId;
@@ -53,13 +55,40 @@ final class InMemoryReservations implements ReservationRepository {
                 .toList();
     }
 
+    @Override
+    public List<Reservation> findOfCustomer(CustomerId customer) {
+        return stored.values().stream()
+                .filter(reservation -> reservation.checkout().customerId().equals(customer))
+                .map(InMemoryReservations::copy)
+                .toList();
+    }
+
+    @Override
+    public List<Reservation> findHoldingAddressWithJobEndedBy(Instant before) {
+        return stored.values().stream()
+                .filter(reservation -> !reservation.isAnonymised())
+                .filter(reservation -> !reservation.checkout().job().end().isAfter(before))
+                .map(InMemoryReservations::copy)
+                .toList();
+    }
+
     int count() {
         return stored.size();
     }
 
     private static Reservation copy(Reservation reservation) {
+        Checkout checkout = reservation.checkout();
         return Reservation.restore(
-                reservation.checkout(),
+                Checkout.restore(
+                        checkout.id(),
+                        checkout.customerId(),
+                        checkout.providerId(),
+                        checkout.jobs(),
+                        checkout.job(),
+                        checkout.address(),
+                        checkout.terms(),
+                        checkout.total(),
+                        checkout.startedAt()),
                 reservation.status(),
                 reservation.requestedAt(),
                 reservation.acceptanceDeadline().orElse(null),

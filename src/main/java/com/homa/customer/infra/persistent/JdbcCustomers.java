@@ -32,6 +32,19 @@ public final class JdbcCustomers implements CustomerRepository {
     }
 
     @Override
+    public Optional<Customer> findById(CustomerId id) {
+        return jdbc.sql("SELECT * FROM customer WHERE id = :id")
+                .param("id", id.value())
+                .query((rs, row) -> customer(rs))
+                .optional();
+    }
+
+    @Override
+    public void delete(CustomerId id) {
+        jdbc.sql("DELETE FROM customer WHERE id = :id").param("id", id.value()).update();
+    }
+
+    @Override
     public void save(Customer customer) {
         jdbc.sql("""
                         INSERT INTO customer (id, account, name, address, city, arrival_note, photo_key,

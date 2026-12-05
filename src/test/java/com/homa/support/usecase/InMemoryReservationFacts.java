@@ -18,6 +18,11 @@ final class InMemoryReservationFacts implements ReservationFactsRepository {
     }
 
     @Override
+    public java.util.List<ReservationFacts> findOfCustomer(com.homa.support.domain.CustomerId customer) {
+        return stored.values().stream().filter(facts -> facts.customerId().equals(customer)).toList();
+    }
+
+    @Override
     public void save(ReservationFacts facts) {
         stored.put(facts.reservationId(), facts);
     }

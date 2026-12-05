@@ -3,11 +3,14 @@ package com.homa.payment.usecase;
 import com.homa.ie.events.PaymentConfirmedIE;
 import com.homa.payment.domain.CheckoutId;
 import com.homa.payment.domain.Confirmation;
+import com.homa.payment.domain.LedgerEntry;
 import com.homa.payment.domain.Payment;
 import com.homa.payment.domain.PaymentReference;
+import com.homa.payment.domain.ReservationId;
 import com.homa.payment.usecase.dto.RecordPaymentConfirmationRequest;
 import com.homa.payment.usecase.exception.PaymentNotFound;
 import com.homa.payment.usecase.port.in.PaymentConfirmationRecorder;
+import com.homa.payment.usecase.port.out.Ledger;
 import com.homa.payment.usecase.port.out.PaymentIEPublisher;
 import com.homa.payment.usecase.port.out.PaymentRepository;
 import com.homa.payment.usecase.port.out.RefundSender;
@@ -24,13 +27,19 @@ public final class RecordPaymentConfirmation implements PaymentConfirmationRecor
     private final PaymentRepository payments;
     private final RefundSender refunds;
     private final PaymentIEPublisher publisher;
+    private final Ledger ledger;
     private final Clock clock;
 
     public RecordPaymentConfirmation(
-            PaymentRepository payments, RefundSender refunds, PaymentIEPublisher publisher, Clock clock) {
+            PaymentRepository payments,
+            RefundSender refunds,
+            PaymentIEPublisher publisher,
+            Ledger ledger,
+            Clock clock) {
         this.payments = payments;
         this.refunds = refunds;
         this.publisher = publisher;
+        this.ledger = ledger;
         this.clock = clock;
     }
 
@@ -44,11 +53,14 @@ public final class RecordPaymentConfirmation implements PaymentConfirmationRecor
             return;
         }
         payments.save(payment);
+        ReservationId reservation = new ReservationId(request.checkoutId());
         if (confirmation == Confirmation.COUNTED) {
+            ledger.append(LedgerEntry.of(LedgerEntry.Kind.PAYMENT_HELD, reservation, payment.amount(), clock.instant()));
             publisher.publish(new PaymentConfirmedIE(
                     UUID.randomUUID().toString(), clock.instant(), request.checkoutId(), request.confirmedAt()));
         } else {
             refunds.refund(request.paymentReference(), payment.amount());
+            ledger.append(LedgerEntry.of(LedgerEntry.Kind.REFUND_SENT, reservation, payment.amount(), clock.instant()));
         }
     }
 }

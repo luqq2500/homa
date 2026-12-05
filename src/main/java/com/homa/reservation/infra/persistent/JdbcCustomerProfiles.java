@@ -52,6 +52,11 @@ public final class JdbcCustomerProfiles implements CustomerProfileRepository {
                 .update();
     }
 
+    @Override
+    public void delete(CustomerId customerId) {
+        jdbc.sql("DELETE FROM customer_profile WHERE customer_id = :id").param("id", customerId.value()).update();
+    }
+
     private static CustomerProfile profile(ResultSet rs) throws SQLException {
         return new CustomerProfile(
                 new CustomerId(rs.getString("customer_id")),

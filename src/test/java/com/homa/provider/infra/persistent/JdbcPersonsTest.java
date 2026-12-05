@@ -142,4 +142,59 @@ class JdbcPersonsTest {
     void aPersonWhoIsNotSavedIsNotFound() {
         assertThat(db.persons.findById(PersonId.generate())).isEmpty();
     }
+
+    @Test
+    void aPersonWhoLeftIsFoundByWhenTheyLeftUntilTheyArePurged() {
+        Person siti = CheckBuilder.siti().verifiedPerson();
+        Instant left = Instant.parse("2026-12-07T12:00:00Z");
+        siti.leaves(left);
+        db.persons.save(siti);
+
+        assertThat(db.persons.findLeftBy(left.minusSeconds(1))).isEmpty();
+        assertThat(db.persons.findLeftBy(left)).extracting(Person::id).containsExactly(siti.id());
+        assertThat(db.persons.findById(siti.id()).orElseThrow().leftAt()).contains(left);
+
+        siti.purge(Instant.parse("2027-12-07T12:00:00Z"));
+        db.persons.save(siti);
+
+        assertThat(db.persons.findLeftBy(left)).isEmpty();
+    }
+
+    @Test
+    void aPurgedPersonKeepsNoNameNumberOrPhotoAndTheirNumberCanBeUsedAgain() {
+        Person siti = CheckBuilder.siti().verifiedPerson();
+        db.persons.save(siti);
+        siti.leaves(Instant.parse("2026-12-07T12:00:00Z"));
+        siti.purge(Instant.parse("2027-12-07T12:00:00Z"));
+
+        db.persons.save(siti);
+
+        Person found = db.persons.findById(siti.id()).orElseThrow();
+        assertThat(found.isPurged()).isTrue();
+        assertThat(found.name()).isEqualTo(Person.REMOVED);
+        assertThat(found.identityNumber()).isEqualTo(IdentityNumber.REMOVED);
+        assertThat(found.photo()).isEqualTo(new PhotoRef(Person.REMOVED));
+        assertThat(db.jdbc.sql("SELECT identity_number_encrypted FROM person WHERE id = :id")
+                        .param("id", siti.id().value())
+                        .query(String.class)
+                        .single())
+                .isEmpty();
+        assertThat(db.persons.findByIdentityNumber(new IdentityNumber("990909101111"))).isEmpty();
+        Person comesBack = CheckBuilder.siti().verifiedPerson();
+        db.persons.save(comesBack);
+        assertThat(db.persons.findById(comesBack.id())).isPresent();
+    }
+
+    @Test
+    void aPurgedPersonsRecordOfViewsStays() {
+        Person siti = CheckBuilder.siti().verifiedPerson();
+        siti.revealNumberTo(new SupportAgent("agent-1"), Instant.parse("2026-12-01T00:00:00Z"));
+        db.persons.save(siti);
+        siti.leaves(Instant.parse("2026-12-07T12:00:00Z"));
+        siti.purge(Instant.parse("2027-12-07T12:00:00Z"));
+
+        db.persons.save(siti);
+
+        assertThat(db.persons.findById(siti.id()).orElseThrow().numberViews()).hasSize(1);
+    }
 }

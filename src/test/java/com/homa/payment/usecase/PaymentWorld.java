@@ -40,19 +40,20 @@ final class PaymentWorld {
     final InMemoryPayouts payouts = new InMemoryPayouts();
     final InMemoryOpenReports openReports = new InMemoryOpenReports();
     final InMemoryPayoutAccounts accounts = new InMemoryPayoutAccounts();
+    final InMemoryLedger ledger = new InMemoryLedger();
     final ScriptedTransfers transfers = new ScriptedTransfers();
 
     final HandleCheckoutStartedIE checkoutStarted = new HandleCheckoutStartedIE(payments);
     final CustomerPayCheckout pay = new CustomerPayCheckout(payments, gateway);
-    final RecordPaymentConfirmation record = new RecordPaymentConfirmation(payments, refunds, publisher, clock);
-    final HandleCheckoutRejectedIE checkoutRejected = new HandleCheckoutRejectedIE(payments, refunds);
-    final ExecuteMoneyOutcome reservationEnded = new ExecuteMoneyOutcome(payments, refunds, payouts, openReports);
+    final RecordPaymentConfirmation record = new RecordPaymentConfirmation(payments, refunds, publisher, ledger, clock);
+    final HandleCheckoutRejectedIE checkoutRejected = new HandleCheckoutRejectedIE(payments, refunds, ledger, clock);
+    final ExecuteMoneyOutcome reservationEnded = new ExecuteMoneyOutcome(payments, refunds, payouts, openReports, ledger, clock);
     final HandleReservationCompletedIE reservationCompleted = new HandleReservationCompletedIE(payouts, openReports);
     final HandleReportOpenedIE reportOpened = new HandleReportOpenedIE(openReports, payouts);
     final HandleReportResolvedIE reportResolved = new HandleReportResolvedIE(openReports, payouts);
     final HandlePayoutAccountChangedIE payoutAccountChanged = new HandlePayoutAccountChangedIE(accounts);
-    final ReleaseDuePayouts release = new ReleaseDuePayouts(payouts, accounts, transfers, clock);
-    final RetryFailedTransfer retry = new RetryFailedTransfer(payouts, accounts, transfers, clock);
+    final ReleaseDuePayouts release = new ReleaseDuePayouts(payouts, accounts, transfers, ledger, clock);
+    final RetryFailedTransfer retry = new RetryFailedTransfer(payouts, accounts, transfers, ledger, clock);
 
     /** Aisyah's checkout of RM220 started. */
     void theCustomerStartsHerCheckout() {
@@ -98,7 +99,9 @@ final class PaymentWorld {
                 clock.instant(),
                 CHECKOUT,
                 "aisyah-1",
+                "GOOGLE:google-customer",
                 KEMAS_HOME,
+                "GOOGLE:google-provider",
                 earning,
                 PROTECTION_WINDOW_END));
     }

@@ -2,6 +2,7 @@ package com.homa.chat.domain;
 
 import com.homa.chat.domain.exception.ChatRuleViolation;
 import java.time.Instant;
+import java.time.Period;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -17,6 +18,11 @@ public final class Chat {
     /** What every chat reminds both sides of (CHAT-3). */
     public static final String OFF_PLATFORM_REMINDER =
             "Payments and arrangements made outside Homa are not protected by Homa.";
+
+    /** How long after a reservation chat stopped taking messages (its Protection Window ended) it keeps them. */
+    private static final Period RETENTION = Period.ofMonths(12);
+
+    private static final java.time.ZoneId MALAYSIA = java.time.ZoneId.of("Asia/Kuala_Lumpur");
 
     private final ChatId id;
     private final ChatKind kind;
@@ -99,6 +105,34 @@ public final class Chat {
         if (beforeJobStart && isOpen(now)) {
             readOnlyFrom = now;
         }
+    }
+
+    /**
+     * Twelve months after a reservation's chat stopped taking messages, its messages and photos are cleared, unless the
+     * reservation is in an open report. An Enquiry is not tied to a reservation, so it is never cleared this way. True
+     * when something was cleared now (Compliance: retention).
+     */
+    public boolean anonymise(Instant now, boolean reservationInAnOpenReport) {
+        if (kind != ChatKind.RESERVATION || reservationInAnOpenReport || messages.isEmpty() || readOnlyFrom == null) {
+            return false;
+        }
+        if (now.isBefore(readOnlyFrom.atZone(MALAYSIA).plus(RETENTION).toInstant())) {
+            return false;
+        }
+        messages.clear();
+        return true;
+    }
+
+    /**
+     * The customer's account was deleted: what was said in an Enquiry, or in the chat of a reservation that is no longer
+     * open, is cleared. A chat that still takes messages keeps them. True when something was cleared.
+     */
+    public boolean anonymiseForDeletedCustomer(Instant now) {
+        if (messages.isEmpty() || (kind == ChatKind.RESERVATION && isOpen(now))) {
+            return false;
+        }
+        messages.clear();
+        return true;
     }
 
     /** An Enquiry is always open; a reservation chat is open until it is read-only (CHAT-2, CHAT-5). */

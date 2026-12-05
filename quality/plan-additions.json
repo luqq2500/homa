@@ -5,7 +5,8 @@
       "CustomerId": "The ID of the Customer aggregate; the plan names the aggregate but not its ID type.",
       "HomeAddress": "RES-1: the address, city and arrival note the Customer holds, kept together as one value.",
       "PhotoRef": "RES-1: the Customer's optional photo, held as a reference to where it is stored.",
-      "TermsAgreement": "RES-1: the accepted Terms of Service version, which the plan lists as a Customer field."
+      "TermsAgreement": "RES-1: the accepted Terms of Service version, which the plan lists as a Customer field.",
+      "PrivacyNotice": "Compliance: the plan's privacy notice, in Malay and English with its version, so a consent record can name the version it agreed to."
     },
     "payment": {
       "Confirmation": "RES-13: the answer Payment.confirm gives, so the usecase knows whether the payment counts or is refunded.",
@@ -14,7 +15,8 @@
       "PaymentStatus": "The plan gives Payment a status (held, refunded); this names the statuses, with awaiting payment.",
       "PayoutStatus": "PAID-2, PAID-6: where a payout stands: waiting for the Protection Window, released, retrying a failed transfer, or needing Support.",
       "ProviderId": "PAID-2: names the provider a payout is owed to, as Reservation's completed-job event announces it.",
-      "Refund": "RES-13: what Payment.refundInFull returns, the payment to send back and how much."
+      "Refund": "RES-13: what Payment.refundInFull returns, the payment to send back and how much.",
+      "LedgerEntry": "Compliance: one line of the plan's Ledger, holding only IDs and an amount; the plan names the Ledger and says it is append-only."
     },
     "provider": {
       "AcceptancePolicy": "OFFER-6: Instant or Request, which the plan names as the Offering's policy.",
@@ -68,6 +70,12 @@
       "Location": "REPORT-5, REPORT-8: where a photo was taken, which the plan asks for with a photo.",
       "ReservationFacts": "The plan's read model: parties, job time, Protection Window and ended-before-start, from Reservation events (REPORT-1).",
       "SupportRuleViolation": "The blueprint puts a context's domain exceptions in domain/exception."
+    },
+    "feedback": {
+      "CompletedReservation": "RATE-1: the plan's HomaRating is 'one per party per Completed reservation'; this is the Completed reservation Feedback knows, which owns that rule.",
+      "CustomerId": "RATE-1: names the customer of a Completed reservation, as Reservation announces it, so Feedback can erase their data.",
+      "Party": "RATE-1: the two sides of a reservation, customer and provider, who each rate Homa once.",
+      "RatingRuleViolation": "The blueprint puts a context's domain exceptions in domain/exception."
     }
   }
 }

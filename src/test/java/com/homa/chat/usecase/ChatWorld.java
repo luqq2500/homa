@@ -1,6 +1,9 @@
 package com.homa.chat.usecase;
 
+import com.homa.chat.usecase.ie.HandleCustomerDataErasedIE;
 import com.homa.chat.usecase.ie.HandleCustomerProfileChangedIE;
+import com.homa.chat.usecase.ie.HandleReportOpenedIE;
+import com.homa.chat.usecase.ie.HandleReportResolvedIE;
 import com.homa.chat.usecase.ie.HandleProviderTermsChangedIE;
 import com.homa.chat.usecase.ie.HandleReservationEndedIE;
 import com.homa.chat.usecase.ie.HandleReservationRequestedIE;
@@ -37,6 +40,7 @@ final class ChatWorld {
     final InMemoryChats chats = new InMemoryChats();
     final InMemoryCustomerDirectory customers = new InMemoryCustomerDirectory();
     final InMemoryProviderDirectory providers = new InMemoryProviderDirectory();
+    final InMemoryOpenReports openReports = new InMemoryOpenReports();
 
     final CustomerStartEnquiry startEnquiry = new CustomerStartEnquiry(chats, customers, providers, clock);
     final PartyPostMessage post = new PartyPostMessage(chats, customers, providers, clock);
@@ -47,6 +51,10 @@ final class ChatWorld {
     final HandleReservationEndedIE reservationEnded = new HandleReservationEndedIE(chats);
     final HandleCustomerProfileChangedIE customerProfileChanged = new HandleCustomerProfileChangedIE(customers);
     final HandleProviderTermsChangedIE providerTermsChanged = new HandleProviderTermsChangedIE(providers);
+    final AnonymiseExpiredReservationData anonymise = new AnonymiseExpiredReservationData(chats, openReports, clock);
+    final HandleReportOpenedIE reportOpened = new HandleReportOpenedIE(openReports);
+    final HandleReportResolvedIE reportResolved = new HandleReportResolvedIE(openReports);
+    final HandleCustomerDataErasedIE customerDataErased = new HandleCustomerDataErasedIE(chats, customers, clock);
 
     /** Aisyah and Mei are registered customers, and Kemas Home can be reserved and asked questions. */
     ChatWorld() {

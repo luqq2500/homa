@@ -271,7 +271,9 @@ class PersonTest {
                 NOW.plusSeconds(5),
                 new PhotoRef("photos/nurul-1"),
                 new PhotoRef("photos/nurul-2"),
-                List.of(view));
+                List.of(view),
+                NOW.plusSeconds(9),
+                NOW.plusSeconds(99));
 
         assertThat(person.id()).isEqualTo(id);
         assertThat(person.name()).isEqualTo("Nurul");
@@ -290,24 +292,100 @@ class PersonTest {
         PersonId id = PersonId.generate();
 
         assertThatNullPointerException()
-                .isThrownBy(() -> Person.restore(null, "N", number, NOW, NOW, photo, null, List.of()))
+                .isThrownBy(() -> Person.restore(null, "N", number, NOW, NOW, photo, null, List.of(), null, null))
                 .withMessage("id");
         for (String missing : new String[] {null, "", " "}) {
-            assertThatThrownBy(() -> Person.restore(id, missing, number, NOW, NOW, photo, null, List.of()))
+            assertThatThrownBy(() -> Person.restore(id, missing, number, NOW, NOW, photo, null, List.of(), null, null))
                     .isInstanceOf(IllegalArgumentException.class)
                     .hasMessage("The name is required");
         }
         assertThatNullPointerException()
-                .isThrownBy(() -> Person.restore(id, "N", null, NOW, NOW, photo, null, List.of()))
+                .isThrownBy(() -> Person.restore(id, "N", null, NOW, NOW, photo, null, List.of(), null, null))
                 .withMessage("identityNumber");
         assertThatNullPointerException()
-                .isThrownBy(() -> Person.restore(id, "N", number, null, NOW, photo, null, List.of()))
+                .isThrownBy(() -> Person.restore(id, "N", number, null, NOW, photo, null, List.of(), null, null))
                 .withMessage("verifiedAt");
         assertThatNullPointerException()
-                .isThrownBy(() -> Person.restore(id, "N", number, NOW, null, photo, null, List.of()))
+                .isThrownBy(() -> Person.restore(id, "N", number, NOW, null, photo, null, List.of(), null, null))
                 .withMessage("privacyNoticeAgreedAt");
         assertThatNullPointerException()
-                .isThrownBy(() -> Person.restore(id, "N", number, NOW, NOW, null, null, List.of()))
+                .isThrownBy(() -> Person.restore(id, "N", number, NOW, NOW, null, null, List.of(), null, null))
                 .withMessage("photo");
+    }
+
+    // Retention
+
+    private static final Instant LEFT = Instant.parse("2026-12-07T12:00:00Z");
+    private static final Instant TWELVE_MONTHS_AFTER_LEAVING = Instant.parse("2027-12-07T12:00:00Z");
+
+    private Person aPersonWhoLeft() {
+        Person person = Person.verify(PersonId.generate(), CheckBuilder.siti().build(), TODAY);
+        person.leaves(LEFT);
+        return person;
+    }
+
+    @Test
+    void aPersonWhoLeftKeepsTheirIdentityDataForTwelveMonths() {
+        Person person = aPersonWhoLeft();
+
+        assertThat(person.purge(TWELVE_MONTHS_AFTER_LEAVING.minusSeconds(1))).isFalse();
+
+        assertThat(person.isPurged()).isFalse();
+        assertThat(person.name()).isEqualTo("Siti");
+        assertThat(person.leftAt()).contains(LEFT);
+    }
+
+    @Test
+    void aPersonWhoLeftLosesTheirNameNumberAndPhotosAfterTwelveMonths() {
+        Person person = aPersonWhoLeft();
+        person.proposePhoto(new PhotoRef("photos/new"));
+
+        assertThat(person.purge(TWELVE_MONTHS_AFTER_LEAVING)).isTrue();
+
+        assertThat(person.isPurged()).isTrue();
+        assertThat(person.purgedAt()).contains(TWELVE_MONTHS_AFTER_LEAVING);
+        assertThat(person.name()).isEqualTo(Person.REMOVED);
+        assertThat(person.identityNumber()).isEqualTo(IdentityNumber.REMOVED);
+        assertThat(person.photo()).isEqualTo(new PhotoRef(Person.REMOVED));
+        assertThat(person.pendingPhoto()).isEmpty();
+        assertThat(person.purge(TWELVE_MONTHS_AFTER_LEAVING.plusSeconds(1))).isFalse();
+    }
+
+    @Test
+    void aPersonWhoNeverLeftIsNeverPurged() {
+        Person person = Person.verify(PersonId.generate(), CheckBuilder.siti().build(), TODAY);
+
+        assertThat(person.purge(TWELVE_MONTHS_AFTER_LEAVING.plusSeconds(86_400L * 3650))).isFalse();
+        assertThat(person.leftAt()).isEmpty();
+    }
+
+    @Test
+    void theTimeStartsWhenThePersonFirstLeftAndNotWhenTheyAreToldAgain() {
+        Person person = aPersonWhoLeft();
+
+        person.leaves(LEFT.plusSeconds(86_400));
+
+        assertThat(person.leftAt()).contains(LEFT);
+    }
+
+    @Test
+    void aPersonVerifiedAgainHasNotLeft() {
+        Person person = aPersonWhoLeft();
+
+        person.verifyAgain(CheckBuilder.siti().build(), TODAY);
+
+        assertThat(person.leftAt()).isEmpty();
+        assertThat(person.purge(TWELVE_MONTHS_AFTER_LEAVING.plusSeconds(86_400L * 3650))).isFalse();
+    }
+
+    @Test
+    void aPurgedPersonsNumberCannotBeOpened() {
+        Person person = aPersonWhoLeft();
+        person.purge(TWELVE_MONTHS_AFTER_LEAVING);
+
+        assertThatThrownBy(() -> person.revealNumberTo(agent, TWELVE_MONTHS_AFTER_LEAVING))
+                .isInstanceOf(ProviderRuleViolation.class)
+                .hasMessage("This person's identity data was removed");
+        assertThat(person.numberViews()).isEmpty();
     }
 }

@@ -56,7 +56,8 @@ class ProviderEventListenersTest {
 
     private static ReservationCompletedIE completed() {
         return new ReservationCompletedIE(
-                "e-3", AT, "reservation-1", "aisyah-1", "kemas-home", Money.ofRinggit(220), AT);
+                "e-3", AT, "reservation-1", "aisyah-1", "GOOGLE:google-customer", "kemas-home", "GOOGLE:google-provider",
+                Money.ofRinggit(220), AT);
     }
 
     @Test

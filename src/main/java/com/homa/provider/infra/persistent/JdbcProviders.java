@@ -44,6 +44,21 @@ public final class JdbcProviders implements ProviderRepository {
     }
 
     @Override
+    public boolean isOnAnOpenTeam(PersonId person) {
+        return jdbc.sql("""
+                        SELECT EXISTS (
+                            SELECT 1 FROM provider p
+                            WHERE NOT p.closed
+                              AND (p.person_id = :person
+                                   OR EXISTS (SELECT 1 FROM provider_helper h
+                                              WHERE h.provider_id = p.id AND h.person_id = :person
+                                                AND h.status <> 'REMOVED')))""")
+                .param("person", person.value())
+                .query(Boolean.class)
+                .single();
+    }
+
+    @Override
     public List<Provider> findAllById(Collection<ProviderId> ids) {
         if (ids.isEmpty()) {
             return List.of();

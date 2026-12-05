@@ -1,6 +1,8 @@
 package com.homa.reservation.infra.persistent;
 
+import com.homa.reservation.domain.CustomerId;
 import com.homa.reservation.domain.EndCause;
+import com.homa.reservation.domain.HomeAddress;
 import com.homa.reservation.domain.ProviderId;
 import com.homa.reservation.domain.Reservation;
 import com.homa.reservation.domain.ReservationId;
@@ -74,6 +76,23 @@ public final class JdbcReservations implements ReservationRepository {
                 .list();
     }
 
+    @Override
+    public List<Reservation> findOfCustomer(CustomerId customer) {
+        return jdbc.sql(SELECT + "WHERE c.customer_id = :customer ORDER BY c.job_start, r.id")
+                .param("customer", customer.value())
+                .query((rs, row) -> reservation(rs))
+                .list();
+    }
+
+    @Override
+    public List<Reservation> findHoldingAddressWithJobEndedBy(Instant before) {
+        return jdbc.sql(SELECT + "WHERE c.job_end <= :before AND c.address <> :removed ORDER BY c.job_end, r.id")
+                .param("before", Rows.utc(before))
+                .param("removed", HomeAddress.REMOVED)
+                .query((rs, row) -> reservation(rs))
+                .list();
+    }
+
     private int insert(Reservation reservation) {
         return jdbc.sql("""
                         INSERT INTO reservation (id, status, requested_at, acceptance_deadline, ended_at, end_cause,
@@ -93,6 +112,18 @@ public final class JdbcReservations implements ReservationRepository {
     }
 
     private int update(Reservation reservation) {
+        int changed = updateReservation(reservation);
+        if (changed == 1) {
+            jdbc.sql("UPDATE checkout SET address = :address, arrival_note = :arrivalNote WHERE id = :id")
+                    .param("id", reservation.id().value())
+                    .param("address", reservation.checkout().address().address())
+                    .param("arrivalNote", reservation.checkout().address().arrivalNote())
+                    .update();
+        }
+        return changed;
+    }
+
+    private int updateReservation(Reservation reservation) {
         return jdbc.sql("""
                         UPDATE reservation SET status = :status, ended_at = :endedAt, end_cause = :endCause,
                                                after_photos = CAST(:photos AS jsonb), reminders_sent = :reminders,

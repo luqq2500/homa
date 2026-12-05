@@ -1,0 +1,135 @@
+package com.homa.support.usecase;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.homa.ie.events.CustomerDataErasedIE;
+import com.homa.support.domain.Report;
+import com.homa.support.domain.ReportId;
+import com.homa.support.domain.ReportStatus;
+import com.homa.support.domain.ReservationFacts;
+import com.homa.support.domain.ReservationId;
+import com.homa.support.usecase.dto.AnswerReportRequest;
+import com.homa.support.usecase.dto.ResolveReportRequest;
+import java.time.Instant;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+
+/** Retention: what a resolved report says goes twelve months after the Protection Window, or when the customer is deleted. */
+class AnonymiseExpiredReservationDataTest {
+
+    /** The Protection Window ends on Sunday 13 December 2026 at 14:00 Malaysian time. */
+    private static final Instant TWELVE_MONTHS_LATER = Instant.parse("2027-12-13T06:00:00Z");
+
+    private final SupportWorld world = new SupportWorld();
+
+    private String aReportWithAnAnswer() {
+        world.theSaturdayJobIsRequested();
+        world.clockMovesTo(SupportWorld.SATURDAY_10_10);
+        String reportId = world.theCustomerReportsTheProviderDidNotCome().reportId();
+        world.answerReport.answer(new AnswerReportRequest(
+                SupportWorld.PROVIDER, reportId, "We were at the door", "photos/door.jpg", 2.9, 101.7));
+        return reportId;
+    }
+
+    private void resolve(String reportId) {
+        world.resolveReport.resolve(new ResolveReportRequest(reportId, "Settled"));
+    }
+
+    private Report report(String reportId) {
+        return world.reports.find(new ReportId(reportId)).orElseThrow();
+    }
+
+    private void theCustomerIsDeleted() {
+        world.customerDataErased.handle(new CustomerDataErasedIE(UUID.randomUUID().toString(), world.clock.instant(), "customer-1"));
+    }
+
+    @Test
+    void theScheduledJobRemovesTheWordsAndPhotosOfAResolvedReportTwelveMonthsAfterTheWindow() {
+        String reportId = aReportWithAnAnswer();
+        resolve(reportId);
+        world.clockMovesTo(TWELVE_MONTHS_LATER);
+
+        assertThat(world.anonymise.anonymise()).isEqualTo(1);
+
+        Report report = report(reportId);
+        assertThat(report.isAnonymised()).isTrue();
+        assertThat(report.description()).isEqualTo(Report.REMOVED);
+        assertThat(report.media()).isEmpty();
+        assertThat(report.answers()).singleElement().satisfies(answer -> {
+            assertThat(answer.text()).isEqualTo(Report.REMOVED);
+            assertThat(answer.evidence()).isEmpty();
+        });
+        assertThat(report.status()).isEqualTo(ReportStatus.RESOLVED);
+        assertThat(report.resolution()).contains("Settled");
+    }
+
+    @Test
+    void theScheduledJobClearsNothingBeforeTheTwelveMonthsAreOver() {
+        String reportId = aReportWithAnAnswer();
+        resolve(reportId);
+        world.clockMovesTo(TWELVE_MONTHS_LATER.minusSeconds(1));
+
+        assertThat(world.anonymise.anonymise()).isZero();
+        assertThat(report(reportId).isAnonymised()).isFalse();
+    }
+
+    @Test
+    void anOpenReportIsKeptWholeUntilItIsResolved() {
+        String reportId = aReportWithAnAnswer();
+        world.clockMovesTo(TWELVE_MONTHS_LATER.plusSeconds(86_400L * 30));
+
+        assertThat(world.anonymise.anonymise()).isZero();
+        assertThat(report(reportId).description()).isEqualTo("Nobody came");
+
+        resolve(reportId);
+
+        assertThat(world.anonymise.anonymise()).isEqualTo(1);
+    }
+
+    @Test
+    void aReportIsClearedOnlyOnce() {
+        String reportId = aReportWithAnAnswer();
+        resolve(reportId);
+        world.clockMovesTo(TWELVE_MONTHS_LATER);
+        world.anonymise.anonymise();
+
+        assertThat(world.anonymise.anonymise()).isZero();
+    }
+
+    @Test
+    void aDeletedCustomersAccountIsForgottenAndTheirResolvedReportsAreCleared() {
+        String reportId = aReportWithAnAnswer();
+        resolve(reportId);
+
+        theCustomerIsDeleted();
+
+        ReservationFacts facts = world.facts.find(new ReservationId(SupportWorld.RESERVATION)).orElseThrow();
+        assertThat(facts.customerAccount()).isEqualTo(ReservationFacts.ERASED_ACCOUNT);
+        assertThat(facts.providerAccount()).isEqualTo(SupportWorld.PROVIDER);
+        assertThat(report(reportId).isAnonymised()).isTrue();
+    }
+
+    @Test
+    void aDeletedCustomersOpenReportIsKeptUntilItIsResolved() {
+        String reportId = aReportWithAnAnswer();
+
+        theCustomerIsDeleted();
+
+        assertThat(report(reportId).isAnonymised()).isFalse();
+        assertThat(world.facts.find(new ReservationId(SupportWorld.RESERVATION)).orElseThrow().customerAccount())
+                .isEqualTo(ReservationFacts.ERASED_ACCOUNT);
+    }
+
+    @Test
+    void anotherCustomersReservationsAreLeftAlone() {
+        String reportId = aReportWithAnAnswer();
+        resolve(reportId);
+
+        world.customerDataErased.handle(
+                new CustomerDataErasedIE(UUID.randomUUID().toString(), world.clock.instant(), "customer-2"));
+
+        assertThat(report(reportId).isAnonymised()).isFalse();
+        assertThat(world.facts.find(new ReservationId(SupportWorld.RESERVATION)).orElseThrow().customerAccount())
+                .isEqualTo(SupportWorld.CUSTOMER);
+    }
+}

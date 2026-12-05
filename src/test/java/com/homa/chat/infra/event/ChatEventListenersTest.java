@@ -7,6 +7,9 @@ import com.homa.ie.events.CustomerProfileChangedIE;
 import com.homa.ie.events.ProviderTermsChangedIE;
 import com.homa.ie.events.ReservationEndedIE;
 import com.homa.ie.events.ReservationRequestedIE;
+import com.homa.ie.events.CustomerDataErasedIE;
+import com.homa.ie.events.ReportOpenedIE;
+import com.homa.ie.events.ReportResolvedIE;
 import com.homa.ie.port.IntegrationEvent;
 import com.homa.kernel.Money;
 import com.homa.shared.outbox.ProcessedMessageStore;
@@ -41,7 +44,8 @@ class ChatEventListenersTest {
     }
 
     private ChatEventListeners listeners() {
-        return new ChatEventListeners(processed, handled::add, handled::add, handled::add, handled::add);
+        return new ChatEventListeners(
+                processed, handled::add, handled::add, handled::add, handled::add, handled::add, handled::add, handled::add);
     }
 
     private static ReservationRequestedIE requested() {
@@ -114,7 +118,7 @@ class ChatEventListenersTest {
     void aHandlerThatFailsIsNotRememberedSoTheEventIsHandledAgain() {
         ChatEventListeners failing = new ChatEventListeners(processed, handled::add, event -> {
             throw new IllegalStateException("The chat is not opened yet");
-        }, handled::add, handled::add);
+        }, handled::add, handled::add, handled::add, handled::add, handled::add);
 
         assertThatThrownBy(() -> transaction.executeWithoutResult(status -> failing.on(ended())))
                 .isInstanceOf(IllegalStateException.class);
@@ -155,5 +159,35 @@ class ChatEventListenersTest {
         listeners.on(provider());
 
         assertThat(handled).containsExactly(requested(), ended(), customer(), provider());
+    }
+
+    @Test
+    void anOpenReportIsHandedToItsHandlerOnce() {
+        ReportOpenedIE opened = new ReportOpenedIE("e-10", AT, "report-1", "reservation-1");
+
+        listeners().on(opened);
+        listeners().on(opened);
+
+        assertThat(handled).containsExactly(opened);
+    }
+
+    @Test
+    void aResolvedReportIsHandedToItsHandlerOnce() {
+        ReportResolvedIE resolved = new ReportResolvedIE("e-11", AT, "report-1", "reservation-1");
+
+        listeners().on(resolved);
+        listeners().on(resolved);
+
+        assertThat(handled).containsExactly(resolved);
+    }
+
+    @Test
+    void aDeletedCustomerIsHandedToItsHandlerOnce() {
+        CustomerDataErasedIE erased = new CustomerDataErasedIE("e-12", AT, "aisyah-1");
+
+        listeners().on(erased);
+        listeners().on(erased);
+
+        assertThat(handled).containsExactly(erased);
     }
 }

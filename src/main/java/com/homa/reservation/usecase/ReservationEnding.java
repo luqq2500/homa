@@ -58,7 +58,8 @@ public final class ReservationEnding {
     }
 
     /** The job was marked Completed: the time is free, and Payment is told what the provider earns (HANDLE-3, PAID-2). */
-    void settleCompleted(Reservation reservation, MoneyOutcome outcome) {
+    void settleCompleted(
+            Reservation reservation, MoneyOutcome outcome, String customerAccount, String providerAccount) {
         Checkout checkout = reservation.checkout();
         freeTheTimeAndStore(reservation);
         publisher.publish(new ReservationCompletedIE(
@@ -66,7 +67,9 @@ public final class ReservationEnding {
                 clock.instant(),
                 reservation.id().value(),
                 checkout.customerId().value(),
+                customerAccount,
                 checkout.providerId().value(),
+                providerAccount,
                 outcome.providerEarning(),
                 reservation.protectionWindow().end()));
     }

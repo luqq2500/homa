@@ -6,10 +6,12 @@ import com.homa.payment.domain.Payout;
 import com.homa.payment.domain.ProviderId;
 import com.homa.payment.domain.ReservationId;
 import com.homa.payment.usecase.port.in.ReservationEndedIEHandler;
+import com.homa.payment.usecase.port.out.Ledger;
 import com.homa.payment.usecase.port.out.OpenReports;
 import com.homa.payment.usecase.port.out.PaymentRepository;
 import com.homa.payment.usecase.port.out.PayoutRepository;
 import com.homa.payment.usecase.port.out.RefundSender;
+import java.time.Clock;
 
 /**
  * Carries out the money outcome of a reservation that ended without being completed: the customer's refund is sent at
@@ -24,8 +26,13 @@ public final class ExecuteMoneyOutcome implements ReservationEndedIEHandler {
     private final OpenReports openReports;
 
     public ExecuteMoneyOutcome(
-            PaymentRepository payments, RefundSender refunds, PayoutRepository payouts, OpenReports openReports) {
-        this.refund = new HeldPaymentRefund(payments, refunds);
+            PaymentRepository payments,
+            RefundSender refunds,
+            PayoutRepository payouts,
+            OpenReports openReports,
+            Ledger ledger,
+            Clock clock) {
+        this.refund = new HeldPaymentRefund(payments, refunds, ledger, clock);
         this.payouts = payouts;
         this.openReports = openReports;
     }

@@ -145,7 +145,9 @@ class ProviderCompleteJobTest {
         ReservationCompletedIE event = world.publisher.published(ReservationCompletedIE.class).get(0);
         assertThat(event.reservationId()).isEqualTo(reservationId);
         assertThat(event.customerId()).isEqualTo(Scenes.aisyah().id().value());
+        assertThat(event.customerAccount()).isEqualTo(ReservationWorld.AISYAH);
         assertThat(event.providerId()).isEqualTo(ReservationWorld.KEMAS_HOME.value());
+        assertThat(event.providerAccount()).isEqualTo(ReservationWorld.AZMAN);
         assertThat(event.providerEarning()).isEqualTo(Money.ofRinggit(220));
         assertThat(event.protectionWindowEnd()).isEqualTo(Scenes.saturdayAt(14, 0).plus(Duration.ofHours(24)));
         assertThat(event.occurredAt()).isEqualTo(world.clock.instant());

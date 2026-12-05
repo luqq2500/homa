@@ -25,7 +25,7 @@ public final class Checkout {
     private final ProviderId providerId;
     private final Set<String> jobs;
     private final TimeInterval job;
-    private final HomeAddress address;
+    private HomeAddress address;
     private final ReservationTerms terms;
     private final Money total;
     private final Instant startedAt;
@@ -151,6 +151,11 @@ public final class Checkout {
             Money total,
             Instant startedAt) {
         return new Checkout(id, customerId, providerId, jobs, job, address, terms, total, startedAt);
+    }
+
+    /** Removes the address and the arrival note, and keeps the city (Compliance: retention). */
+    void removeAddress() {
+        address = HomeAddress.removed(address.city());
     }
 
     public ReservationId id() {

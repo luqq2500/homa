@@ -1,6 +1,8 @@
 package com.homa.customer.infra.transport;
 
+import com.homa.customer.infra.security.CustomerAccessDenied;
 import com.homa.customer.usecase.exception.CustomerAlreadyRegistered;
+import com.homa.customer.usecase.exception.CustomerNotFound;
 import com.homa.customer.usecase.exception.TermsNotAgreed;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -16,6 +18,16 @@ public class CustomerExceptionHandler {
     @ExceptionHandler(CustomerAlreadyRegistered.class)
     ResponseEntity<Problem> conflict(CustomerAlreadyRegistered e) {
         return reply(HttpStatus.CONFLICT, e.getMessage());
+    }
+
+    @ExceptionHandler(CustomerNotFound.class)
+    ResponseEntity<Problem> notFound(CustomerNotFound e) {
+        return reply(HttpStatus.NOT_FOUND, e.getMessage());
+    }
+
+    @ExceptionHandler(CustomerAccessDenied.class)
+    ResponseEntity<Problem> forbidden(CustomerAccessDenied e) {
+        return reply(HttpStatus.FORBIDDEN, e.getMessage());
     }
 
     @ExceptionHandler(TermsNotAgreed.class)

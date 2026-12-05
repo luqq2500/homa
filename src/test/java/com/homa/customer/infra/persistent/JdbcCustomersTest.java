@@ -94,4 +94,21 @@ class JdbcCustomersTest {
         assertThat(found.photo()).contains(new PhotoRef("photos/new"));
         assertThat(found.terms()).isEqualTo(new TermsAgreement("2027-01", AT.plusSeconds(60)));
     }
+
+    @Test
+    void aCustomerIsFoundByTheirIdAndForgottenWhenDeleted() {
+        Customer aisyah = aisyah("GOOGLE:1234", null);
+        Customer mei = aisyah("GOOGLE:5678", null);
+        customers.save(aisyah);
+        customers.save(mei);
+
+        assertThat(customers.findById(aisyah.id())).map(Customer::account).contains("GOOGLE:1234");
+        assertThat(customers.findById(CustomerId.generate())).isEmpty();
+
+        customers.delete(aisyah.id());
+
+        assertThat(customers.findById(aisyah.id())).isEmpty();
+        assertThat(customers.findByAccount("GOOGLE:1234")).isEmpty();
+        assertThat(customers.findByAccount("GOOGLE:5678")).isPresent();
+    }
 }

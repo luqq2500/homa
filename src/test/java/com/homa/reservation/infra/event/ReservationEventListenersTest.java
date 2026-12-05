@@ -2,7 +2,10 @@ package com.homa.reservation.infra.event;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.homa.ie.events.CustomerDataErasedIE;
 import com.homa.ie.events.CustomerProfileChangedIE;
+import com.homa.ie.events.ReportOpenedIE;
+import com.homa.ie.events.ReportResolvedIE;
 import com.homa.ie.events.NoShowConfirmedIE;
 import com.homa.ie.events.PaymentConfirmedIE;
 import com.homa.ie.events.ProviderSuspendedIE;
@@ -39,7 +42,8 @@ class ReservationEventListenersTest {
         ProcessedMessageStore processed = new ProcessedMessageStore(JdbcClient.create(dataSource), SettableClock.atStart());
         transaction = new TransactionTemplate(new DataSourceTransactionManager(dataSource));
         listeners = new ReservationEventListeners(
-                processed, handled::add, handled::add, handled::add, handled::add, handled::add, handled::add);
+                processed, handled::add, handled::add, handled::add, handled::add, handled::add, handled::add, handled::add,
+                handled::add, handled::add);
     }
 
     private static PaymentConfirmedIE payment() {
@@ -180,5 +184,35 @@ class ReservationEventListenersTest {
         listeners.on(suspended);
 
         assertThat(handled).containsExactly(suspended);
+    }
+
+    @Test
+    void anOpenReportIsHandedToItsHandlerOnce() {
+        ReportOpenedIE opened = new ReportOpenedIE("e-10", AT, "report-1", "checkout-1");
+
+        listeners.on(opened);
+        listeners.on(opened);
+
+        assertThat(handled).containsExactly(opened);
+    }
+
+    @Test
+    void aResolvedReportIsHandedToItsHandlerOnce() {
+        ReportResolvedIE resolved = new ReportResolvedIE("e-11", AT, "report-1", "checkout-1");
+
+        listeners.on(resolved);
+        listeners.on(resolved);
+
+        assertThat(handled).containsExactly(resolved);
+    }
+
+    @Test
+    void aDeletedCustomerIsHandedToItsHandlerOnce() {
+        CustomerDataErasedIE erased = new CustomerDataErasedIE("e-12", AT, "aisyah-1");
+
+        listeners.on(erased);
+        listeners.on(erased);
+
+        assertThat(handled).containsExactly(erased);
     }
 }

@@ -27,9 +27,9 @@ src/main/java/com/homa/
   payment/                   the Payment context (slices 2 and 3): the payment held for a checkout, its refunds, and the provider's payout
   chat/                      the Chat context (slice 5): Enquiry and reservation chats, read-only after the Protection Window
   support/                   the Support context (slice 6): reports, Support's decisions, suspending a provider
+  feedback/                  the Feedback context (slice 7): the customer's and the provider's rating of Homa
   app/                       composition root: HomaApplication, wiring, the outbox relay, GET /health
-  ...                        the other six contexts are added slice by slice, each with domain, usecase and infra
-src/main/resources/db/migration/   Flyway migrations: V1 outbox, V2 provider, V3 and V4 customer, V5 reservation, V6 payment, V7 reservation completion, V8 payout
+src/main/resources/db/migration/   Flyway migrations: V1 outbox, V2 provider, V3 and V4 customer, V5 reservation, V6 payment, V7 reservation completion, V8 payout, V9 cancellation, V10 provider closing, V11 chat, V12 report and suspension, V13 feedback and compliance
 src/test/java/com/homa/
   testsupport/               a shared Postgres (Testcontainers), a settable clock, stand-in gateways and sign-in, the app running
   architecture/              the dependency allowlist (DependencyRules) and the ArchUnit rules that apply it
@@ -166,6 +166,33 @@ after the job was marked Completed; a confirmed Customer No Show pays the provid
 open reservations are stopped with a full refund. `GET /support/reservations/{reservationId}/completion-photos` reads the
 after-photos as evidence. A payout that was already released cannot be cancelled.
 
+## Rating Homa
+
+After a job is marked Completed, the customer and the provider each rate Homa once for that reservation with
+`POST /reservations/{reservationId}/homa-rating`, body `{"stars": 4, "comment": "..."}` (1 to 5 stars; the comment is
+optional). Rating twice answers 422; a reservation that is not Completed, or is not yours, answers 404. Only Homa staff read the
+ratings, with `GET /support/homa-ratings` (agents are the emails in `homa.feedback.support-agents`, or Provider's
+`homa.provider.support-agents` when that is not set). Feedback learns of a Completed job from `ReservationCompletedIE`.
+
+## Compliance
+
+- **Privacy notice**: `GET /privacy-notice` (no sign-in) returns its `version`, `malay` and `english` text. The text under
+  `src/main/resources/privacy-notice/` is a draft that needs legal review before launch. A customer's consent is the terms
+  version they agreed to when they registered; a helper's is the consent recorded with their identity check.
+- **Data request** (answered within 21 days): `GET /support/customers/{customerId}/personal-data`, for Homa staff
+  (`homa.customer.support-agents`), asks each context for what it holds about the customer (customer, reservation, chat,
+  support, feedback and payment) and returns the sections side by side.
+- **Delete on request**: `DELETE /support/customers/{customerId}` (staff) deletes the customer and announces
+  `CustomerDataErasedIE`. Reservation, Chat, Support and Feedback clear what they hold about the customer; Payment's records
+  and the Ledger stay, because they are kept for 7 years.
+- **Retention**: twelve months after the Protection Window ends, a reservation's address, arrival note and photos, its chat's
+  messages and a resolved report's words and photos are removed, unless the reservation is in an open report. A provider's
+  helper who left every team has their identity number, name and photos removed twelve months later. These run as schedules:
+  `homa.reservation.anonymise-delay`, `homa.chat.anonymise-delay`, `homa.support.anonymise-delay` and
+  `homa.provider.purge-delay` (default 24 hours between runs).
+- **Ledger**: Payment keeps an append-only line for each payment held, refund sent and payout sent, with IDs and an amount only.
+  Postgres refuses to change or delete a line.
+
 ## Rules and tests
 
 Every rule ID on the features page is tested by at least one test tagged with it, such as `@Tag("CHANGE-5")`.
@@ -202,4 +229,4 @@ domain.
 | 4 | Change or cancel: cancellation quote, customer and provider cancellation with the Money outcomes, provider closes the account | Done |
 | 5 | Chat: Enquiry and reservation chats, read-only rules, Support reads chats as evidence | Done |
 | 6 | Report and suspension: either party reports, Support resolves, confirms a no-show or suspends a provider; a report holds the payout, a no-show refunds, a suspension refunds and cancels | Done |
-| 7 | Rate Homa and compliance | Not started |
+| 7 | Rate Homa and compliance: both parties rate Homa; data request export, delete on request, retention jobs, privacy notice and the Ledger | Done |

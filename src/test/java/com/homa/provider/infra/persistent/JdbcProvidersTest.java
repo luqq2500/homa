@@ -139,4 +139,44 @@ class JdbcProvidersTest {
         assertThat(found.closed()).isTrue();
         assertThat(found.reservable()).isFalse();
     }
+
+    @Test
+    void aPersonIsOnAnOpenTeamAsTheProviderOrAsAHelperWhoWasNotRemoved() {
+        Provider kemasHome = db.savedKemasHome();
+        Person siti = CheckBuilder.siti().verifiedPerson();
+        db.persons.save(siti);
+        kemasHome.addHelper(siti.id());
+        db.providers.save(kemasHome);
+
+        assertThat(db.providers.isOnAnOpenTeam(kemasHome.personId())).isTrue();
+        assertThat(db.providers.isOnAnOpenTeam(siti.id())).isTrue();
+
+        kemasHome.removeHelper(siti.id());
+        db.providers.save(kemasHome);
+
+        assertThat(db.providers.isOnAnOpenTeam(siti.id())).isFalse();
+    }
+
+    @Test
+    void aPersonOnAnotherProvidersTeamIsStillOnAnOpenTeamWhenOneProviderCloses() {
+        Provider kemasHome = db.savedKemasHome();
+        Person siti = CheckBuilder.siti().verifiedPerson();
+        db.persons.save(siti);
+        Person nurul = CheckBuilder.nurul().verifiedPerson();
+        db.persons.save(nurul);
+        Provider another = db.savedProviderOf(nurul, "Another Home", "google-nurul");
+        kemasHome.addHelper(siti.id());
+        another.addHelper(siti.id());
+        kemasHome.close(0);
+        db.providers.save(kemasHome);
+        db.providers.save(another);
+
+        assertThat(db.providers.isOnAnOpenTeam(siti.id())).isTrue();
+        assertThat(db.providers.isOnAnOpenTeam(kemasHome.personId())).isFalse();
+
+        another.close(0);
+        db.providers.save(another);
+
+        assertThat(db.providers.isOnAnOpenTeam(siti.id())).isFalse();
+    }
 }

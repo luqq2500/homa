@@ -10,7 +10,10 @@ import com.homa.reservation.domain.ReservationId;
 import com.homa.reservation.domain.Scenes;
 import com.homa.reservation.usecase.dto.StartCheckoutRequest;
 import com.homa.reservation.usecase.dto.StartCheckoutResponse;
+import com.homa.reservation.usecase.ie.HandleCustomerDataErasedIE;
 import com.homa.reservation.usecase.ie.HandleCustomerProfileChangedIE;
+import com.homa.reservation.usecase.ie.HandleReportOpenedIE;
+import com.homa.reservation.usecase.ie.HandleReportResolvedIE;
 import com.homa.reservation.usecase.ie.HandleNoShowConfirmedIE;
 import com.homa.reservation.usecase.ie.HandlePaymentConfirmedIE;
 import com.homa.reservation.usecase.ie.HandleProviderSuspendedIE;
@@ -39,6 +42,7 @@ final class ReservationWorld {
     final InMemoryCustomerSchedules customerSchedules = new InMemoryCustomerSchedules();
     final InMemoryProviderTerms providerTerms = new InMemoryProviderTerms();
     final InMemoryCustomerProfiles customerProfiles = new InMemoryCustomerProfiles();
+    final InMemoryOpenReports openReports = new InMemoryOpenReports();
     final RecordingReservationIEPublisher publisher = new RecordingReservationIEPublisher();
     final RecordingReservationNotifier notifier = new RecordingReservationNotifier();
 
@@ -76,6 +80,10 @@ final class ReservationWorld {
             new HandleProviderTermsChangedIE(providerTerms, providerSchedules);
     final HandleProviderCalendarSyncedIE calendarSynced = new HandleProviderCalendarSyncedIE(providerSchedules);
     final HandleCustomerProfileChangedIE customerProfileChanged = new HandleCustomerProfileChangedIE(customerProfiles);
+    final AnonymiseExpiredReservationData anonymise = new AnonymiseExpiredReservationData(reservations, openReports, clock);
+    final HandleReportOpenedIE reportOpened = new HandleReportOpenedIE(openReports);
+    final HandleReportResolvedIE reportResolved = new HandleReportResolvedIE(openReports);
+    final HandleCustomerDataErasedIE customerDataErased = new HandleCustomerDataErasedIE(customerProfiles, reservations);
 
     /** Aisyah and Mei are registered, and Kemas Home takes Requests Monday to Saturday, 8:00 to 18:00. */
     ReservationWorld() {

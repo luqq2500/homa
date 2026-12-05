@@ -71,6 +71,9 @@ import com.homa.provider.infra.transport.client.IdentityVerificationClient;
 import com.homa.provider.infra.transport.client.PayoutAccountVerifierClient;
 import com.homa.provider.infra.transport.client.PushProviderNotifier;
 import com.homa.provider.infra.transport.messaging.CalendarSyncSchedule;
+import com.homa.provider.infra.transport.messaging.IdentityDataPurgeSchedule;
+import com.homa.provider.usecase.PurgeDepartedIdentityData;
+import com.homa.provider.usecase.port.in.IdentityDataPurger;
 import com.homa.shared.outbox.OutboxPublisher;
 import com.homa.shared.push.LoggingPushSender;
 import com.homa.shared.push.PushSender;
@@ -228,8 +231,11 @@ class ProviderConfiguration {
             TransactionalUsecases transaction,
             SignedInProviders signedIn,
             ProviderRepository providers,
-            ProviderAnnouncer announcer) {
-        return transaction.wrap(HelperRemover.class, new ProviderRemoveHelper(signedIn, providers, announcer));
+            ProviderAnnouncer announcer,
+            PersonRepository persons,
+            Clock clock) {
+        return transaction.wrap(
+                HelperRemover.class, new ProviderRemoveHelper(signedIn, providers, announcer, persons, clock));
     }
 
     @Bean
@@ -326,9 +332,12 @@ class ProviderConfiguration {
             SignedInProviders signedIn,
             ProviderRepository providers,
             OpenReservationRepository openReservations,
-            ProviderAnnouncer announcer) {
+            ProviderAnnouncer announcer,
+            PersonRepository persons,
+            Clock clock) {
         return transaction.wrap(
-                ProviderCloser.class, new ProviderCloseAccount(signedIn, providers, openReservations, announcer));
+                ProviderCloser.class,
+                new ProviderCloseAccount(signedIn, providers, openReservations, announcer, persons, clock));
     }
 
     @Bean
@@ -376,5 +385,15 @@ class ProviderConfiguration {
     @Bean
     CalendarSyncSchedule calendarSyncSchedule(ProviderCalendarSyncer syncer) {
         return new CalendarSyncSchedule(syncer);
+    }
+
+    @Bean
+    IdentityDataPurger identityDataPurger(TransactionalUsecases transaction, PersonRepository persons, Clock clock) {
+        return transaction.wrap(IdentityDataPurger.class, new PurgeDepartedIdentityData(persons, clock));
+    }
+
+    @Bean
+    IdentityDataPurgeSchedule identityDataPurgeSchedule(IdentityDataPurger purger) {
+        return new IdentityDataPurgeSchedule(purger);
     }
 }

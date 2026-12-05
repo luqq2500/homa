@@ -2,6 +2,7 @@ package com.homa.payment.usecase;
 
 import com.homa.payment.domain.Payout;
 import com.homa.payment.usecase.port.in.TransferRetrier;
+import com.homa.payment.usecase.port.out.Ledger;
 import com.homa.payment.usecase.port.out.PayoutAccountRepository;
 import com.homa.payment.usecase.port.out.PayoutRepository;
 import com.homa.payment.usecase.port.out.PayoutTransferer;
@@ -16,9 +17,13 @@ public final class RetryFailedTransfer implements TransferRetrier {
     private final Clock clock;
 
     public RetryFailedTransfer(
-            PayoutRepository payouts, PayoutAccountRepository accounts, PayoutTransferer transferer, Clock clock) {
+            PayoutRepository payouts,
+            PayoutAccountRepository accounts,
+            PayoutTransferer transferer,
+            Ledger ledger,
+            Clock clock) {
         this.payouts = payouts;
-        this.transfer = new PayoutTransfer(payouts, accounts, transferer);
+        this.transfer = new PayoutTransfer(payouts, accounts, transferer, ledger);
         this.clock = clock;
     }
 

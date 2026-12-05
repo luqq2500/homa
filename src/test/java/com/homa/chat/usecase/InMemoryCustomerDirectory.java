@@ -17,6 +17,11 @@ final class InMemoryCustomerDirectory implements CustomerDirectory {
     }
 
     @Override
+    public void forget(CustomerId id) {
+        byAccount.values().remove(id);
+    }
+
+    @Override
     public void save(CustomerId id, String account) {
         byAccount.put(account, id);
     }

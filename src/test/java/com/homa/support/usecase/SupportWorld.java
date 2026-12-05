@@ -5,6 +5,7 @@ import com.homa.ie.events.ReservationRequestedIE;
 import com.homa.kernel.Money;
 import com.homa.support.usecase.dto.FileReportRequest;
 import com.homa.support.usecase.dto.FileReportResponse;
+import com.homa.support.usecase.ie.HandleCustomerDataErasedIE;
 import com.homa.support.usecase.ie.HandleReservationEndedIE;
 import com.homa.support.usecase.ie.HandleReservationRequestedIE;
 import com.homa.testsupport.SettableClock;
@@ -45,6 +46,8 @@ final class SupportWorld {
     final SupportReviewProvider reviewProvider = new SupportReviewProvider(facts, incidents, suspensions);
     final HandleReservationRequestedIE reservationRequested = new HandleReservationRequestedIE(facts);
     final HandleReservationEndedIE reservationEnded = new HandleReservationEndedIE(facts, incidents);
+    final AnonymiseExpiredReservationData anonymise = new AnonymiseExpiredReservationData(reports, facts, clock);
+    final HandleCustomerDataErasedIE customerDataErased = new HandleCustomerDataErasedIE(facts, reports);
 
     /** The customer's Saturday job is Requested, so Support knows it. */
     void theSaturdayJobIsRequested() {

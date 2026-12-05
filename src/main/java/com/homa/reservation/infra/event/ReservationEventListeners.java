@@ -1,17 +1,23 @@
 package com.homa.reservation.infra.event;
 
+import com.homa.ie.events.CustomerDataErasedIE;
 import com.homa.ie.events.CustomerProfileChangedIE;
 import com.homa.ie.events.NoShowConfirmedIE;
 import com.homa.ie.events.PaymentConfirmedIE;
 import com.homa.ie.events.ProviderCalendarSyncedIE;
 import com.homa.ie.events.ProviderSuspendedIE;
 import com.homa.ie.events.ProviderTermsChangedIE;
+import com.homa.ie.events.ReportOpenedIE;
+import com.homa.ie.events.ReportResolvedIE;
+import com.homa.reservation.usecase.port.in.CustomerDataErasedIEHandler;
 import com.homa.reservation.usecase.port.in.CustomerProfileChangedIEHandler;
 import com.homa.reservation.usecase.port.in.NoShowConfirmedIEHandler;
 import com.homa.reservation.usecase.port.in.PaymentConfirmedIEHandler;
 import com.homa.reservation.usecase.port.in.ProviderCalendarSyncedIEHandler;
 import com.homa.reservation.usecase.port.in.ProviderSuspendedIEHandler;
 import com.homa.reservation.usecase.port.in.ProviderTermsChangedIEHandler;
+import com.homa.reservation.usecase.port.in.ReportOpenedIEHandler;
+import com.homa.reservation.usecase.port.in.ReportResolvedIEHandler;
 import com.homa.shared.outbox.ProcessedMessageStore;
 import org.springframework.context.event.EventListener;
 
@@ -28,6 +34,9 @@ public class ReservationEventListeners {
     private final CustomerProfileChangedIEHandler customerProfileChanged;
     private final NoShowConfirmedIEHandler noShowConfirmed;
     private final ProviderSuspendedIEHandler providerSuspended;
+    private final ReportOpenedIEHandler reportOpened;
+    private final ReportResolvedIEHandler reportResolved;
+    private final CustomerDataErasedIEHandler customerDataErased;
 
     public ReservationEventListeners(
             ProcessedMessageStore processed,
@@ -36,7 +45,10 @@ public class ReservationEventListeners {
             ProviderCalendarSyncedIEHandler calendarSynced,
             CustomerProfileChangedIEHandler customerProfileChanged,
             NoShowConfirmedIEHandler noShowConfirmed,
-            ProviderSuspendedIEHandler providerSuspended) {
+            ProviderSuspendedIEHandler providerSuspended,
+            ReportOpenedIEHandler reportOpened,
+            ReportResolvedIEHandler reportResolved,
+            CustomerDataErasedIEHandler customerDataErased) {
         this.processed = processed;
         this.paymentConfirmed = paymentConfirmed;
         this.providerTermsChanged = providerTermsChanged;
@@ -44,6 +56,9 @@ public class ReservationEventListeners {
         this.customerProfileChanged = customerProfileChanged;
         this.noShowConfirmed = noShowConfirmed;
         this.providerSuspended = providerSuspended;
+        this.reportOpened = reportOpened;
+        this.reportResolved = reportResolved;
+        this.customerDataErased = customerDataErased;
     }
 
     @EventListener
@@ -85,6 +100,27 @@ public class ReservationEventListeners {
     public void on(ProviderSuspendedIE event) {
         if (processed.firstTime(event.eventId(), "reservation:ProviderSuspendedIE")) {
             providerSuspended.handle(event);
+        }
+    }
+
+    @EventListener
+    public void on(ReportOpenedIE event) {
+        if (processed.firstTime(event.eventId(), "reservation:ReportOpenedIE")) {
+            reportOpened.handle(event);
+        }
+    }
+
+    @EventListener
+    public void on(ReportResolvedIE event) {
+        if (processed.firstTime(event.eventId(), "reservation:ReportResolvedIE")) {
+            reportResolved.handle(event);
+        }
+    }
+
+    @EventListener
+    public void on(CustomerDataErasedIE event) {
+        if (processed.firstTime(event.eventId(), "reservation:CustomerDataErasedIE")) {
+            customerDataErased.handle(event);
         }
     }
 }

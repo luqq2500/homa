@@ -4,6 +4,7 @@ import com.homa.chat.domain.Chat;
 import com.homa.chat.domain.ChatId;
 import com.homa.chat.domain.CustomerId;
 import com.homa.chat.domain.ProviderId;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -18,6 +19,12 @@ public interface ChatRepository {
     List<Chat> findOfCustomer(CustomerId customer);
 
     List<Chat> findOfProvider(ProviderId provider);
+
+    /**
+     * The reservation chats that stopped taking messages at or before {@code before} and still hold some: the ones that
+     * may be due for clearing. Whether one is due is the chat's to say.
+     */
+    List<Chat> findReservationChatsReadOnlyBy(Instant before);
 
     void save(Chat chat);
 }

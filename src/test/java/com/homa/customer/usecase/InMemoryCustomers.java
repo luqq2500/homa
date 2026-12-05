@@ -21,6 +21,16 @@ final class InMemoryCustomers implements CustomerRepository {
         stored.put(customer.account(), customer);
     }
 
+    @Override
+    public Optional<Customer> findById(com.homa.customer.domain.CustomerId id) {
+        return stored.values().stream().filter(customer -> customer.id().equals(id)).findFirst();
+    }
+
+    @Override
+    public void delete(com.homa.customer.domain.CustomerId id) {
+        stored.values().removeIf(customer -> customer.id().equals(id));
+    }
+
     int count() {
         return stored.size();
     }

@@ -42,6 +42,13 @@ final class InMemoryChats implements ChatRepository {
     }
 
     @Override
+    public List<Chat> findReservationChatsReadOnlyBy(java.time.Instant before) {
+        return copies(chat -> chat.kind() == ChatKind.RESERVATION
+                && chat.readOnlyFrom().filter(at -> !at.isAfter(before)).isPresent()
+                && !chat.messages().isEmpty());
+    }
+
+    @Override
     public void save(Chat chat) {
         stored.put(chat.id(), copy(chat));
     }

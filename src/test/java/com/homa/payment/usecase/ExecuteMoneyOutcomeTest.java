@@ -3,6 +3,7 @@ package com.homa.payment.usecase;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.homa.kernel.Money;
+import com.homa.payment.domain.LedgerEntry;
 import com.homa.payment.domain.PaymentStatus;
 import com.homa.payment.domain.Payout;
 import com.homa.payment.domain.PayoutStatus;
@@ -80,6 +81,19 @@ class ExecuteMoneyOutcomeTest {
         assertThat(fee.earning()).isEqualTo(Money.ofRinggit(50));
         assertThat(fee.providerId().value()).isEqualTo(PaymentWorld.KEMAS_HOME);
         assertThat(fee.protectionWindowEnd()).isEqualTo(PaymentWorld.PROTECTION_WINDOW_END);
+    }
+
+    @Test
+    @Tag("CHANGE-7")
+    void everyRefundSentIsWrittenToTheLedgerOnce() {
+        world.theCustomerPays();
+
+        world.reservationEnds("CANCELLED", Money.ofRinggit(170), Money.ofRinggit(50));
+        world.reservationEnds("CANCELLED", Money.ofRinggit(170), Money.ofRinggit(50));
+
+        assertThat(world.ledger.lines(LedgerEntry.Kind.REFUND_SENT))
+                .singleElement()
+                .satisfies(line -> assertThat(line.amount()).isEqualTo(Money.ofRinggit(170)));
     }
 
     @Test

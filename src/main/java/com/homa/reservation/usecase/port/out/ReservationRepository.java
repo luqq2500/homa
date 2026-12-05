@@ -1,5 +1,6 @@
 package com.homa.reservation.usecase.port.out;
 
+import com.homa.reservation.domain.CustomerId;
 import com.homa.reservation.domain.ProviderId;
 import com.homa.reservation.domain.Reservation;
 import com.homa.reservation.domain.ReservationId;
@@ -31,4 +32,13 @@ public interface ReservationRepository {
      * (REPORT-11).
      */
     List<Reservation> findOpenOfProvider(ProviderId provider);
+
+    /** Every reservation of a customer. */
+    List<Reservation> findOfCustomer(CustomerId customer);
+
+    /**
+     * The reservations that still hold an address and whose job ended at or before {@code before}: the ones that may be
+     * due for anonymising. Whether one is due is the reservation's to say.
+     */
+    List<Reservation> findHoldingAddressWithJobEndedBy(Instant before);
 }

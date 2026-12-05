@@ -10,6 +10,7 @@ import com.homa.shared.persistence.Rows;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -33,6 +34,14 @@ public final class JdbcPayments implements PaymentRepository {
                 .param("id", checkoutId.value())
                 .query((rs, row) -> payment(rs))
                 .optional();
+    }
+
+    @Override
+    public List<Payment> findOfCustomer(String account) {
+        return jdbc.sql("SELECT * FROM payment WHERE customer_account = :account ORDER BY checkout_id")
+                .param("account", account)
+                .query((rs, row) -> payment(rs))
+                .list();
     }
 
     @Override

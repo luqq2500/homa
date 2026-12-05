@@ -1,5 +1,6 @@
 package com.homa.provider.usecase.port.out;
 
+import com.homa.provider.domain.PersonId;
 import com.homa.provider.domain.Provider;
 import com.homa.provider.domain.ProviderId;
 import com.homa.provider.domain.SignInSubject;
@@ -14,6 +15,9 @@ public interface ProviderRepository {
     Optional<Provider> findBySignInSubject(SignInSubject subject);
 
     List<Provider> findAllById(Collection<ProviderId> ids);
+
+    /** Whether the person is the provider of, or on the team of, a provider that is not closed. */
+    boolean isOnAnOpenTeam(PersonId person);
 
     void save(Provider provider);
 }

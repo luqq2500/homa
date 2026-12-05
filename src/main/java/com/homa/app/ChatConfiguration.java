@@ -1,5 +1,7 @@
 package com.homa.app;
 
+import com.homa.chat.usecase.port.in.PersonalDataExporter;
+import com.homa.chat.usecase.SupportExportChatData;
 import com.homa.chat.infra.event.ChatEventListeners;
 import com.homa.chat.infra.persistent.JdbcChats;
 import com.homa.chat.infra.persistent.JdbcCustomerDirectory;
@@ -17,6 +19,17 @@ import com.homa.chat.usecase.ie.HandleCustomerProfileChangedIE;
 import com.homa.chat.usecase.ie.HandleProviderTermsChangedIE;
 import com.homa.chat.usecase.ie.HandleReservationEndedIE;
 import com.homa.chat.usecase.ie.HandleReservationRequestedIE;
+import com.homa.chat.infra.persistent.JdbcOpenReports;
+import com.homa.chat.infra.transport.messaging.ReservationDataAnonymiserSchedule;
+import com.homa.chat.usecase.AnonymiseExpiredReservationData;
+import com.homa.chat.usecase.ie.HandleCustomerDataErasedIE;
+import com.homa.chat.usecase.ie.HandleReportOpenedIE;
+import com.homa.chat.usecase.ie.HandleReportResolvedIE;
+import com.homa.chat.usecase.port.in.CustomerDataErasedIEHandler;
+import com.homa.chat.usecase.port.in.ReportOpenedIEHandler;
+import com.homa.chat.usecase.port.in.ReportResolvedIEHandler;
+import com.homa.chat.usecase.port.in.ReservationDataAnonymiser;
+import com.homa.chat.usecase.port.out.OpenReports;
 import com.homa.chat.usecase.port.in.ChatEvidenceReader;
 import com.homa.chat.usecase.port.in.ChatLister;
 import com.homa.chat.usecase.port.in.ChatViewer;
@@ -155,14 +168,57 @@ class ChatConfiguration implements WebMvcConfigurer {
     }
 
     @Bean
+    OpenReports chatOpenReports(JdbcClient jdbc) {
+        return new JdbcOpenReports(jdbc);
+    }
+
+    @Bean
+    ReportOpenedIEHandler chatReportOpenedIEHandler(TransactionalUsecases transaction, OpenReports openReports) {
+        return transaction.wrap(ReportOpenedIEHandler.class, new HandleReportOpenedIE(openReports));
+    }
+
+    @Bean
+    ReportResolvedIEHandler chatReportResolvedIEHandler(TransactionalUsecases transaction, OpenReports openReports) {
+        return transaction.wrap(ReportResolvedIEHandler.class, new HandleReportResolvedIE(openReports));
+    }
+
+    @Bean
+    CustomerDataErasedIEHandler chatCustomerDataErasedIEHandler(
+            TransactionalUsecases transaction, ChatRepository chats, CustomerDirectory customers, Clock clock) {
+        return transaction.wrap(CustomerDataErasedIEHandler.class, new HandleCustomerDataErasedIE(chats, customers, clock));
+    }
+
+    @Bean
+    ReservationDataAnonymiser chatReservationDataAnonymiser(
+            TransactionalUsecases transaction, ChatRepository chats, OpenReports openReports, Clock clock) {
+        return transaction.wrap(
+                ReservationDataAnonymiser.class, new AnonymiseExpiredReservationData(chats, openReports, clock));
+    }
+
+    @Bean
+    ReservationDataAnonymiserSchedule chatReservationDataAnonymiserSchedule(ReservationDataAnonymiser anonymiser) {
+        return new ReservationDataAnonymiserSchedule(anonymiser);
+    }
+
+    @Bean
     ChatEventListeners chatEventListeners(
             ProcessedMessageStore processed,
             ReservationRequestedIEHandler reservationRequested,
             ReservationEndedIEHandler reservationEnded,
             CustomerProfileChangedIEHandler customerProfileChanged,
-            ProviderTermsChangedIEHandler providerTermsChanged) {
+            ProviderTermsChangedIEHandler providerTermsChanged,
+            ReportOpenedIEHandler reportOpened,
+            ReportResolvedIEHandler reportResolved,
+            CustomerDataErasedIEHandler customerDataErased) {
         return new ChatEventListeners(
-                processed, reservationRequested, reservationEnded, customerProfileChanged, providerTermsChanged);
+                processed,
+                reservationRequested,
+                reservationEnded,
+                customerProfileChanged,
+                providerTermsChanged,
+                reportOpened,
+                reportResolved,
+                customerDataErased);
     }
 
     // Delivery
@@ -181,5 +237,11 @@ class ChatConfiguration implements WebMvcConfigurer {
     @Bean
     ChatExceptionHandler chatExceptionHandler() {
         return new ChatExceptionHandler();
+    }
+
+
+    @Bean
+    PersonalDataExporter chatPersonalDataExporter(TransactionalUsecases transaction, ChatRepository chats) {
+        return transaction.wrap(PersonalDataExporter.class, new SupportExportChatData(chats));
     }
 }

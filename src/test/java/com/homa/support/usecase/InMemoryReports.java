@@ -18,6 +18,24 @@ final class InMemoryReports implements ReportRepository {
     }
 
     @Override
+    public java.util.List<Report> findAbout(com.homa.support.domain.ReservationId reservation) {
+        return stored.values().stream()
+                .filter(report -> report.reservationId().equals(reservation))
+                .map(InMemoryReports::copy)
+                .toList();
+    }
+
+    @Override
+    public java.util.List<Report> findResolvedHoldingContentFiledBy(java.time.Instant before) {
+        return stored.values().stream()
+                .filter(report -> report.status() == com.homa.support.domain.ReportStatus.RESOLVED)
+                .filter(report -> !report.isAnonymised())
+                .filter(report -> !report.filedAt().isAfter(before))
+                .map(InMemoryReports::copy)
+                .toList();
+    }
+
+    @Override
     public void save(Report report) {
         stored.put(report.id(), copy(report));
     }

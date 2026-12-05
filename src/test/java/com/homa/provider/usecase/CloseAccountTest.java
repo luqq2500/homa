@@ -52,7 +52,8 @@ class CloseAccountTest {
 
     private void theCustomersJobIsCompleted(ProviderId kemasHome, String reservationId) {
         world.reservationCompleted.handle(new ReservationCompletedIE(
-                "done-" + reservationId, AT, reservationId, "aisyah-1", kemasHome.value(), Money.ofRinggit(220), AT));
+                "done-" + reservationId, AT, reservationId, "aisyah-1", "GOOGLE:google-customer", kemasHome.value(),
+                "GOOGLE:google-provider", Money.ofRinggit(220), AT));
     }
 
     @Test

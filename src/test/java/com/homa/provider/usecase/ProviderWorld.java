@@ -67,7 +67,7 @@ final class ProviderWorld {
     final ProviderHelperJoiner helperJoiner = new ProviderJoinAsHelper(signedIn, providers, announcer);
     final HelperDeactivator helperDeactivator = new ProviderDeactivateHelper(signedIn, providers, announcer);
     final HelperReactivator helperReactivator = new ProviderReactivateHelper(signedIn, providers, announcer);
-    final HelperRemover helperRemover = new ProviderRemoveHelper(signedIn, providers, announcer);
+    final HelperRemover helperRemover = new ProviderRemoveHelper(signedIn, providers, announcer, persons, clock);
     final ProfilePhotoReplacer photoReplacer = new PersonReplaceProfilePhoto(signedIn, persons, verification);
     final OfferingEditor offeringEditor = new ProviderEditOffering(signedIn, offerings, () -> presets, announcer);
     final WorkingHoursSetter workingHoursSetter = new ProviderSetWorkingHours(signedIn, offerings, announcer);
@@ -77,7 +77,8 @@ final class ProviderWorld {
     final PayoutAccountChanger payoutAccountChanger =
             new ProviderChangePayoutAccount(signedIn, persons, payoutVerifier, providers, notifier, announcer);
     final IdentityNumberRevealer identityNumberRevealer = new SupportRevealIdentityNumber(persons, clock);
-    final ProviderCloser closer = new ProviderCloseAccount(signedIn, providers, openReservations, announcer);
+    final PurgeDepartedIdentityData purger = new PurgeDepartedIdentityData(persons, clock);
+    final ProviderCloser closer = new ProviderCloseAccount(signedIn, providers, openReservations, announcer, persons, clock);
     final HandleReservationRequestedIE reservationRequested = new HandleReservationRequestedIE(openReservations);
     final HandleReservationEndedIE reservationEnded = new HandleReservationEndedIE(openReservations);
     final HandleReservationCompletedIE reservationCompleted = new HandleReservationCompletedIE(openReservations);
@@ -85,6 +86,10 @@ final class ProviderWorld {
     final HandleProviderSuspensionLiftedIE suspensionLifted = new HandleProviderSuspensionLiftedIE(providers, announcer);
     final ProviderFinder providerFinder = new CustomerFindProviders(offerings, providers);
     final ProviderPageViewer providerPageViewer = new CustomerViewProviderPage(providers, offerings);
+
+    void clockMovesTo(java.time.Instant at) {
+        clock.advance(Duration.between(clock.instant(), at));
+    }
 
     /** Azman verifies with his MyKad and opens Kemas Home. */
     OnboardProviderResponse azmanOpensKemasHome() {

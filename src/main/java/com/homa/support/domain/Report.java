@@ -19,12 +19,15 @@ import java.util.Optional;
  */
 public final class Report {
 
+    /** What a description or an answer says once it was removed (Compliance: retention). */
+    public static final String REMOVED = "Removed";
+
     private final ReportId id;
     private final ReservationId reservationId;
     private final Party filer;
     private final ReportCategory category;
-    private final String description;
-    private final Optional<Evidence> media;
+    private String description;
+    private Optional<Evidence> media;
     private final List<Answer> answers;
     private final Instant filedAt;
     private ReportStatus status;
@@ -166,6 +169,37 @@ public final class Report {
         }
         resolve("Confirmed", now);
         return category == ReportCategory.PROVIDER_NO_SHOW ? Party.PROVIDER : Party.CUSTOMER;
+    }
+
+    /**
+     * Twelve months after the reservation's Protection Window ended ({@code personalDataExpiresAt}), a resolved report's
+     * description, answers and photos are removed. Its category, status and resolution stay. An open report is kept
+     * whole until it is resolved. True when something was removed now (Compliance: retention).
+     */
+    public boolean anonymise(Instant now, Instant personalDataExpiresAt) {
+        if (status != ReportStatus.RESOLVED || now.isBefore(personalDataExpiresAt)) {
+            return false;
+        }
+        return removeContent();
+    }
+
+    /** The customer's account was deleted: what a resolved report says is removed at once. An open report is kept. */
+    public boolean anonymiseForDeletedCustomer() {
+        return status == ReportStatus.RESOLVED && removeContent();
+    }
+
+    public boolean isAnonymised() {
+        return REMOVED.equals(description);
+    }
+
+    private boolean removeContent() {
+        if (isAnonymised()) {
+            return false;
+        }
+        description = REMOVED;
+        media = Optional.empty();
+        answers.replaceAll(answer -> new Answer(answer.by(), REMOVED, Optional.empty(), answer.at()));
+        return true;
     }
 
     private void requireOpen(String what) {

@@ -28,6 +28,15 @@ final class InMemoryPersons implements PersonRepository {
     }
 
     @Override
+    public java.util.List<Person> findLeftBy(java.time.Instant before) {
+        return stored.values().stream()
+                .filter(person -> !person.isPurged())
+                .filter(person -> person.leftAt().filter(at -> !at.isAfter(before)).isPresent())
+                .map(InMemoryPersons::copy)
+                .toList();
+    }
+
+    @Override
     public void save(Person person) {
         stored.put(person.id(), copy(person));
     }
@@ -45,6 +54,8 @@ final class InMemoryPersons implements PersonRepository {
                 p.privacyNoticeAgreedAt(),
                 p.photo(),
                 p.pendingPhoto().orElse(null),
-                p.numberViews());
+                p.numberViews(),
+                p.leftAt().orElse(null),
+                p.purgedAt().orElse(null));
     }
 }

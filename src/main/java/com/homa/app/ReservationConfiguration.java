@@ -1,5 +1,7 @@
 package com.homa.app;
 
+import com.homa.reservation.usecase.port.in.PersonalDataExporter;
+import com.homa.reservation.usecase.SupportExportReservationData;
 import com.homa.reservation.infra.event.OutboxReservationIEPublisher;
 import com.homa.reservation.infra.event.ReservationEventListeners;
 import com.homa.reservation.infra.persistent.JdbcCheckouts;
@@ -33,6 +35,17 @@ import com.homa.reservation.usecase.ie.HandleProviderSuspendedIE;
 import com.homa.reservation.usecase.ie.HandleProviderTermsChangedIE;
 import com.homa.reservation.usecase.port.in.CheckoutStarter;
 import com.homa.reservation.usecase.port.in.CompletionPhotoReader;
+import com.homa.reservation.infra.persistent.JdbcOpenReports;
+import com.homa.reservation.infra.transport.messaging.ReservationDataAnonymiserSchedule;
+import com.homa.reservation.usecase.AnonymiseExpiredReservationData;
+import com.homa.reservation.usecase.ie.HandleCustomerDataErasedIE;
+import com.homa.reservation.usecase.ie.HandleReportOpenedIE;
+import com.homa.reservation.usecase.ie.HandleReportResolvedIE;
+import com.homa.reservation.usecase.port.in.CustomerDataErasedIEHandler;
+import com.homa.reservation.usecase.port.in.ReportOpenedIEHandler;
+import com.homa.reservation.usecase.port.in.ReportResolvedIEHandler;
+import com.homa.reservation.usecase.port.in.ReservationDataAnonymiser;
+import com.homa.reservation.usecase.port.out.OpenReports;
 import com.homa.reservation.usecase.port.in.NoShowConfirmedIEHandler;
 import com.homa.reservation.usecase.port.in.ProviderSuspendedIEHandler;
 import com.homa.reservation.usecase.port.in.CustomerProfileChangedIEHandler;
@@ -401,6 +414,39 @@ class ReservationConfiguration implements WebMvcConfigurer {
     }
 
     @Bean
+    OpenReports reservationOpenReports(JdbcClient jdbc) {
+        return new JdbcOpenReports(jdbc);
+    }
+
+    @Bean
+    ReportOpenedIEHandler reservationReportOpenedIEHandler(TransactionalUsecases transaction, OpenReports openReports) {
+        return transaction.wrap(ReportOpenedIEHandler.class, new HandleReportOpenedIE(openReports));
+    }
+
+    @Bean
+    ReportResolvedIEHandler reservationReportResolvedIEHandler(TransactionalUsecases transaction, OpenReports openReports) {
+        return transaction.wrap(ReportResolvedIEHandler.class, new HandleReportResolvedIE(openReports));
+    }
+
+    @Bean
+    CustomerDataErasedIEHandler reservationCustomerDataErasedIEHandler(
+            TransactionalUsecases transaction, CustomerProfileRepository customers, ReservationRepository reservations) {
+        return transaction.wrap(CustomerDataErasedIEHandler.class, new HandleCustomerDataErasedIE(customers, reservations));
+    }
+
+    @Bean
+    ReservationDataAnonymiser reservationDataAnonymiser(
+            TransactionalUsecases transaction, ReservationRepository reservations, OpenReports openReports, Clock clock) {
+        return transaction.wrap(
+                ReservationDataAnonymiser.class, new AnonymiseExpiredReservationData(reservations, openReports, clock));
+    }
+
+    @Bean
+    ReservationDataAnonymiserSchedule reservationDataAnonymiserSchedule(ReservationDataAnonymiser anonymiser) {
+        return new ReservationDataAnonymiserSchedule(anonymiser);
+    }
+
+    @Bean
     ReservationEventListeners reservationEventListeners(
             ProcessedMessageStore processed,
             PaymentConfirmedIEHandler paymentConfirmed,
@@ -408,7 +454,10 @@ class ReservationConfiguration implements WebMvcConfigurer {
             ProviderCalendarSyncedIEHandler calendarSynced,
             CustomerProfileChangedIEHandler customerProfileChanged,
             NoShowConfirmedIEHandler noShowConfirmed,
-            ProviderSuspendedIEHandler providerSuspended) {
+            ProviderSuspendedIEHandler providerSuspended,
+            ReportOpenedIEHandler reportOpened,
+            ReportResolvedIEHandler reportResolved,
+            CustomerDataErasedIEHandler customerDataErased) {
         return new ReservationEventListeners(
                 processed,
                 paymentConfirmed,
@@ -416,7 +465,10 @@ class ReservationConfiguration implements WebMvcConfigurer {
                 calendarSynced,
                 customerProfileChanged,
                 noShowConfirmed,
-                providerSuspended);
+                providerSuspended,
+                reportOpened,
+                reportResolved,
+                customerDataErased);
     }
 
     // Delivery
@@ -456,5 +508,12 @@ class ReservationConfiguration implements WebMvcConfigurer {
     @Bean
     CompletionReminderSchedule completionReminderSchedule(CompletionReminder reminder) {
         return new CompletionReminderSchedule(reminder);
+    }
+
+
+    @Bean
+    PersonalDataExporter reservationPersonalDataExporter(
+            TransactionalUsecases transaction, CustomerProfileRepository customers, ReservationRepository reservations) {
+        return transaction.wrap(PersonalDataExporter.class, new SupportExportReservationData(customers, reservations));
     }
 }

@@ -1,7 +1,10 @@
 package com.homa.app;
 
+import com.homa.payment.usecase.port.in.PersonalDataExporter;
+import com.homa.payment.usecase.SupportExportPaymentData;
 import com.homa.payment.infra.event.OutboxPaymentIEPublisher;
 import com.homa.payment.infra.event.PaymentEventListeners;
+import com.homa.payment.infra.persistent.JdbcLedger;
 import com.homa.payment.infra.persistent.JdbcOpenReports;
 import com.homa.payment.infra.persistent.JdbcPayments;
 import com.homa.payment.infra.persistent.JdbcPayoutAccounts;
@@ -35,6 +38,7 @@ import com.homa.payment.usecase.port.in.ReportResolvedIEHandler;
 import com.homa.payment.usecase.port.in.ReservationCompletedIEHandler;
 import com.homa.payment.usecase.port.in.ReservationEndedIEHandler;
 import com.homa.payment.usecase.port.in.TransferRetrier;
+import com.homa.payment.usecase.port.out.Ledger;
 import com.homa.payment.usecase.port.out.OpenReports;
 import com.homa.payment.usecase.port.out.PaymentIEPublisher;
 import com.homa.payment.usecase.port.out.PaymentRepository;
@@ -123,10 +127,11 @@ class PaymentConfiguration implements WebMvcConfigurer {
             PaymentRepository payments,
             PaymentGatewayClient gateway,
             PaymentIEPublisher publisher,
+            Ledger ledger,
             Clock clock) {
         return transaction.wrap(
                 PaymentConfirmationRecorder.class,
-                new RecordPaymentConfirmation(payments, gateway, publisher, clock));
+                new RecordPaymentConfirmation(payments, gateway, publisher, ledger, clock));
     }
 
     @Bean
@@ -136,9 +141,13 @@ class PaymentConfiguration implements WebMvcConfigurer {
 
     @Bean
     CheckoutRejectedIEHandler checkoutRejectedIEHandler(
-            TransactionalUsecases transaction, PaymentRepository payments, PaymentGatewayClient gateway) {
+            TransactionalUsecases transaction,
+            PaymentRepository payments,
+            PaymentGatewayClient gateway,
+            Ledger ledger,
+            Clock clock) {
         return transaction.wrap(
-                CheckoutRejectedIEHandler.class, new HandleCheckoutRejectedIE(payments, gateway));
+                CheckoutRejectedIEHandler.class, new HandleCheckoutRejectedIE(payments, gateway, ledger, clock));
     }
 
     @Bean
@@ -147,9 +156,12 @@ class PaymentConfiguration implements WebMvcConfigurer {
             PaymentRepository payments,
             PaymentGatewayClient gateway,
             PayoutRepository payouts,
-            OpenReports openReports) {
+            OpenReports openReports,
+            Ledger ledger,
+            Clock clock) {
         return transaction.wrap(
-                ReservationEndedIEHandler.class, new ExecuteMoneyOutcome(payments, gateway, payouts, openReports));
+                ReservationEndedIEHandler.class,
+                new ExecuteMoneyOutcome(payments, gateway, payouts, openReports, ledger, clock));
     }
 
     @Bean
@@ -157,6 +169,11 @@ class PaymentConfiguration implements WebMvcConfigurer {
             TransactionalUsecases transaction, PayoutRepository payouts, OpenReports openReports) {
         return transaction.wrap(
                 ReservationCompletedIEHandler.class, new HandleReservationCompletedIE(payouts, openReports));
+    }
+
+    @Bean
+    Ledger ledger(JdbcClient jdbc) {
+        return new JdbcLedger(jdbc);
     }
 
     @Bean
@@ -188,8 +205,10 @@ class PaymentConfiguration implements WebMvcConfigurer {
             PayoutRepository payouts,
             PayoutAccountRepository accounts,
             PaymentGatewayClient gateway,
+            Ledger ledger,
             Clock clock) {
-        return transaction.wrap(PayoutReleaser.class, new ReleaseDuePayouts(payouts, accounts, gateway, clock));
+        return transaction.wrap(
+                PayoutReleaser.class, new ReleaseDuePayouts(payouts, accounts, gateway, ledger, clock));
     }
 
     @Bean
@@ -198,8 +217,10 @@ class PaymentConfiguration implements WebMvcConfigurer {
             PayoutRepository payouts,
             PayoutAccountRepository accounts,
             PaymentGatewayClient gateway,
+            Ledger ledger,
             Clock clock) {
-        return transaction.wrap(TransferRetrier.class, new RetryFailedTransfer(payouts, accounts, gateway, clock));
+        return transaction.wrap(
+                TransferRetrier.class, new RetryFailedTransfer(payouts, accounts, gateway, ledger, clock));
     }
 
     @Bean
@@ -241,5 +262,11 @@ class PaymentConfiguration implements WebMvcConfigurer {
     @Bean
     PaymentExceptionHandler paymentExceptionHandler() {
         return new PaymentExceptionHandler();
+    }
+
+
+    @Bean
+    PersonalDataExporter paymentPersonalDataExporter(TransactionalUsecases transaction, PaymentRepository payments) {
+        return transaction.wrap(PersonalDataExporter.class, new SupportExportPaymentData(payments));
     }
 }

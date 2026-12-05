@@ -6,6 +6,9 @@ import com.homa.support.domain.ProviderId;
 import com.homa.support.domain.ReservationFacts;
 import com.homa.support.domain.ReservationId;
 import com.homa.support.usecase.port.out.ReservationFactsRepository;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.List;
 import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
@@ -22,16 +25,28 @@ public final class JdbcReservationFacts implements ReservationFactsRepository {
     public Optional<ReservationFacts> find(ReservationId id) {
         return jdbc.sql("SELECT * FROM support_reservation WHERE reservation_id = :id")
                 .param("id", id.value())
-                .query((rs, row) -> new ReservationFacts(
-                        new ReservationId(rs.getString("reservation_id")),
-                        new CustomerId(rs.getString("customer_id")),
-                        rs.getString("customer_account"),
-                        new ProviderId(rs.getString("provider_id")),
-                        rs.getString("provider_account"),
-                        Rows.instant(rs, "job_start"),
-                        Rows.instant(rs, "protection_window_end"),
-                        rs.getBoolean("ended_before_start")))
+                .query((rs, row) -> facts(rs))
                 .optional();
+    }
+
+    private static ReservationFacts facts(ResultSet rs) throws SQLException {
+        return new ReservationFacts(
+                new ReservationId(rs.getString("reservation_id")),
+                new CustomerId(rs.getString("customer_id")),
+                rs.getString("customer_account"),
+                new ProviderId(rs.getString("provider_id")),
+                rs.getString("provider_account"),
+                Rows.instant(rs, "job_start"),
+                Rows.instant(rs, "protection_window_end"),
+                rs.getBoolean("ended_before_start"));
+    }
+
+    @Override
+    public List<ReservationFacts> findOfCustomer(CustomerId customer) {
+        return jdbc.sql("SELECT * FROM support_reservation WHERE customer_id = :customer ORDER BY reservation_id")
+                .param("customer", customer.value())
+                .query((rs, row) -> facts(rs))
+                .list();
     }
 
     @Override
@@ -42,7 +57,8 @@ public final class JdbcReservationFacts implements ReservationFactsRepository {
                                                          ended_before_start)
                         VALUES (:id, :customer, :customerAccount, :provider, :providerAccount, :jobStart, :windowEnd,
                                 :endedBeforeStart)
-                        ON CONFLICT (reservation_id) DO UPDATE SET ended_before_start = EXCLUDED.ended_before_start""")
+                        ON CONFLICT (reservation_id) DO UPDATE SET ended_before_start = EXCLUDED.ended_before_start,
+                                                                   customer_account = EXCLUDED.customer_account""")
                 .param("id", facts.reservationId().value())
                 .param("customer", facts.customerId().value())
                 .param("customerAccount", facts.customerAccount())

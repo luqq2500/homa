@@ -9,4 +9,7 @@ public interface CustomerDirectory {
     Optional<CustomerId> findByAccount(String account);
 
     void save(CustomerId id, String account);
+
+    /** Forgets a customer and the account they signed in with. */
+    void forget(CustomerId id);
 }

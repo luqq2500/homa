@@ -40,6 +40,11 @@ final class InMemoryProviders implements ProviderRepository {
     }
 
     @Override
+    public boolean isOnAnOpenTeam(com.homa.provider.domain.PersonId person) {
+        return stored.values().stream().anyMatch(provider -> !provider.closed() && provider.includes(person));
+    }
+
+    @Override
     public void save(Provider provider) {
         stored.put(provider.id(), copy(provider));
     }

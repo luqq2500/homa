@@ -18,4 +18,12 @@ final class RecordingCustomerIEPublisher implements CustomerIEPublisher {
     List<CustomerIE> published() {
         return published;
     }
+
+    <T extends CustomerIE> List<T> published(Class<T> type) {
+        return published.stream().filter(type::isInstance).map(type::cast).toList();
+    }
+
+    void clear() {
+        published.clear();
+    }
 }
