@@ -12,7 +12,8 @@ bounded context whose layers are the packages below it (reservation.domain, rese
     integration tests, and ie has no logic.
   * Mutation ratchet: a layer's score and test strength may never drop below its last passing score, stored
     in quality/ratchet.json. Pass --update to raise the ratchet after a pass.
-  * Every gated module is in PIT's targetClasses in pom.xml, so a new context cannot skip the gate.
+  * Every gated layer is in PIT's targetClasses in pom.xml (as `com.homa.<context>.<layer>.*`, or the whole
+    `com.homa.<context>.*`), so a new context cannot skip the gate.
 
 Usage: python3 tools/quality_gates.py [--update]
 """
@@ -99,7 +100,13 @@ def mutation_by_layer():
 
 
 def pit_targets():
-    return set(re.findall(r"<param>com\.homa\.(\w+)\.\*</param>", (ROOT / "pom.xml").read_text()))
+    """The packages PIT mutates, such as `kernel`, `provider.domain` or a whole context like `reservation`."""
+    return set(re.findall(r"<param>com\.homa\.([\w.]+?)\.\*</param>", (ROOT / "pom.xml").read_text()))
+
+
+def in_pit_targets(layer, targets):
+    """A layer is mutated when PIT targets it, or its whole module."""
+    return layer in targets or layer.split(".")[0] in targets
 
 
 def main(update):
@@ -115,14 +122,13 @@ def main(update):
 
     print(f"{'layer':<22}{'worst CRAP':>11}{'mutants':>9}{'mutation':>10}{'strength':>10}{'limit':>7}{'ratchet':>9}")
     for layer in layers():
-        module = layer.split(".")[0]
         threshold = threshold_of(layer)
         last = ratchet.get(layer, {"score": 0.0, "strength": 0.0})
         if threshold is None:
             print(f"{layer:<22}{worst[layer]:>11.1f}{'-':>9}{'n/a':>10}{'n/a':>10}{'n/a':>7}{'n/a':>9}")
             continue
-        if module not in targets:
-            failures.append(f"{module}: not in PIT targetClasses in pom.xml")
+        if not in_pit_targets(layer, targets):
+            failures.append(f"{layer}: not in PIT targetClasses in pom.xml")
         scores = mutation.get(layer)
         if scores is None:
             failures.append(f"{layer}: no mutants in the PIT report")

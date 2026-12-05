@@ -176,9 +176,11 @@
                     <!-- One entry per module with logic. Add each context here when its first class lands. -->
                     <targetClasses>
                         <param>com.homa.kernel.*</param>
+                        <param>com.homa.provider.domain.*</param>
                     </targetClasses>
                     <targetTests>
                         <param>com.homa.kernel.*</param>
+                        <param>com.homa.provider.domain.*</param>
                     </targetTests>
                     <excludedTestClasses>
                         <param>*ArchitectureTest</param>

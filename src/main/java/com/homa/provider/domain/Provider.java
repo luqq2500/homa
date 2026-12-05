@@ -1,0 +1,148 @@
+package com.homa.provider.domain;
+
+import com.homa.provider.domain.exception.ProviderRuleViolation;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+
+/**
+ * A homecare provider: one owner, a team of helpers and a payout account. It can be reserved only when the payout
+ * account is verified and in the owner's name and at least one helper is active (SETUP-2).
+ */
+public final class Provider {
+
+    private final ProviderId id;
+    private final String name;
+    private final PersonId ownerId;
+    private final SignInSubject signInSubject;
+    private final Map<PersonId, HelperStatus> helpers;
+    private PayoutAccount payoutAccount;
+
+    private Provider(
+            ProviderId id,
+            String name,
+            PersonId ownerId,
+            SignInSubject signInSubject,
+            List<Helper> helpers,
+            PayoutAccount payoutAccount) {
+        this.id = Objects.requireNonNull(id, "id");
+        Texts.require(name, "The provider name");
+        this.name = name;
+        this.ownerId = Objects.requireNonNull(ownerId, "ownerId");
+        this.signInSubject = Objects.requireNonNull(signInSubject, "signInSubject");
+        this.helpers = new LinkedHashMap<>();
+        helpers.forEach(helper -> this.helpers.put(helper.personId(), helper.status()));
+        this.payoutAccount = payoutAccount;
+    }
+
+    /** Opens a provider for a verified owner. It has no helpers and no payout account yet. */
+    public static Provider open(ProviderId id, String name, Person owner, SignInSubject signInSubject) {
+        return new Provider(id, name, owner.id(), signInSubject, List.of(), null);
+    }
+
+    /** Rebuilds a stored provider. */
+    public static Provider restore(
+            ProviderId id,
+            String name,
+            PersonId ownerId,
+            SignInSubject signInSubject,
+            List<Helper> helpers,
+            PayoutAccount payoutAccount) {
+        return new Provider(id, name, ownerId, signInSubject, helpers, payoutAccount);
+    }
+
+    /** Adds a verified person to the team, or brings a removed helper back: they were added and verified again. */
+    public void addHelper(PersonId person) {
+        HelperStatus current = helpers.get(person);
+        if (current != null && current != HelperStatus.REMOVED) {
+            throw new ProviderRuleViolation("The person is already on the team");
+        }
+        helpers.put(person, HelperStatus.ACTIVE);
+    }
+
+    /** The owner can also work as a helper in their own team (TEAM-2). */
+    public void ownerJoinsAsHelper() {
+        addHelper(ownerId);
+    }
+
+    public void deactivateHelper(PersonId person) {
+        requireStatus(person, HelperStatus.ACTIVE, "Only an active helper can be deactivated");
+        helpers.put(person, HelperStatus.INACTIVE);
+    }
+
+    /** A removed helper is not reactivated: they come back only by being added and verified again (TEAM-4). */
+    public void reactivateHelper(PersonId person) {
+        if (helpers.get(person) == HelperStatus.REMOVED) {
+            throw new ProviderRuleViolation("A removed helper can only come back by being added and verified again");
+        }
+        requireStatus(person, HelperStatus.INACTIVE, "Only an inactive helper can be reactivated");
+        helpers.put(person, HelperStatus.ACTIVE);
+    }
+
+    public void removeHelper(PersonId person) {
+        HelperStatus current = helpers.get(person);
+        if (current == null || current == HelperStatus.REMOVED) {
+            throw new ProviderRuleViolation("The person is not on the team");
+        }
+        helpers.put(person, HelperStatus.REMOVED);
+    }
+
+    private void requireStatus(PersonId person, HelperStatus expected, String message) {
+        if (helpers.get(person) != expected) {
+            throw new ProviderRuleViolation(message);
+        }
+    }
+
+    /** A new payout account replaces the old one and is Pending until it is verified (SETUP-7). */
+    public void changePayoutAccount(AccountReference reference) {
+        this.payoutAccount = PayoutAccount.pending(reference);
+    }
+
+    /** The payment provider confirmed the account. It counts only if it is held in the owner's name (SETUP-2). */
+    public void verifyPayoutAccount(AccountReference reference, boolean heldInOwnersName) {
+        if (payoutAccount == null || payoutAccount.verified() || !payoutAccount.reference().equals(reference)) {
+            throw new ProviderRuleViolation("That payout account is not waiting to be verified");
+        }
+        if (!heldInOwnersName) {
+            throw new ProviderRuleViolation("The payout account must be in the owner's name");
+        }
+        this.payoutAccount = payoutAccount.asVerified();
+    }
+
+    public boolean reservable() {
+        return payoutAccount != null && payoutAccount.verified() && activeHelperCount() > 0;
+    }
+
+    public int activeHelperCount() {
+        return (int) helpers.values().stream().filter(status -> status == HelperStatus.ACTIVE).count();
+    }
+
+    public ProviderId id() {
+        return id;
+    }
+
+    public String name() {
+        return name;
+    }
+
+    public PersonId ownerId() {
+        return ownerId;
+    }
+
+    public SignInSubject signInSubject() {
+        return signInSubject;
+    }
+
+    public Optional<PayoutAccount> payoutAccount() {
+        return Optional.ofNullable(payoutAccount);
+    }
+
+    public List<Helper> helpers() {
+        List<Helper> team = new ArrayList<>();
+        helpers.forEach((person, status) -> team.add(new Helper(person, status)));
+        return List.copyOf(team);
+    }
+}

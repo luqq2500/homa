@@ -119,6 +119,15 @@ class QualityGatesTest(unittest.TestCase):
         self.assertEqual(quality_gates.layer_of("com.homa.reservation.infra.persistent.Repo"), "reservation.infra")
         self.assertEqual(quality_gates.layer_of("com.homa.shared.push.Push"), "shared")
 
+    def test_a_layer_is_mutated_when_pit_targets_it_or_its_whole_module(self):
+        self.assertTrue(quality_gates.in_pit_targets("kernel", {"kernel"}))
+        self.assertTrue(quality_gates.in_pit_targets("provider.domain", {"provider.domain"}))
+        self.assertTrue(quality_gates.in_pit_targets("provider.usecase", {"provider"}))
+
+    def test_a_layer_pit_does_not_target_is_not_mutated(self):
+        self.assertFalse(quality_gates.in_pit_targets("provider.usecase", {"provider.domain"}))
+        self.assertFalse(quality_gates.in_pit_targets("payment.domain", {"provider"}))
+
     def test_thresholds_are_ninety_for_kernel_and_domain_and_eighty_for_usecase(self):
         self.assertEqual(quality_gates.threshold_of("kernel"), 90.0)
         self.assertEqual(quality_gates.threshold_of("reservation.domain"), 90.0)
