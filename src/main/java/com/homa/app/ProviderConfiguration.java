@@ -316,14 +316,20 @@ class ProviderConfiguration {
 
     @Bean
     ProviderFinder providerFinder(
-            TransactionalUsecases transaction, OfferingRepository offerings, ProviderRepository providers) {
-        return transaction.wrap(ProviderFinder.class, new CustomerFindProviders(offerings, providers));
+            TransactionalUsecases transaction,
+            OfferingRepository offerings,
+            ProviderRepository providers,
+            PersonRepository persons) {
+        return transaction.wrap(ProviderFinder.class, new CustomerFindProviders(offerings, providers, persons));
     }
 
     @Bean
     ProviderPageViewer providerPageViewer(
-            TransactionalUsecases transaction, ProviderRepository providers, OfferingRepository offerings) {
-        return transaction.wrap(ProviderPageViewer.class, new CustomerViewProviderPage(providers, offerings));
+            TransactionalUsecases transaction,
+            ProviderRepository providers,
+            OfferingRepository offerings,
+            PersonRepository persons) {
+        return transaction.wrap(ProviderPageViewer.class, new CustomerViewProviderPage(providers, offerings, persons));
     }
 
     @Bean

@@ -37,7 +37,6 @@ class OnboardProviderTest {
         OnboardProviderResponse opened = world.azmanOpensKemasHome();
 
         Provider kemasHome = world.providers.findById(new ProviderId(opened.providerId())).orElseThrow();
-        assertThat(kemasHome.name()).isEqualTo("Kemas Home");
         assertThat(kemasHome.personId()).isEqualTo(new PersonId(opened.personId()));
         assertThat(kemasHome.signInSubject()).isEqualTo(new SignInSubject(SignInProvider.GOOGLE, AZMAN));
         assertThat(kemasHome.reservable()).isFalse();
@@ -61,7 +60,7 @@ class OnboardProviderTest {
         world.verification.finished("v-foreign", CheckBuilder.azman().residing(Residency.FOREIGNER).build());
 
         assertThatThrownBy(() -> world.onboarder.onboard(
-                        new OnboardProviderRequest(GOOGLE, AZMAN, "Kemas Home", "v-foreign")))
+                        new OnboardProviderRequest(GOOGLE, AZMAN, "v-foreign")))
                 .isInstanceOf(ProviderRuleViolation.class);
 
         assertThat(world.providers.count()).isZero();
@@ -75,7 +74,7 @@ class OnboardProviderTest {
                 "v-young", CheckBuilder.azman().bornOn(bornInMalaysiaOnTheDayAfterThisDateEighteenYearsAgo).build());
 
         assertThatThrownBy(() -> world.onboarder.onboard(
-                        new OnboardProviderRequest(GOOGLE, AZMAN, "Kemas Home", "v-young")))
+                        new OnboardProviderRequest(GOOGLE, AZMAN, "v-young")))
                 .isInstanceOf(ProviderRuleViolation.class)
                 .hasMessage("A person must be aged 18 or above");
     }
@@ -99,7 +98,7 @@ class OnboardProviderTest {
         world.verification.finished("v-second", CheckBuilder.siti().build());
 
         assertThatThrownBy(() -> world.onboarder.onboard(
-                        new OnboardProviderRequest(GOOGLE, AZMAN, "Another Home", "v-second")))
+                        new OnboardProviderRequest(GOOGLE, AZMAN, "v-second")))
                 .isInstanceOf(ProviderAlreadyOpened.class)
                 .hasMessage("This Google or Apple account already has a provider account");
 
@@ -113,7 +112,7 @@ class OnboardProviderTest {
         world.azmanOpensKemasHome();
         world.verification.finished("v-apple", CheckBuilder.siti().build());
 
-        world.onboarder.onboard(new OnboardProviderRequest("APPLE", AZMAN, "Siti Home", "v-apple"));
+        world.onboarder.onboard(new OnboardProviderRequest("APPLE", AZMAN, "v-apple"));
 
         assertThat(world.providers.count()).isEqualTo(2);
     }
@@ -124,7 +123,7 @@ class OnboardProviderTest {
         world.verification.finished("v-azman", CheckBuilder.azman().build());
 
         assertThatThrownBy(() -> world.onboarder.onboard(
-                        new OnboardProviderRequest("FACEBOOK", AZMAN, "Kemas Home", "v-azman")))
+                        new OnboardProviderRequest("FACEBOOK", AZMAN, "v-azman")))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
@@ -135,7 +134,7 @@ class OnboardProviderTest {
         world.verification.finished("v-again", CheckBuilder.azman().named("Azman bin Ali").build());
 
         OnboardProviderResponse second =
-                world.onboarder.onboard(new OnboardProviderRequest("APPLE", "apple-azman", "Azman Cleaning", "v-again"));
+                world.onboarder.onboard(new OnboardProviderRequest("APPLE", "apple-azman", "v-again"));
 
         assertThat(world.persons.count()).isEqualTo(1);
         assertThat(world.persons.findById(new PersonId(second.personId())).orElseThrow().name())
@@ -146,7 +145,7 @@ class OnboardProviderTest {
     @Tag("SETUP-1")
     void aVerificationThatIsNotFinishedOpensNothing() {
         assertThatThrownBy(() -> world.onboarder.onboard(
-                        new OnboardProviderRequest(GOOGLE, AZMAN, "Kemas Home", "v-unknown")))
+                        new OnboardProviderRequest(GOOGLE, AZMAN, "v-unknown")))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(world.providers.count()).isZero();
@@ -158,7 +157,7 @@ class OnboardProviderTest {
         world.verification.finished("v-failed", IdentityCheck.notPassed());
 
         assertThatThrownBy(() -> world.onboarder.onboard(
-                        new OnboardProviderRequest(GOOGLE, AZMAN, "Kemas Home", "v-failed")))
+                        new OnboardProviderRequest(GOOGLE, AZMAN, "v-failed")))
                 .isInstanceOf(ProviderRuleViolation.class)
                 .hasMessage("The identity check did not pass");
 

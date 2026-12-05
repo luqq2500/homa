@@ -78,10 +78,10 @@ class FindProvidersTest {
 
     @Test
     @Tag("FIND-1")
-    void providersAreListedByName() {
-        world.kemasHomeGoesLive();
+    void everyReservableProviderCoveringTheCityIsListed() {
+        ProviderId kemasHome = world.kemasHomeGoesLive();
         world.verification.finished("v-other", CheckBuilder.nurul().build());
-        world.onboarder.onboard(new OnboardProviderRequest("APPLE", "apple-nurul", "Bersih Home", "v-other"));
+        String other = world.onboarder.onboard(new OnboardProviderRequest("APPLE", "apple-nurul", "v-other")).providerId();
         world.verification.finished("v-helper", CheckBuilder.siti().named("Helper").bornOn(java.time.LocalDate.of(1990, 1, 1)).build());
         world.helperAdder.add(new com.homa.provider.usecase.dto.AddHelperRequest("APPLE", "apple-nurul", "v-helper"));
         world.payoutAccountChanger.change(new ChangePayoutAccountRequest("APPLE", "apple-nurul", "bsn"));
@@ -101,20 +101,20 @@ class FindProvidersTest {
         world.offeringEditor.edit(bersih);
 
         assertThat(findIn("Salak Tinggi").providers())
-                .extracting(FindProvidersResponse.Entry::name)
-                .containsExactly("Bersih Home", "Kemas Home");
+                .extracting(FindProvidersResponse.Entry::providerId)
+                .containsExactlyElementsOf(Stream.of(kemasHome.value(), other).sorted().toList());
         assertThat(findIn("Cyberjaya").providers())
-                .extracting(FindProvidersResponse.Entry::name)
-                .containsExactly("Kemas Home");
+                .extracting(FindProvidersResponse.Entry::providerId)
+                .containsExactly(kemasHome.value());
     }
 
     @Test
     @Tag("FIND-1")
-    void providersWithTheSameNameAreListedInAFixedOrder() {
+    void providersAreListedInAFixedOrder() {
         ProviderId first = world.kemasHomeGoesLive();
         world.verification.finished("v-twin", CheckBuilder.nurul().build());
         String twinId = world.onboarder
-                .onboard(new OnboardProviderRequest("APPLE", "apple-twin", "Kemas Home", "v-twin"))
+                .onboard(new OnboardProviderRequest("APPLE", "apple-twin", "v-twin"))
                 .providerId();
         world.verification.finished("v-twin-helper", CheckBuilder.siti().named("Twin Helper").bornOn(java.time.LocalDate.of(1990, 1, 1)).build());
         world.helperAdder.add(new com.homa.provider.usecase.dto.AddHelperRequest("APPLE", "apple-twin", "v-twin-helper"));
@@ -136,7 +136,7 @@ class FindProvidersTest {
         FindProvidersResponse.Entry entry = findIn("Salak Tinggi").providers().get(0);
 
         assertThat(entry.providerId()).isEqualTo(kemasHome.value());
-        assertThat(entry.name()).isEqualTo("Kemas Home");
+        assertThat(entry.name()).isEqualTo("Azman");
         assertThat(entry.jobs()).containsExactlyInAnyOrder("kitchen cleaning", "laundry folding", "bathroom cleaning");
         assertThat(entry.hourlyRateSen()).isEqualTo(2_500);
         assertThat(entry.travelFeeSen()).isEqualTo(2_000);
@@ -151,7 +151,7 @@ class FindProvidersTest {
         ProviderPageResponse page = world.providerPageViewer.view(new ViewProviderPageRequest(kemasHome.value()));
 
         assertThat(page.providerId()).isEqualTo(kemasHome.value());
-        assertThat(page.name()).isEqualTo("Kemas Home");
+        assertThat(page.name()).isEqualTo("Azman");
         assertThat(page.jobs()).containsExactlyInAnyOrder("kitchen cleaning", "laundry folding", "bathroom cleaning");
         assertThat(page.tools()).containsExactly("vacuum cleaner");
         assertThat(page.hourlyRateSen()).isEqualTo(2_500);

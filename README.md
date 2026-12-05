@@ -29,7 +29,7 @@ src/main/java/com/homa/
   support/                   the Support context (slice 6): reports, Support's decisions, suspending a provider
   feedback/                  the Feedback context (slice 7): the customer's and the provider's rating of Homa
   app/                       composition root: HomaApplication, wiring, the outbox relay, GET /health
-src/main/resources/db/migration/   Flyway migrations: V1 outbox, V2 provider, V3 and V4 customer, V5 reservation, V6 payment, V7 reservation completion, V8 payout, V9 cancellation, V10 provider closing, V11 chat, V12 report and suspension, V13 feedback and compliance
+src/main/resources/db/migration/   Flyway migrations: V1 outbox, V2 provider, V3 and V4 customer, V5 reservation, V6 payment, V7 reservation completion, V8 payout, V9 cancellation, V10 provider closing, V11 chat, V12 report and suspension, V13 feedback and compliance, V14 provider without a business name
 src/test/java/com/homa/
   testsupport/               a shared Postgres (Testcontainers), a settable clock, stand-in gateways and sign-in, the app running
   architecture/              the dependency allowlist (DependencyRules) and the ArchUnit rules that apply it

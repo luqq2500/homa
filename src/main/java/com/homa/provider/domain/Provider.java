@@ -17,7 +17,6 @@ import java.util.Optional;
 public final class Provider {
 
     private final ProviderId id;
-    private final String name;
     private final PersonId personId;
     private final SignInSubject signInSubject;
     private final Map<PersonId, HelperStatus> helpers;
@@ -27,7 +26,6 @@ public final class Provider {
 
     private Provider(
             ProviderId id,
-            String name,
             PersonId personId,
             SignInSubject signInSubject,
             List<Helper> helpers,
@@ -35,10 +33,6 @@ public final class Provider {
             boolean closed,
             boolean suspended) {
         this.id = Objects.requireNonNull(id, "id");
-        if (name == null || name.isBlank()) {
-            throw new IllegalArgumentException("The provider name is required");
-        }
-        this.name = name;
         this.personId = Objects.requireNonNull(personId, "personId");
         this.signInSubject = Objects.requireNonNull(signInSubject, "signInSubject");
         this.helpers = new LinkedHashMap<>();
@@ -49,21 +43,20 @@ public final class Provider {
     }
 
     /** Opens a provider for a verified person. It has no helpers and no payout account yet. */
-    public static Provider open(ProviderId id, String name, Person person, SignInSubject signInSubject) {
-        return new Provider(id, name, person.id(), signInSubject, List.of(), null, false, false);
+    public static Provider open(ProviderId id, Person person, SignInSubject signInSubject) {
+        return new Provider(id, person.id(), signInSubject, List.of(), null, false, false);
     }
 
     /** Rebuilds a stored provider. */
     public static Provider restore(
             ProviderId id,
-            String name,
             PersonId personId,
             SignInSubject signInSubject,
             List<Helper> helpers,
             PayoutAccount payoutAccount,
             boolean closed,
             boolean suspended) {
-        return new Provider(id, name, personId, signInSubject, helpers, payoutAccount, closed, suspended);
+        return new Provider(id, personId, signInSubject, helpers, payoutAccount, closed, suspended);
     }
 
     /** Adds a verified person to the team, or brings a removed helper back: they were added and verified again. */
@@ -176,9 +169,6 @@ public final class Provider {
         return id;
     }
 
-    public String name() {
-        return name;
-    }
 
     public PersonId personId() {
         return personId;

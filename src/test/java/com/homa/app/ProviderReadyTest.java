@@ -44,7 +44,7 @@ class ProviderReadyTest {
 
         // Azman signs in with Google, verifies with his MyKad and opens Kemas Home.
         Response opened = app.homa.post(
-                "/provider", azman, "{\"providerName\": \"Kemas Home\", \"verificationId\": \"v-azman\"}");
+                "/provider", azman, "{\"verificationId\": \"v-azman\"}");
         assertThat(opened.status()).isEqualTo(201);
         String providerId = opened.json().get("providerId").asString();
 
@@ -68,13 +68,13 @@ class ProviderReadyTest {
         assertThat(found.status()).isEqualTo(200);
         assertThat(found.json().get("providers")).hasSize(1);
         assertThat(found.json().get("providers").get(0).get("providerId").asString()).isEqualTo(providerId);
-        assertThat(found.json().get("providers").get(0).get("name").asString()).isEqualTo("Kemas Home");
+        assertThat(found.json().get("providers").get(0).get("name").asString()).isEqualTo("Azman");
         assertThat(app.homa.get("/providers?city=Shah%20Alam", ANYONE).json().get("providers")).isEmpty();
 
         // The page shows what FIND-2 asks for.
         Response page = app.homa.get("/providers/" + providerId, ANYONE);
         assertThat(page.status()).isEqualTo(200);
-        assertThat(page.json().get("name").asString()).isEqualTo("Kemas Home");
+        assertThat(page.json().get("name").asString()).isEqualTo("Azman");
         assertThat(page.json().get("jobs")).extracting(job -> job.asString()).containsExactlyInAnyOrder("kitchen cleaning", "laundry folding");
         assertThat(page.json().get("tools")).extracting(tool -> tool.asString()).containsExactly("vacuum cleaner");
         assertThat(page.json().get("hourlyRateSen").asLong()).isEqualTo(2500);

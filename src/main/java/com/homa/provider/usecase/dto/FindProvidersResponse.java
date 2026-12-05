@@ -5,7 +5,7 @@ import java.util.Set;
 
 public record FindProvidersResponse(List<Entry> providers) {
 
-    /** What the list shows of each provider. Money is in sen. */
+    /** What the list shows of each provider. Money is in sen; {@code name} is the verified name of the person who runs it. */
     public record Entry(
             String providerId,
             String name,

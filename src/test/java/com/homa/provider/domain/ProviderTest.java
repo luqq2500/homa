@@ -19,7 +19,7 @@ class ProviderTest {
 
     private Provider kemasHome() {
         return Provider.open(
-                ProviderId.generate(), "Kemas Home", azman, new SignInSubject(SignInProvider.GOOGLE, "google-azman"));
+                ProviderId.generate(), azman, new SignInSubject(SignInProvider.GOOGLE, "google-azman"));
     }
 
     private Provider kemasHomeOnTheMap() {
@@ -35,10 +35,9 @@ class ProviderTest {
     void aProviderBelongsToItsOneProvider() {
         ProviderId id = ProviderId.generate();
 
-        Provider kemasHome = Provider.open(id, "Kemas Home", azman, new SignInSubject(SignInProvider.APPLE, "a-1"));
+        Provider kemasHome = Provider.open(id, azman, new SignInSubject(SignInProvider.APPLE, "a-1"));
 
         assertThat(kemasHome.id()).isEqualTo(id);
-        assertThat(kemasHome.name()).isEqualTo("Kemas Home");
         assertThat(kemasHome.personId()).isEqualTo(azman.id());
         assertThat(kemasHome.helpers()).isEmpty();
         assertThat(kemasHome.payoutAccount()).isEmpty();
@@ -50,7 +49,7 @@ class ProviderTest {
     void aProviderIsOpenedForOneGoogleOrAppleAccount() {
         Provider withGoogle = kemasHome();
         Provider withApple = Provider.open(
-                ProviderId.generate(), "Kemas Home", azman, new SignInSubject(SignInProvider.APPLE, "apple-azman"));
+                ProviderId.generate(), azman, new SignInSubject(SignInProvider.APPLE, "apple-azman"));
 
         assertThat(withGoogle.signInSubject()).isEqualTo(new SignInSubject(SignInProvider.GOOGLE, "google-azman"));
         assertThat(withApple.signInSubject()).isEqualTo(new SignInSubject(SignInProvider.APPLE, "apple-azman"));
@@ -67,22 +66,17 @@ class ProviderTest {
 
     @Test
     @Tag("SETUP-1")
-    void aProviderNeedsAnIdANameAPersonAndASignIn() {
+    void aProviderNeedsAnIdAPersonAndASignIn() {
         SignInSubject subject = new SignInSubject(SignInProvider.GOOGLE, "g");
 
-        for (String missing : new String[] {null, "", " "}) {
-            assertThatThrownBy(() -> Provider.open(ProviderId.generate(), missing, azman, subject))
-                    .isInstanceOf(IllegalArgumentException.class)
-                    .hasMessage("The provider name is required");
-        }
         assertThatNullPointerException()
-                .isThrownBy(() -> Provider.open(null, "Kemas Home", azman, subject))
+                .isThrownBy(() -> Provider.open(null, azman, subject))
                 .withMessage("id");
         assertThatNullPointerException()
-                .isThrownBy(() -> Provider.restore(ProviderId.generate(), "Kemas Home", null, subject, List.of(), null, false, false))
+                .isThrownBy(() -> Provider.restore(ProviderId.generate(), null, subject, List.of(), null, false, false))
                 .withMessage("personId");
         assertThatNullPointerException()
-                .isThrownBy(() -> Provider.open(ProviderId.generate(), "Kemas Home", azman, null))
+                .isThrownBy(() -> Provider.open(ProviderId.generate(), azman, null))
                 .withMessage("signInSubject");
     }
 
@@ -470,7 +464,6 @@ class ProviderTest {
     void aClosedProviderStaysClosedWhenItIsStoredAndComesBack() {
         Provider restored = Provider.restore(
                 ProviderId.generate(),
-                "Kemas Home",
                 azman.id(),
                 new SignInSubject(SignInProvider.GOOGLE, "google-azman"),
                 List.of(new Helper(siti, HelperStatus.ACTIVE)),
@@ -488,10 +481,9 @@ class ProviderTest {
         SignInSubject subject = new SignInSubject(SignInProvider.APPLE, "apple-azman");
         List<Helper> team = List.of(new Helper(siti, HelperStatus.INACTIVE), new Helper(nurul, HelperStatus.ACTIVE));
 
-        Provider restored = Provider.restore(id, "Kemas Home", azman.id(), subject, team, new PayoutAccount(cimb, true), false, false);
+        Provider restored = Provider.restore(id, azman.id(), subject, team, new PayoutAccount(cimb, true), false, false);
 
         assertThat(restored.id()).isEqualTo(id);
-        assertThat(restored.name()).isEqualTo("Kemas Home");
         assertThat(restored.personId()).isEqualTo(azman.id());
         assertThat(restored.signInSubject()).isEqualTo(subject);
         assertThat(restored.helpers()).isEqualTo(team);

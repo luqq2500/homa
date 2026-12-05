@@ -117,7 +117,7 @@ class JdbcOfferingsTest {
         db.offerings.save(kemasHomeOffering(kemasHome));
         Person siti = CheckBuilder.siti().verifiedPerson();
         db.persons.save(siti);
-        Provider shahAlamHome = db.savedProviderOf(siti, "Shah Alam Home", "google-siti");
+        Provider shahAlamHome = db.savedProviderOf(siti, "google-siti");
         Offering shahAlam = Offering.start(shahAlamHome.id(), Money.ofRinggit(20));
         shahAlam.choose(Set.of("deep cleaning"), Set.of(), Set.of("Shah Alam", "Salak Tinggi"), presets);
         db.offerings.save(shahAlam);

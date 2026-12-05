@@ -56,7 +56,6 @@ final class InMemoryProviders implements ProviderRepository {
     private static Provider copy(Provider p) {
         return Provider.restore(
                 p.id(),
-                p.name(),
                 p.personId(),
                 p.signInSubject(),
                 p.helpers(),

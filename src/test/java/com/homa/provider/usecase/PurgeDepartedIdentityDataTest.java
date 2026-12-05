@@ -136,7 +136,6 @@ class PurgeDepartedIdentityDataTest {
         world.persons.save(nurul);
         com.homa.provider.domain.Provider another = com.homa.provider.domain.Provider.open(
                 com.homa.provider.domain.ProviderId.generate(),
-                "Another Home",
                 nurul,
                 new com.homa.provider.domain.SignInSubject(com.homa.provider.domain.SignInProvider.GOOGLE, "google-nurul"));
         another.addHelper(new PersonId(shared));

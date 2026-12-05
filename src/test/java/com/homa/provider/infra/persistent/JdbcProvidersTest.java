@@ -30,7 +30,6 @@ class JdbcProvidersTest {
         Provider found = db.providers.findById(kemasHome.id()).orElseThrow();
 
         assertThat(found.id()).isEqualTo(kemasHome.id());
-        assertThat(found.name()).isEqualTo("Kemas Home");
         assertThat(found.personId()).isEqualTo(kemasHome.personId());
         assertThat(found.signInSubject()).isEqualTo(new SignInSubject(SignInProvider.GOOGLE, "google-azman"));
         assertThat(found.helpers()).isEmpty();
@@ -49,7 +48,7 @@ class JdbcProvidersTest {
                 .extracting(Provider::id)
                 .isEqualTo(kemasHome.id());
         assertThat(db.providers.findBySignInSubject(new SignInSubject(SignInProvider.APPLE, "google-azman"))).isEmpty();
-        assertThatThrownBy(() -> db.savedProviderOf(siti, "Another Home", "google-azman"))
+        assertThatThrownBy(() -> db.savedProviderOf(siti, "google-azman"))
                 .isInstanceOf(DuplicateKeyException.class);
     }
 
@@ -112,12 +111,12 @@ class JdbcProvidersTest {
         Provider kemasHome = db.savedKemasHome();
         Person siti = CheckBuilder.siti().verifiedPerson();
         db.persons.save(siti);
-        Provider sitiHome = db.savedProviderOf(siti, "Siti Home", "google-siti");
+        Provider sitiHome = db.savedProviderOf(siti, "google-siti");
 
         assertThat(db.providers.findAllById(List.of(kemasHome.id(), sitiHome.id(), ProviderId.generate())))
-                .extracting(Provider::name)
-                .containsExactlyInAnyOrder("Kemas Home", "Siti Home");
-        assertThat(db.providers.findAllById(List.of(sitiHome.id()))).extracting(Provider::name).containsExactly("Siti Home");
+                .extracting(Provider::id)
+                .containsExactlyInAnyOrder(kemasHome.id(), sitiHome.id());
+        assertThat(db.providers.findAllById(List.of(sitiHome.id()))).extracting(Provider::id).containsExactly(sitiHome.id());
         assertThat(db.providers.findAllById(List.of())).isEmpty();
     }
 
@@ -164,7 +163,7 @@ class JdbcProvidersTest {
         db.persons.save(siti);
         Person nurul = CheckBuilder.nurul().verifiedPerson();
         db.persons.save(nurul);
-        Provider another = db.savedProviderOf(nurul, "Another Home", "google-nurul");
+        Provider another = db.savedProviderOf(nurul, "google-nurul");
         kemasHome.addHelper(siti.id());
         another.addHelper(siti.id());
         kemasHome.close(0);

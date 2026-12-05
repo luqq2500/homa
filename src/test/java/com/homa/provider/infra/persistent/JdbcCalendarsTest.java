@@ -81,7 +81,7 @@ class JdbcCalendarsTest {
         Provider kemasHome = db.savedKemasHome();
         Person siti = CheckBuilder.siti().verifiedPerson();
         db.persons.save(siti);
-        Provider sitiHome = db.savedProviderOf(siti, "Siti Home", "google-siti");
+        Provider sitiHome = db.savedProviderOf(siti, "google-siti");
         CalendarSync connected = CalendarSync.notConnected(kemasHome.id());
         connected.connect(new CalendarConnection("cal-google"));
         db.calendars.save(connected);

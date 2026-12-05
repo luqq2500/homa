@@ -38,12 +38,12 @@ final class ProviderDatabase {
     /** Kemas Home, owned by a saved Azman, and saved. */
     Provider savedKemasHome() {
         Person azman = savedAzman();
-        return savedProviderOf(azman, "Kemas Home", "google-azman");
+        return savedProviderOf(azman, "google-azman");
     }
 
-    Provider savedProviderOf(Person person, String name, String subject) {
+    Provider savedProviderOf(Person person, String subject) {
         Provider provider = Provider.open(
-                ProviderId.generate(), name, person, new SignInSubject(SignInProvider.GOOGLE, subject));
+                ProviderId.generate(), person, new SignInSubject(SignInProvider.GOOGLE, subject));
         providers.save(provider);
         return provider;
     }

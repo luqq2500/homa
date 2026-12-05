@@ -35,7 +35,7 @@ class ProviderApiTest {
         app.homa.forgetEverything();
     }
 
-    private static final String KEMAS_HOME = "{\"providerName\": \"Kemas Home\", \"verificationId\": \"v-azman\"}";
+    private static final String KEMAS_HOME = "{\"verificationId\": \"v-azman\"}";
 
     private JdbcClient jdbc() {
         return app.homa.bean(JdbcClient.class);
@@ -113,7 +113,7 @@ class ProviderApiTest {
     @Tag("SETUP-1")
     void aPersonWhoIsNotACitizenOrPermanentResidentCannotOpenAProvider() {
         Response response = app.homa.post(
-                "/provider", app.signIn.google("google-chen"), "{\"providerName\": \"Chen Clean\", \"verificationId\": \"v-foreigner\"}");
+                "/provider", app.signIn.google("google-chen"), "{\"verificationId\": \"v-foreigner\"}");
 
         assertThat(response.status()).isEqualTo(422);
         assertThat(message(response)).contains("Malaysian citizen or permanent resident");
@@ -124,23 +124,15 @@ class ProviderApiTest {
     void anAccountThatAlreadyHasAProviderCannotOpenAnother() {
         app.homa.post("/provider", app.azman(), KEMAS_HOME);
 
-        Response second = app.homa.post("/provider", app.azman(), "{\"providerName\": \"Second\", \"verificationId\": \"v-azman\"}");
+        Response second = app.homa.post("/provider", app.azman(), "{\"verificationId\": \"v-azman\"}");
 
         assertThat(second.status()).isEqualTo(409);
     }
 
     @Test
-    void aProviderNeedsAName() {
-        Response response = app.homa.post("/provider", app.azman(), "{\"providerName\": \"\", \"verificationId\": \"v-azman\"}");
-
-        assertThat(response.status()).isEqualTo(400);
-        assertThat(message(response)).isEqualTo("The provider name is required");
-    }
-
-    @Test
     void aVerificationThatDidNotPassIsNotAccepted() {
         Response response = app.homa.post(
-                "/provider", app.azman(), "{\"providerName\": \"Kemas Home\", \"verificationId\": \"v-unknown\"}");
+                "/provider", app.azman(), "{\"verificationId\": \"v-unknown\"}");
 
         assertThat(response.status()).isEqualTo(422);
         assertThat(message(response)).isEqualTo("The identity check did not pass");
@@ -149,7 +141,7 @@ class ProviderApiTest {
     @Test
     void whenTheIdentityServiceFailsTheProviderIsToldToTryAgainAndNothingInternalLeaks() {
         Response response = app.homa.post(
-                "/provider", app.azman(), "{\"providerName\": \"Kemas Home\", \"verificationId\": \"v-gateway-down\"}");
+                "/provider", app.azman(), "{\"verificationId\": \"v-gateway-down\"}");
 
         assertThat(response.status()).isEqualTo(502);
         assertThat(message(response)).isEqualTo("A service Homa depends on is not available. Try again in a moment.");

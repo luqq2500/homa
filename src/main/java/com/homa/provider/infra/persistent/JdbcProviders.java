@@ -73,18 +73,16 @@ public final class JdbcProviders implements ProviderRepository {
     public void save(Provider provider) {
         PayoutAccount account = provider.payoutAccount().orElse(null);
         jdbc.sql("""
-                        INSERT INTO provider (id, name, person_id, sign_in_provider, sign_in_subject,
+                        INSERT INTO provider (id, person_id, sign_in_provider, sign_in_subject,
                                               payout_account_reference, payout_account_verified, closed, suspended)
-                        VALUES (:id, :name, :provider, :signInProvider, :signInSubject, :accountReference, :accountVerified,
+                        VALUES (:id, :provider, :signInProvider, :signInSubject, :accountReference, :accountVerified,
                                 :closed, :suspended)
                         ON CONFLICT (id) DO UPDATE SET
-                            name = EXCLUDED.name,
                             payout_account_reference = EXCLUDED.payout_account_reference,
                             payout_account_verified = EXCLUDED.payout_account_verified,
                             closed = EXCLUDED.closed,
                             suspended = EXCLUDED.suspended""")
                 .param("id", provider.id().value())
-                .param("name", provider.name())
                 .param("provider", provider.personId().value())
                 .param("signInProvider", provider.signInSubject().provider().name())
                 .param("signInSubject", provider.signInSubject().subject())
@@ -118,7 +116,6 @@ public final class JdbcProviders implements ProviderRepository {
                 .list();
         return Provider.restore(
                 new ProviderId(id),
-                rs.getString("name"),
                 new PersonId(rs.getString("person_id")),
                 new SignInSubject(SignInProvider.valueOf(rs.getString("sign_in_provider")), rs.getString("sign_in_subject")),
                 team,

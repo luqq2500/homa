@@ -84,8 +84,8 @@ final class ProviderWorld {
     final HandleReservationCompletedIE reservationCompleted = new HandleReservationCompletedIE(openReservations);
     final HandleProviderSuspendedIE providerSuspended = new HandleProviderSuspendedIE(providers, announcer);
     final HandleProviderSuspensionLiftedIE suspensionLifted = new HandleProviderSuspensionLiftedIE(providers, announcer);
-    final ProviderFinder providerFinder = new CustomerFindProviders(offerings, providers);
-    final ProviderPageViewer providerPageViewer = new CustomerViewProviderPage(providers, offerings);
+    final ProviderFinder providerFinder = new CustomerFindProviders(offerings, providers, persons);
+    final ProviderPageViewer providerPageViewer = new CustomerViewProviderPage(providers, offerings, persons);
 
     void clockMovesTo(java.time.Instant at) {
         clock.advance(Duration.between(clock.instant(), at));
@@ -94,7 +94,7 @@ final class ProviderWorld {
     /** Azman verifies with his MyKad and opens Kemas Home. */
     OnboardProviderResponse azmanOpensKemasHome() {
         verification.finished("v-azman", CheckBuilder.azman().build());
-        return onboarder.onboard(new OnboardProviderRequest(GOOGLE, AZMAN, "Kemas Home", "v-azman"));
+        return onboarder.onboard(new OnboardProviderRequest(GOOGLE, AZMAN, "v-azman"));
     }
 
     /** Azman adds Siti, who is verified on his phone. Returns her person ID. */

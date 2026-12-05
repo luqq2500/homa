@@ -221,7 +221,6 @@ class CalendarSyncTest {
         // A second provider that syncs fine.
         Provider other = Provider.restore(
                 ProviderId.generate(),
-                "Other Home",
                 azman,
                 new com.homa.provider.domain.SignInSubject(com.homa.provider.domain.SignInProvider.APPLE, "other"),
                 List.of(),

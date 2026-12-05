@@ -109,7 +109,7 @@ final class HomaApp implements AutoCloseable {
     static final String BANK_ACCOUNT = "{\"accountToken\": \"tok_azman\"}";
 
     String openKemasHome() {
-        String providerId = homa.post("/provider", azman(), "{\"providerName\": \"Kemas Home\", \"verificationId\": \"v-azman\"}")
+        String providerId = homa.post("/provider", azman(), "{\"verificationId\": \"v-azman\"}")
                 .json()
                 .get("providerId")
                 .asString();

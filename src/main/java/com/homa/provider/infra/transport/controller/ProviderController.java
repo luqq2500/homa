@@ -29,7 +29,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/provider")
 public class ProviderController {
 
-    public record OnboardBody(String providerName, String verificationId) {}
+    public record OnboardBody(String verificationId) {}
 
     public record OfferingBody(
             Set<String> jobs,
@@ -75,7 +75,7 @@ public class ProviderController {
     @ResponseStatus(HttpStatus.CREATED)
     public OnboardProviderResponse onboard(SignedInProvider provider, @RequestBody OnboardBody body) {
         return onboarder.onboard(new OnboardProviderRequest(
-                provider.signInProvider(), provider.signInSubject(), body.providerName(), body.verificationId()));
+                provider.signInProvider(), provider.signInSubject(), body.verificationId()));
     }
 
     @PutMapping("/offering")

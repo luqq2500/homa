@@ -28,7 +28,7 @@ public final class ProviderOpenAccount implements ProviderOnboarder {
             throw new ProviderAlreadyOpened("This Google or Apple account already has a provider account");
         }
         Person person = personVerifier.verify(request.verificationId());
-        Provider provider = Provider.open(ProviderId.generate(), request.providerName(), person, subject);
+        Provider provider = Provider.open(ProviderId.generate(), person, subject);
         providers.save(provider);
         return new OnboardProviderResponse(provider.id().value(), person.id().value());
     }

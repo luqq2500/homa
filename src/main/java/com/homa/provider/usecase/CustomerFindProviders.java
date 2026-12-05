@@ -1,12 +1,14 @@
 package com.homa.provider.usecase;
 
 import com.homa.provider.domain.Offering;
+import com.homa.provider.domain.Person;
 import com.homa.provider.domain.Provider;
 import com.homa.provider.domain.ProviderId;
 import com.homa.provider.usecase.dto.FindProvidersRequest;
 import com.homa.provider.usecase.dto.FindProvidersResponse;
 import com.homa.provider.usecase.port.in.ProviderFinder;
 import com.homa.provider.usecase.port.out.OfferingRepository;
+import com.homa.provider.usecase.port.out.PersonRepository;
 import com.homa.provider.usecase.port.out.ProviderRepository;
 import java.util.Comparator;
 import java.util.List;
@@ -19,10 +21,12 @@ public final class CustomerFindProviders implements ProviderFinder {
 
     private final OfferingRepository offerings;
     private final ProviderRepository providers;
+    private final PersonRepository persons;
 
-    public CustomerFindProviders(OfferingRepository offerings, ProviderRepository providers) {
+    public CustomerFindProviders(OfferingRepository offerings, ProviderRepository providers, PersonRepository persons) {
         this.offerings = offerings;
         this.providers = providers;
+        this.persons = persons;
     }
 
     @Override
@@ -31,16 +35,16 @@ public final class CustomerFindProviders implements ProviderFinder {
                 .collect(Collectors.toMap(Offering::providerId, Function.identity()));
         List<FindProvidersResponse.Entry> found = providers.findAllById(covering.keySet()).stream()
                 .filter(Provider::reservable)
-                .sorted(Comparator.comparing(Provider::name).thenComparing(provider -> provider.id().value()))
+                .sorted(Comparator.comparing(provider -> provider.id().value()))
                 .map(provider -> entryOf(provider, covering.get(provider.id())))
                 .toList();
         return new FindProvidersResponse(found);
     }
 
-    private static FindProvidersResponse.Entry entryOf(Provider provider, Offering offering) {
+    private FindProvidersResponse.Entry entryOf(Provider provider, Offering offering) {
         return new FindProvidersResponse.Entry(
                 provider.id().value(),
-                provider.name(),
+                persons.findById(provider.personId()).map(Person::name).orElseThrow(),
                 offering.jobs(),
                 offering.hourlyRate().sen(),
                 offering.travelFee().sen(),
