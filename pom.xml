@@ -27,6 +27,7 @@
         <jacoco.version>0.8.13</jacoco.version>
         <pitest.version>1.19.1</pitest.version>
         <pitest.junit5.version>1.2.2</pitest.junit5.version>
+        <spring-boot.version>4.1.3</spring-boot.version>
 
         <!--
             Mutation gate: at least 90% for kernel and domain, at least 80% for usecase. This project-wide floor is
@@ -55,11 +56,49 @@
                 <artifactId>archunit-junit5</artifactId>
                 <version>${archunit.version}</version>
             </dependency>
+            <!-- After junit-bom: the first import wins, so JUnit stays on 5.x for PIT's JUnit 5 plugin. -->
+            <dependency>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-dependencies</artifactId>
+                <version>${spring-boot.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
         </dependencies>
     </dependencyManagement>
 
-    <!-- kernel and every domain depend on nothing outside the JDK and kernel, so only test tooling is declared here. -->
+    <!--
+        Frameworks are for shared, app and each context's infra only: kernel, ie, domain and usecase import nothing
+        outside the JDK, which the ArchUnit rules enforce. Spring's own test framework is left out on purpose; the
+        app is tested by starting it, and the stores against a real Postgres through Testcontainers.
+    -->
     <dependencies>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webmvc</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-jdbc</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-flyway</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-database-postgresql</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>testcontainers-postgresql</artifactId>
+            <scope>test</scope>
+        </dependency>
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>

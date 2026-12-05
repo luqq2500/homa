@@ -17,9 +17,13 @@ The earlier domain code is not on this branch. It is in git history up to `ec2fd
 pom.xml                      one Maven project: Java 21, JUnit 5, AssertJ, ArchUnit, JaCoCo, PIT
 src/main/java/com/homa/
   kernel/                    Money, TimeInterval (JDK only)
-  ...                        one package per module the plan adds: ie, shared, app, and the seven contexts,
-                             each context with domain, usecase and infra below it
+  ie/port/                   IntegrationEvent: every event's ID and time (events themselves come with the contexts)
+  shared/outbox/             the outbox, in-process delivery after the commit, and the processed-message store
+  app/                       composition root: HomaApplication, wiring, the outbox relay, GET /health
+  ...                        the seven contexts are added slice by slice, each with domain, usecase and infra
+src/main/resources/db/migration/   Flyway migrations
 src/test/java/com/homa/
+  testsupport/               a shared Postgres (Testcontainers), a settable clock, a sample event
   architecture/              the dependency allowlist (DependencyRules) and the ArchUnit rules that apply it
   sample/, other/            deliberately good and bad classes that prove the rules flag what they should
 tools/quality_gates.py       CRAP, mutation score per layer, ratchet
@@ -42,6 +46,18 @@ python3 -m unittest discover -s tools -p 'test_*.py'
 
 Reports: `target/site/jacoco/` (coverage) and `target/pit-reports/` (mutation).
 
+`mvn verify` needs Docker: the stores, the relay and the whole application run against a real Postgres through
+Testcontainers. The database is configured from outside the application with `SPRING_DATASOURCE_URL`,
+`SPRING_DATASOURCE_USERNAME` and `SPRING_DATASOURCE_PASSWORD`, and Flyway migrates it at startup.
+
+## Events
+
+A context publishes an event through `shared.outbox.OutboxPublisher` from its `infra/event` publisher, inside the
+transaction that changed the state. The event is written to the outbox with the change, and delivered in-process
+once the transaction commits. The relay in `app/` retries anything still undelivered every minute. A context's
+listener, also in `infra/event`, calls `ProcessedMessageStore.firstTime(eventId, consumer)` before it calls the handler,
+in the handler's transaction, so a replay changes nothing.
+
 When a context gets its first class, add its package to PIT's `targetClasses` and `targetTests` in `pom.xml`. The gate
 script fails if one is missing.
 
@@ -54,7 +70,7 @@ the features' language in camelCase. Anything under "Not in the MVP" stays out o
 
 | Slice | Delivers | Status |
 |---|---|---|
-| 0 | Skeleton: Maven build, kernel, ArchUnit, PIT, CRAP gate, rule-tag check, CI | In progress: outbox, relay and health endpoint to do |
+| 0 | Skeleton: Maven build, kernel, ArchUnit, PIT, CRAP gate, rule-tag check, CI, outbox and relay, health endpoint | Done |
 | 1 | Provider ready | Not started |
 | 2 | Reserve and pay | Not started |
 | 3 | Job done and paid | Not started |

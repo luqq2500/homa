@@ -1,7 +1,7 @@
 {
   "source": "docs/homa-mvp-backend-development-plan.md, Build slices",
   "slices": [
-    { "id": 0, "name": "Skeleton",                  "done": false, "rules": [] },
+    { "id": 0, "name": "Skeleton",                  "done": true,  "rules": [] },
     { "id": 1, "name": "Provider ready",            "done": false, "rules": ["SETUP-1..7", "SETUP-9", "TEAM-1..4", "OFFER-1..9", "FIND-1..2"] },
     { "id": 2, "name": "Reserve and pay",           "done": false, "rules": ["RES-1..18", "HANDLE-1", "CHANGE-1..3", "PAID-1"] },
     { "id": 3, "name": "Job done and paid",         "done": false, "rules": ["JOB-1..3", "HANDLE-3..4", "PAID-2..6"] },
