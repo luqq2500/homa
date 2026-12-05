@@ -4,6 +4,8 @@ package com.homa.payment.domain;
 public record CheckoutId(String value) {
 
     public CheckoutId {
-        Texts.require(value, "The checkout ID");
+        if (value == null || value.isBlank()) {
+            throw new IllegalArgumentException("The checkout ID is required");
+        }
     }
 }

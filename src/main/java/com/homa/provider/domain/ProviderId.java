@@ -5,7 +5,9 @@ import java.util.UUID;
 public record ProviderId(String value) {
 
     public ProviderId {
-        Texts.require(value, "The provider ID");
+        if (value == null || value.isBlank()) {
+            throw new IllegalArgumentException("The provider ID is required");
+        }
     }
 
     public static ProviderId generate() {

@@ -4,6 +4,8 @@ package com.homa.provider.domain;
 public record AccountReference(String value) {
 
     public AccountReference {
-        Texts.require(value, "The account reference");
+        if (value == null || value.isBlank()) {
+            throw new IllegalArgumentException("The account reference is required");
+        }
     }
 }

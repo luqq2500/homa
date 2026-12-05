@@ -29,7 +29,9 @@ public record ProviderTerms(
 
     public ProviderTerms {
         Objects.requireNonNull(id, "id");
-        Texts.require(providerAccount, "The provider's Google or Apple account");
+        if (providerAccount == null || providerAccount.isBlank()) {
+            throw new IllegalArgumentException("The provider's Google or Apple account is required");
+        }
         jobs = Set.copyOf(jobs);
         cities = Set.copyOf(cities);
         Objects.requireNonNull(hourlyRate, "hourlyRate");

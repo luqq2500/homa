@@ -114,7 +114,7 @@ class CheckoutTest {
         assertThat(atNine.job().start()).isEqualTo(Scenes.saturdayAt(9, 0));
         assertThatThrownBy(() -> kitchenAt(KEMAS_HOME, LocalTime.of(8, 45), Duration.ofHours(2), 1, saturdaySeven))
                 .isInstanceOf(ReservationRuleViolation.class)
-                .hasMessage("This provider needs at least 2 hours notice");
+                .hasMessage("This provider needs at least 120 minutes of notice");
     }
 
     @Test
@@ -127,7 +127,7 @@ class CheckoutTest {
         assertThat(checkout.job().start()).isEqualTo(Scenes.saturdayAt(10, 0));
         assertThatThrownBy(() -> kitchenAt(instant, LocalTime.of(10, 0), Duration.ofHours(2), 1, Scenes.saturdayAt(9, 1)))
                 .isInstanceOf(ReservationRuleViolation.class)
-                .hasMessage("This provider needs at least 1 hour notice");
+                .hasMessage("This provider needs at least 60 minutes of notice");
     }
 
     @Test
@@ -146,7 +146,7 @@ class CheckoutTest {
     void aReservationCannotBeShorterThanTheProvidersMinimumDuration() {
         assertThatThrownBy(() -> kitchenAt(KEMAS_HOME, LocalTime.of(10, 0), Duration.ofMinutes(45), 1, MONDAY_20_00))
                 .isInstanceOf(ReservationRuleViolation.class)
-                .hasMessage("This provider takes reservations of at least 1 hour");
+                .hasMessage("This provider takes reservations of at least 60 minutes");
     }
 
     @Test
@@ -157,26 +157,26 @@ class CheckoutTest {
 
         assertThatThrownBy(() -> kitchenAt(deepCleaning, LocalTime.of(10, 0), Duration.ofHours(2), 2, MONDAY_20_00))
                 .isInstanceOf(ReservationRuleViolation.class)
-                .hasMessage("This provider takes reservations of at least 3 hours");
+                .hasMessage("This provider takes reservations of at least 180 minutes");
         assertThatThrownBy(() -> kitchenAt(deepCleaning, LocalTime.of(10, 0), Duration.ofHours(3), 1, MONDAY_20_00))
                 .isInstanceOf(ReservationRuleViolation.class)
-                .hasMessage("This provider needs at least 2 helpers");
+                .hasMessage("The fewest helpers this provider sends is 2");
         assertThat(kitchenAt(deepCleaning, LocalTime.of(10, 0), Duration.ofHours(3), 2, MONDAY_20_00).total())
                 .isEqualTo(Money.ofRinggit(170));
     }
 
     @Test
     @Tag("RES-6")
-    void aLengthIsSaidInHoursAndMinutesTheWayAPersonWould() {
+    void aMinimumLengthIsStatedInMinutes() {
         ProviderTerms longJobs = ProviderTermsBuilder.kemasHome()
                 .minimumDuration(Duration.ofMinutes(90)).build();
         ProviderTerms quarterHour = ProviderTermsBuilder.kemasHome()
                 .minimumDuration(Duration.ofMinutes(75)).build();
 
         assertThatThrownBy(() -> kitchenAt(longJobs, LocalTime.of(10, 0), Duration.ofHours(1), 1, MONDAY_20_00))
-                .hasMessage("This provider takes reservations of at least 1 hour 30 minutes");
+                .hasMessage("This provider takes reservations of at least 90 minutes");
         assertThatThrownBy(() -> kitchenAt(quarterHour, LocalTime.of(10, 0), Duration.ofHours(1), 1, MONDAY_20_00))
-                .hasMessage("This provider takes reservations of at least 1 hour 15 minutes");
+                .hasMessage("This provider takes reservations of at least 75 minutes");
     }
 
     @Test
@@ -210,7 +210,7 @@ class CheckoutTest {
                 .isEqualTo(2);
         assertThatThrownBy(() -> kitchenAt(KEMAS_HOME, LocalTime.of(10, 0), Duration.ofHours(4), 3, MONDAY_20_00))
                 .isInstanceOf(ReservationRuleViolation.class)
-                .hasMessage("This provider has only 2 active helpers");
+                .hasMessage("The most helpers this provider can send is 2");
     }
 
     @Test
@@ -220,7 +220,7 @@ class CheckoutTest {
 
         assertThatThrownBy(() -> kitchenAt(noMinimum, LocalTime.of(10, 0), Duration.ofHours(4), 0, MONDAY_20_00))
                 .isInstanceOf(ReservationRuleViolation.class)
-                .hasMessage("This provider needs at least 1 helper");
+                .hasMessage("The fewest helpers this provider sends is 1");
     }
 
     @Test
@@ -230,7 +230,7 @@ class CheckoutTest {
 
         assertThatThrownBy(() -> kitchenAt(nurulOnLeave, LocalTime.of(10, 0), Duration.ofHours(4), 2, MONDAY_20_00))
                 .isInstanceOf(ReservationRuleViolation.class)
-                .hasMessage("This provider has only 1 active helper");
+                .hasMessage("The most helpers this provider can send is 1");
     }
 
     @Test

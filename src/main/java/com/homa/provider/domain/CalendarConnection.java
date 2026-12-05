@@ -4,6 +4,8 @@ package com.homa.provider.domain;
 public record CalendarConnection(String reference) {
 
     public CalendarConnection {
-        Texts.require(reference, "The calendar reference");
+        if (reference == null || reference.isBlank()) {
+            throw new IllegalArgumentException("The calendar reference is required");
+        }
     }
 }

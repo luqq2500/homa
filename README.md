@@ -43,6 +43,7 @@ docs/                        the features and the backend development plan
 mvn verify                                       # tests, ArchUnit dependency rules, mutation floor (PIT)
 python3 tools/quality_gates.py                   # CRAP < 6 per method; mutation >= 90% kernel and domain, >= 80% usecase; ratchet
 python3 tools/quality_gates.py --update          # after a pass: raise the ratchet
+python3 tools/plan_check.py                      # contexts, integration events and domain types are the plan's
 python3 tools/rule_tags.py                       # rule tags are real; finished slices are fully tagged
 python3 tools/rule_tags.py --all                 # every one of the 81 rules is tagged: the gate for the finished MVP
 python3 -m unittest discover -s tools -p 'test_*.py'
@@ -92,6 +93,20 @@ words of the domain (customer, provider, helper, payout account, reservable) and
 They name behaviour, such as `aForeignerCannotOpenAProviderAndNothingIsKept`, never `testOnboard` or `returns422`.
 Write amounts and acronyms as words (`Rm25`, not `RM25`). `tools/rule_tags.py` fails a name that is not camelCase, starts
 with `test`, or has such a capital run. Anything under "Not in the MVP" stays out of the code completely.
+
+## Following the plan
+
+The plan is the contract. Before a slice starts, read its sections of
+[`docs/homa-mvp-backend-development-plan.md`](docs/homa-mvp-backend-development-plan.md): the aggregates and value
+objects of each context's domain, the use cases, the integration events and the rules the slice delivers. Build what the
+plan names, in the layer it names. Before the slice is called done, run `python3 tools/plan_check.py`; CI runs it on
+every push.
+
+The check fails when the code has a context, an integration event or a domain type that the plan does not name. A type
+the plan does not spell out, such as an ID, a status or an exception, is allowed only when it is declared in
+[`quality/plan-additions.json`](quality/plan-additions.json) with the reason it is needed, so every departure is written
+down and reviewed. A helper class that holds no rule of the business has no reason that passes: it does not belong in a
+domain.
 
 ## Build slices
 

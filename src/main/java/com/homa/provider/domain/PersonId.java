@@ -6,7 +6,9 @@ import java.util.UUID;
 public record PersonId(String value) {
 
     public PersonId {
-        Texts.require(value, "The person ID");
+        if (value == null || value.isBlank()) {
+            throw new IllegalArgumentException("The person ID is required");
+        }
     }
 
     public static PersonId generate() {

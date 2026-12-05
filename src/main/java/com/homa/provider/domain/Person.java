@@ -38,7 +38,9 @@ public final class Person {
             PhotoRef pendingPhoto,
             List<IdentityNumberView> numberViews) {
         this.id = Objects.requireNonNull(id, "id");
-        Texts.require(name, "The name");
+        if (name == null || name.isBlank()) {
+            throw new IllegalArgumentException("The name is required");
+        }
         this.name = name;
         this.identityNumber = Objects.requireNonNull(identityNumber, "identityNumber");
         this.verifiedAt = Objects.requireNonNull(verifiedAt, "verifiedAt");

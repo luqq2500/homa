@@ -21,7 +21,9 @@ public record IdentityCheck(
 
     public IdentityCheck {
         if (passed) {
-            Texts.require(name, "The name");
+            if (name == null || name.isBlank()) {
+                throw new IllegalArgumentException("The name is required");
+            }
             Objects.requireNonNull(number, "number");
             Objects.requireNonNull(dateOfBirth, "dateOfBirth");
             Objects.requireNonNull(residency, "residency");

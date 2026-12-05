@@ -8,7 +8,9 @@ public record CustomerProfile(CustomerId id, String account, HomeAddress address
 
     public CustomerProfile {
         Objects.requireNonNull(id, "id");
-        Texts.require(account, "The Google or Apple account");
+        if (account == null || account.isBlank()) {
+            throw new IllegalArgumentException("The Google or Apple account is required");
+        }
         Objects.requireNonNull(address, "address");
         Objects.requireNonNull(asOf, "asOf");
     }

@@ -4,6 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import plan_check
 import quality_gates
 import rule_tags
 
@@ -182,6 +183,74 @@ class QualityGatesTest(unittest.TestCase):
         self.assertEqual(quality_gates.crap(3, 0.0), 3 ** 2 + 3)
         self.assertLess(quality_gates.crap(5, 1.0), quality_gates.CRAP_LIMIT)
         self.assertGreaterEqual(quality_gates.crap(6, 1.0), quality_gates.CRAP_LIMIT)
+
+
+PLAN = """
+| Context | Package | Kind |
+| --- | --- | --- |
+| Reservation | `com.homa.reservation` | Core |
+| Payment | `com.homa.payment` | Supporting |
+**Checkout** and **Reservation** are aggregates. Events: `CheckoutStartedIE`, `PaymentConfirmedIE`.
+"""
+
+
+class PlanCheckTest(unittest.TestCase):
+    def problems(self, files, additions=None):
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder)
+            for name in files:
+                path = source / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("class X {}", encoding="utf-8")
+            declared = {"additions": additions or {}}
+            return plan_check.check(PLAN, declared, source)
+
+    def test_types_the_plan_names_are_fine(self):
+        files = ["reservation/domain/Checkout.java", "reservation/domain/Reservation.java", "kernel/Money.java",
+                 "ie/events/CheckoutStartedIE.java"]
+        self.assertEqual(self.problems(files), [])
+
+    def test_a_utility_class_the_plan_never_names_is_refused(self):
+        bad = self.problems(["reservation/domain/Texts.java"])
+        self.assertEqual(len(bad), 1)
+        self.assertIn("reservation.domain.Texts is not in the plan", bad[0])
+
+    def test_a_type_declared_with_a_reason_is_fine(self):
+        reason = "RES-3: names the one customer a checkout belongs to."
+        files = ["reservation/domain/CustomerId.java"]
+        self.assertEqual(self.problems(files, {"reservation": {"CustomerId": reason}}), [])
+
+    def test_a_reason_too_short_to_be_one_is_refused(self):
+        bad = self.problems(["reservation/domain/Words.java"], {"reservation": {"Words": "helper"}})
+        self.assertEqual(len(bad), 1)
+        self.assertIn("too short", bad[0])
+
+    def test_a_declaration_for_a_type_that_is_gone_is_refused(self):
+        reason = "RES-3: names the one customer a checkout belongs to."
+        bad = self.problems([], {"reservation": {"CustomerId": reason}})
+        self.assertEqual(len(bad), 1)
+        self.assertIn("does not exist", bad[0])
+
+    def test_a_declaration_for_a_type_the_plan_names_is_refused(self):
+        reason = "It is the aggregate the whole context is about."
+        bad = self.problems(["reservation/domain/Checkout.java"], {"reservation": {"Checkout": reason}})
+        self.assertEqual(len(bad), 1)
+        self.assertIn("named in the plan now", bad[0])
+
+    def test_a_package_that_is_not_a_context_is_refused(self):
+        bad = self.problems(["billing/domain/Invoice.java"])
+        self.assertEqual(len(bad), 1)
+        self.assertIn("com.homa.billing is not a context", bad[0])
+
+    def test_an_integration_event_the_plan_does_not_list_is_refused(self):
+        bad = self.problems(["ie/events/InvoiceSentIE.java"])
+        self.assertEqual(len(bad), 1)
+        self.assertIn("not one of the plan's integration events", bad[0])
+
+    def test_the_real_code_follows_the_real_plan(self):
+        plan = plan_check.PLAN.read_text(encoding="utf-8")
+        additions = json.loads(plan_check.ADDITIONS.read_text(encoding="utf-8"))
+        self.assertEqual(plan_check.check(plan, additions, plan_check.SOURCE), [])
 
 
 if __name__ == "__main__":

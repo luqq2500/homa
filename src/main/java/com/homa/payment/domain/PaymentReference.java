@@ -4,6 +4,8 @@ package com.homa.payment.domain;
 public record PaymentReference(String value) {
 
     public PaymentReference {
-        Texts.require(value, "The payment reference");
+        if (value == null || value.isBlank()) {
+            throw new IllegalArgumentException("The payment reference is required");
+        }
     }
 }

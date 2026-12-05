@@ -1,0 +1,51 @@
+{
+  "source": "docs/homa-mvp-backend-development-plan.md, Domain model per context. Types the plan does not name, and why each is needed.",
+  "additions": {
+    "customer": {
+      "CustomerId": "The ID of the Customer aggregate; the plan names the aggregate but not its ID type.",
+      "HomeAddress": "RES-1: the address, city and arrival note the Customer holds, kept together as one value.",
+      "PhotoRef": "RES-1: the Customer's optional photo, held as a reference to where it is stored.",
+      "TermsAgreement": "RES-1: the accepted Terms of Service version, which the plan lists as a Customer field."
+    },
+    "payment": {
+      "Confirmation": "RES-13: the answer Payment.confirm gives, so the usecase knows whether the payment counts or is refunded.",
+      "PaymentReference": "RES-13: names one payment of a checkout, which can be paid more than once.",
+      "PaymentStatus": "The plan gives Payment a status (held, refunded); this names the statuses, with awaiting payment.",
+      "Refund": "RES-13: what Payment.refundInFull returns, the payment to send back and how much.",
+      "PaymentRuleViolation": "The blueprint puts a context's domain exceptions in domain/exception."
+    },
+    "provider": {
+      "AcceptancePolicy": "OFFER-6: Instant or Request, which the plan names as the Offering's policy.",
+      "AccountReference": "SETUP-2: the plan's PayoutAccount holds an account reference; this is its type.",
+      "CalendarConnection": "OFFER-4: a link to an external calendar, which CalendarSync reads busy time from.",
+      "HelperStatus": "TEAM-3, TEAM-4: the plan gives Helpers the statuses Active, Inactive and Removed.",
+      "IdentityCheck": "SETUP-1, TEAM-1: the verification result the plan lists as a Person field.",
+      "IdentityNumber": "SETUP-5, SETUP-6: the plan's encrypted MyKad/MyPR number, as a value that never prints.",
+      "IdentityNumberView": "SETUP-6: the plan says revealNumberTo records every view; this is one record.",
+      "PhotoRef": "SETUP-4: the plan's verified and pending face photos, held as references to storage.",
+      "Presets": "OFFER-1: the plan says jobs, tools and cities are chosen from Homa's presets.",
+      "ProviderId": "The ID of the Provider aggregate; the plan names the aggregate but not its ID type.",
+      "Residency": "SETUP-1, TEAM-1: the plan requires a provider to be a citizen or PR, so the check reports it.",
+      "SignInProvider": "SETUP-9: Google or Apple, the two ways the plan lets a provider sign in.",
+      "SignInSubject": "SETUP-9: the plan's sign-in subject, one provider per subject.",
+      "WorkingDay": "OFFER-4: one of the plan's working days and hours.",
+      "WorkingHours": "OFFER-4: the plan's working days and hours of an Offering, each day at most once.",
+      "ProviderRuleViolation": "The blueprint puts a context's domain exceptions in domain/exception."
+    },
+    "reservation": {
+      "AcceptancePolicy": "RES-14, RES-15: Instant or Request, which ReservationTerms carries (the plan's acceptance policy).",
+      "CustomerId": "The ID of the customer a reservation belongs to, as Customer announces it.",
+      "CustomerProfile": "RES-1, RES-9: what CustomerProfileChangedIE tells Reservation, so a checkout can snapshot the address. Review: a read model.",
+      "HomaValues": "The plan's ReservationTerms carries the Homa values in force at checkout (24 h windows, offsets); this holds them.",
+      "HomeAddress": "RES-9: the plan's address snapshot on a Checkout, with its city and arrival note.",
+      "MalaysiaTime": "RES-4, RES-5: working hours and job times are read in Malaysian time; one place names the zone.",
+      "ProviderId": "The ID of the provider a reservation is with, as Provider announces it.",
+      "ProviderTerms": "RES-3 to RES-7: what ProviderTermsChangedIE tells Reservation, which Checkout checks and prices against. Review: a read model.",
+      "RejectionReason": "RES-12: why a paid checkout cannot become a reservation, carried on CheckoutRejectedIE.",
+      "ReservationStatus": "The plan lists the statuses (Requested, Reserved, Completed, Withdrawn, Declined, Expired, Cancelled).",
+      "WorkingDay": "RES-4: one day of a provider's working hours, as ProviderTermsChangedIE carries them.",
+      "CannotReserve": "RES-12: a paid checkout that cannot become a reservation, so the usecase can reject it with its reason.",
+      "ReservationRuleViolation": "The blueprint puts a context's domain exceptions in domain/exception."
+    }
+  }
+}

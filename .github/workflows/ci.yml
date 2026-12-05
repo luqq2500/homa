@@ -23,6 +23,10 @@ jobs:
       - name: Tool tests
         run: python3 -m unittest discover -s tools -p 'test_*.py'
 
+      # The code follows the backend development plan: contexts, integration events, and the types of each domain.
+      - name: Plan check
+        run: python3 tools/plan_check.py
+
       # Unit tests, ArchUnit dependency rules, JaCoCo coverage and the PIT mutation floor.
       # Testcontainers needs Docker, which the hosted runner has.
       - name: Build and verify

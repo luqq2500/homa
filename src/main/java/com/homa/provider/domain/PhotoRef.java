@@ -4,6 +4,8 @@ package com.homa.provider.domain;
 public record PhotoRef(String key) {
 
     public PhotoRef {
-        Texts.require(key, "The photo key");
+        if (key == null || key.isBlank()) {
+            throw new IllegalArgumentException("The photo key is required");
+        }
     }
 }

@@ -20,9 +20,13 @@ public final class Customer {
     private Customer(
             CustomerId id, String account, String name, HomeAddress address, PhotoRef photo, TermsAgreement terms) {
         this.id = Objects.requireNonNull(id, "id");
-        Texts.require(account, "The Google or Apple account");
+        if (account == null || account.isBlank()) {
+            throw new IllegalArgumentException("The Google or Apple account is required");
+        }
         this.account = account;
-        Texts.require(name, "The name");
+        if (name == null || name.isBlank()) {
+            throw new IllegalArgumentException("The name is required");
+        }
         this.name = name;
         this.address = Objects.requireNonNull(address, "address");
         this.photo = photo;

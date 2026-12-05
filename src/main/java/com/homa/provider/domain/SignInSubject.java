@@ -7,7 +7,9 @@ public record SignInSubject(SignInProvider provider, String subject) {
 
     public SignInSubject {
         Objects.requireNonNull(provider, "provider");
-        Texts.require(subject, "The sign-in subject");
+        if (subject == null || subject.isBlank()) {
+            throw new IllegalArgumentException("The sign-in subject is required");
+        }
     }
 
     /** The one string that names this account across contexts, such as {@code GOOGLE:1234}. */

@@ -70,8 +70,12 @@ public final class Checkout {
             int helpers,
             HomaValues homa,
             Instant now) {
-        Texts.requirePresent(date, "The date");
-        Texts.requirePresent(startTime, "The start time");
+        if (date == null) {
+            throw new IllegalArgumentException("The date is required");
+        }
+        if (startTime == null) {
+            throw new IllegalArgumentException("The start time is required");
+        }
         requireJobsTheProviderOffers(provider, jobs == null ? Set.of() : jobs);
         if (!provider.reservable()) {
             throw new ReservationRuleViolation("This provider cannot be reserved right now");
@@ -85,7 +89,7 @@ public final class Checkout {
                 MalaysiaTime.at(date, startTime), MalaysiaTime.at(date, startTime).plus(length));
         if (Duration.between(now, job.start()).compareTo(provider.minimumNotice()) < 0) {
             throw new ReservationRuleViolation(
-                    "This provider needs at least " + Words.describe(provider.minimumNotice()) + " notice");
+                    "This provider needs at least " + provider.minimumNotice().toMinutes() + " minutes of notice");
         }
         ReservationTerms terms = new ReservationTerms(
                 provider.hourlyRate(),
@@ -113,11 +117,11 @@ public final class Checkout {
     private static void requireHelpersWithinWhatTheProviderCanSend(ProviderTerms provider, int helpers) {
         if (helpers < 1 || helpers < provider.minimumHelpers()) {
             throw new ReservationRuleViolation(
-                    "This provider needs at least " + Words.count(Math.max(1, provider.minimumHelpers()), "helper"));
+                    "The fewest helpers this provider sends is " + Math.max(1, provider.minimumHelpers()));
         }
         if (helpers > provider.activeHelpers()) {
             throw new ReservationRuleViolation(
-                    "This provider has only " + Words.count(provider.activeHelpers(), "active helper"));
+                    "The most helpers this provider can send is " + provider.activeHelpers());
         }
     }
 
@@ -127,7 +131,7 @@ public final class Checkout {
         }
         if (length.compareTo(provider.minimumDuration()) < 0) {
             throw new ReservationRuleViolation(
-                    "This provider takes reservations of at least " + Words.describe(provider.minimumDuration()));
+                    "This provider takes reservations of at least " + provider.minimumDuration().toMinutes() + " minutes");
         }
     }
 

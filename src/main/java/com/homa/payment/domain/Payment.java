@@ -38,7 +38,9 @@ public final class Payment {
             Instant confirmedAt,
             long version) {
         this.checkoutId = Objects.requireNonNull(checkoutId, "checkoutId");
-        Texts.require(customerAccount, "The customer's Google or Apple account");
+        if (customerAccount == null || customerAccount.isBlank()) {
+            throw new IllegalArgumentException("The customer's Google or Apple account is required");
+        }
         this.customerAccount = customerAccount;
         this.amount = Objects.requireNonNull(amount, "amount");
         if (amount.sen() == 0) {

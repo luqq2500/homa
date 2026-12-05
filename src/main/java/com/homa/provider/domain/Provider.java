@@ -29,7 +29,9 @@ public final class Provider {
             List<Helper> helpers,
             PayoutAccount payoutAccount) {
         this.id = Objects.requireNonNull(id, "id");
-        Texts.require(name, "The provider name");
+        if (name == null || name.isBlank()) {
+            throw new IllegalArgumentException("The provider name is required");
+        }
         this.name = name;
         this.personId = Objects.requireNonNull(personId, "personId");
         this.signInSubject = Objects.requireNonNull(signInSubject, "signInSubject");

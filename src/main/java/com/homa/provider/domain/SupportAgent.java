@@ -4,6 +4,8 @@ package com.homa.provider.domain;
 public record SupportAgent(String id) {
 
     public SupportAgent {
-        Texts.require(id, "The Support agent ID");
+        if (id == null || id.isBlank()) {
+            throw new IllegalArgumentException("The Support agent ID is required");
+        }
     }
 }

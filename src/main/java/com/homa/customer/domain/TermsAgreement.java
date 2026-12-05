@@ -7,7 +7,9 @@ import java.util.Objects;
 public record TermsAgreement(String version, Instant agreedAt) {
 
     public TermsAgreement {
-        Texts.require(version, "The Terms of Service version");
+        if (version == null || version.isBlank()) {
+            throw new IllegalArgumentException("The Terms of Service version is required");
+        }
         Objects.requireNonNull(agreedAt, "agreedAt");
     }
 }

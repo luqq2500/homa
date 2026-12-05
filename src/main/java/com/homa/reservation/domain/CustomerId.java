@@ -4,6 +4,8 @@ package com.homa.reservation.domain;
 public record CustomerId(String value) {
 
     public CustomerId {
-        Texts.require(value, "The customer ID");
+        if (value == null || value.isBlank()) {
+            throw new IllegalArgumentException("The customer ID is required");
+        }
     }
 }

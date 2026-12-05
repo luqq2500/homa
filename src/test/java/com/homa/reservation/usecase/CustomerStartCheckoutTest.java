@@ -125,7 +125,7 @@ class CustomerStartCheckoutTest {
 
         assertThatThrownBy(() -> world.startsACheckout(Scenes.aisyah(), ReservationWorld.KEMAS_HOME, 10, 4, 2))
                 .isInstanceOf(ReservationRuleViolation.class)
-                .hasMessage("This provider needs at least 2 hours notice");
+                .hasMessage("This provider needs at least 120 minutes of notice");
     }
 
     @Test
@@ -142,7 +142,7 @@ class CustomerStartCheckoutTest {
 
         assertThatThrownBy(() -> world.startCheckout.startCheckout(fortyFiveMinutes))
                 .isInstanceOf(ReservationRuleViolation.class)
-                .hasMessage("This provider takes reservations of at least 1 hour");
+                .hasMessage("This provider takes reservations of at least 60 minutes");
     }
 
     @Test
