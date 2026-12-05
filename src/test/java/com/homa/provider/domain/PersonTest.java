@@ -8,6 +8,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.homa.provider.domain.exception.ProviderRuleViolation;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -209,7 +210,7 @@ class PersonTest {
                 true,
                 "Nurul Huda",
                 new IdentityNumber("950310-10-5678"),
-                java.time.LocalDate.of(1995, 3, 10),
+                LocalDate.of(1995, 3, 10),
                 Residency.PERMANENT_RESIDENT,
                 new PhotoRef("photos/nurul-new"),
                 true,

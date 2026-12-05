@@ -17,6 +17,7 @@ import com.homa.provider.usecase.dto.ProviderPageResponse;
 import com.homa.provider.usecase.dto.ViewProviderPageRequest;
 import com.homa.provider.usecase.exception.ProviderNotFound;
 import java.util.Set;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -124,7 +125,7 @@ class FindProvidersTest {
 
         assertThat(findIn("Salak Tinggi").providers())
                 .extracting(FindProvidersResponse.Entry::providerId)
-                .containsExactlyElementsOf(java.util.stream.Stream.of(first.value(), twinId).sorted().toList());
+                .containsExactlyElementsOf(Stream.of(first.value(), twinId).sorted().toList());
     }
 
     @Test
@@ -144,7 +145,7 @@ class FindProvidersTest {
 
     @Test
     @Tag("FIND-2")
-    void aisyahSeesRM25PerHelperPerHourRM20TravelAndRequestOnKemasHomesPage() {
+    void aisyahSeesRm25PerHelperPerHourRm20TravelAndRequestOnKemasHomesPage() {
         ProviderId kemasHome = world.kemasHomeGoesLive();
 
         ProviderPageResponse page = world.providerPageViewer.view(new ViewProviderPageRequest(kemasHome.value()));

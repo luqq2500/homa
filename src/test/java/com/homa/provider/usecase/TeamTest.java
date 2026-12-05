@@ -62,6 +62,7 @@ class TeamTest {
 
     @Test
     @Tag("TEAM-1")
+    @Tag("SETUP-3")
     void onlyTheOwnerOfAProviderCanAddHelpers() {
         world.azmanOpensKemasHome();
         world.verification.finished("v-siti", CheckBuilder.siti().build());

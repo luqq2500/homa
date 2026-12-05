@@ -20,6 +20,7 @@ import java.time.Duration;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.Set;
+import org.assertj.core.groups.Tuple;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -166,6 +167,7 @@ class EditOfferingTest {
 
     @Test
     @Tag("OFFER-1")
+    @Tag("SETUP-3")
     void onlyAnOwnerWithAProviderCanEditAnOffering() {
         EditOfferingRequest request = new EditOfferingRequest(
                 GOOGLE, "google-stranger", Set.of(), Set.of(), Set.of(), 2_500, 0, "REQUEST", null, null, null, null);
@@ -235,8 +237,8 @@ class EditOfferingTest {
         assertThat(offeringOf(id).workingHours().orElseThrow().days())
                 .extracting("day", "from", "to")
                 .containsExactly(
-                        org.assertj.core.groups.Tuple.tuple(DayOfWeek.MONDAY, LocalTime.of(8, 0), LocalTime.of(18, 0)),
-                        org.assertj.core.groups.Tuple.tuple(DayOfWeek.TUESDAY, LocalTime.of(8, 0), LocalTime.of(18, 0)));
+                        Tuple.tuple(DayOfWeek.MONDAY, LocalTime.of(8, 0), LocalTime.of(18, 0)),
+                        Tuple.tuple(DayOfWeek.TUESDAY, LocalTime.of(8, 0), LocalTime.of(18, 0)));
     }
 
     @Test

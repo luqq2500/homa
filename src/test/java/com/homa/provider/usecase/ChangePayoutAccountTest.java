@@ -13,9 +13,12 @@ import com.homa.provider.domain.PayoutAccount;
 import com.homa.provider.domain.PersonId;
 import com.homa.provider.domain.Provider;
 import com.homa.provider.domain.ProviderId;
+import com.homa.provider.domain.SignInProvider;
+import com.homa.provider.domain.SignInSubject;
 import com.homa.provider.domain.exception.ProviderRuleViolation;
 import com.homa.provider.usecase.dto.ChangePayoutAccountRequest;
 import com.homa.provider.usecase.dto.ChangePayoutAccountResponse;
+import com.homa.provider.usecase.exception.PersonNotFound;
 import com.homa.provider.usecase.exception.ProviderNotFound;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -146,18 +149,19 @@ class ChangePayoutAccountTest {
         world.azmanOpensKemasHome();
         ProviderWorld without = new ProviderWorld();
         without.providers.save(world.providers
-                .findBySignInSubject(new com.homa.provider.domain.SignInSubject(
-                        com.homa.provider.domain.SignInProvider.GOOGLE, AZMAN))
+                .findBySignInSubject(new SignInSubject(
+                        SignInProvider.GOOGLE, AZMAN))
                 .orElseThrow());
 
         assertThatThrownBy(() -> without.payoutAccountChanger.change(
                         new ChangePayoutAccountRequest(GOOGLE, AZMAN, "maybank")))
-                .isInstanceOf(com.homa.provider.usecase.exception.PersonNotFound.class)
+                .isInstanceOf(PersonNotFound.class)
                 .hasMessage("The owner is not known");
     }
 
     @Test
     @Tag("SETUP-7")
+    @Tag("SETUP-3")
     void onlyAnOwnerWithAProviderCanChangeAPayoutAccount() {
         assertThatThrownBy(() -> world.payoutAccountChanger.change(
                         new ChangePayoutAccountRequest(GOOGLE, "google-stranger", "maybank")))

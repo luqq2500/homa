@@ -10,6 +10,7 @@ import com.nimbusds.jose.JWSHeader;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.PlainJWT;
 import java.time.Instant;
+import java.util.Date;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -128,7 +129,7 @@ class SignInTokenVerifierTest {
                         .issuer(TestSignIn.GOOGLE_ISSUER)
                         .audience(TestSignIn.CLIENT)
                         .subject("google-azman")
-                        .expirationTime(java.util.Date.from(inAnHour()))
+                        .expirationTime(Date.from(inAnHour()))
                         .build())
                 .serialize();
 

@@ -82,15 +82,20 @@ in the handler's transaction, so a replay changes nothing.
 
 ## Rules and tests
 
-Every rule ID on the features page is tested by at least one test tagged with it, such as `@Tag("CHANGE-5")`. Test names use
-the features' language in camelCase. Anything under "Not in the MVP" stays out of the code completely.
+Every rule ID on the features page is tested by at least one test tagged with it, such as `@Tag("CHANGE-5")`.
+
+Test method names are camelCase sentences in the language of the features page: the people (`azmanAddsSiti…`), the
+words of the domain (owner, helper, provider, payout account, reservable) and what should happen, not how it is built.
+They name behaviour, such as `aForeignerCannotOpenAProviderAndNothingIsKept`, never `testOnboard` or `returns422`.
+Write amounts and acronyms as words (`Rm25`, not `RM25`). `tools/rule_tags.py` fails a name that is not camelCase, starts
+with `test`, or has such a capital run. Anything under "Not in the MVP" stays out of the code completely.
 
 ## Build slices
 
 | Slice | Delivers | Status |
 |---|---|---|
 | 0 | Skeleton: Maven build, kernel, ArchUnit, PIT, CRAP gate, rule-tag check, CI, outbox and relay, health endpoint | Done |
-| 1 | Provider ready: sign-in, verified owners and helpers, offering, payout account, calendars, find and page | In progress |
+| 1 | Provider ready: sign-in, verified owners and helpers, offering, payout account, calendars, find and page | Done |
 | 2 | Reserve and pay | Not started |
 | 3 | Job done and paid | Not started |
 | 4 | Change or cancel | Not started |

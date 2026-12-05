@@ -1,6 +1,7 @@
 package com.homa.provider.infra.transport.client;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.homa.provider.domain.AccountReference;
 import com.homa.provider.domain.IdentityNumber;
@@ -44,7 +45,7 @@ class PayoutAccountVerifierClientTest {
         try (StubGateway gateway = new StubGateway().answers("/payout-accounts/check", 200, "{\"holderMatches\": true}")) {
             PayoutAccountVerifierClient client = new PayoutAccountVerifierClient(gateway.url(), "k");
 
-            org.assertj.core.api.Assertions.assertThatThrownBy(
+            assertThatThrownBy(
                             () -> client.check("tok", "Azman", new IdentityNumber("800101141234")))
                     .isInstanceOf(GatewayFailure.class);
         }

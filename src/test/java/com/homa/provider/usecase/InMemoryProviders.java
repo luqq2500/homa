@@ -5,6 +5,7 @@ import com.homa.provider.domain.ProviderId;
 import com.homa.provider.domain.SignInSubject;
 import com.homa.provider.usecase.port.out.ProviderRepository;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -28,9 +29,14 @@ final class InMemoryProviders implements ProviderRepository {
                 .map(InMemoryProviders::copy);
     }
 
+    /** The real store gives no order, so this one gives the least convenient: the highest ID first. */
     @Override
     public List<Provider> findAllById(Collection<ProviderId> ids) {
-        return ids.stream().filter(stored::containsKey).map(id -> copy(stored.get(id))).toList();
+        return ids.stream()
+                .filter(stored::containsKey)
+                .map(id -> copy(stored.get(id)))
+                .sorted(Comparator.comparing((Provider provider) -> provider.id().value()).reversed())
+                .toList();
     }
 
     @Override

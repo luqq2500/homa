@@ -5,6 +5,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.homa.provider.infra.transport.messaging.CalendarSyncSchedule;
 import com.homa.testsupport.RunningHoma;
 import com.homa.testsupport.RunningHoma.Response;
+import com.homa.testsupport.TestSignIn;
+import java.time.Instant;
+import java.util.Map;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -46,7 +49,7 @@ class ProviderApiTest {
 
     @Test
     @Tag("SETUP-9")
-    void anOwnerActionNeedsASignInToken() {
+    void anOwnerMustBeSignedInToActOnTheirProvider() {
         Response response = app.homa.post("/provider", null, KEMAS_HOME);
 
         assertThat(response.status()).isEqualTo(401);
@@ -55,7 +58,7 @@ class ProviderApiTest {
 
     @Test
     @Tag("SETUP-9")
-    void aTokenThatIsNotGoogleOrAppleIsNotAccepted() {
+    void aSignInThatIsNotFromGoogleOrAppleIsNotAccepted() {
         Response response = app.homa.post("/provider", "not-a-token", KEMAS_HOME);
 
         assertThat(response.status()).isEqualTo(401);
@@ -63,7 +66,7 @@ class ProviderApiTest {
 
     @Test
     @Tag("SETUP-9")
-    void anAppleTokenIsNotAcceptedWhileAppleSignInIsNotSetUp() {
+    void signingInWithAppleIsRefusedUntilItIsSetUp() {
         Response response = app.homa.post("/provider", app.signIn.apple("apple-azman"), KEMAS_HOME);
 
         assertThat(response.status()).isEqualTo(401);
@@ -71,6 +74,7 @@ class ProviderApiTest {
 
     @Test
     @Tag("SETUP-9")
+    @Tag("SETUP-3")
     void anOwnerIsKnownByTheirGoogleAccount() {
         app.openKemasHome();
 
@@ -137,7 +141,7 @@ class ProviderApiTest {
     }
 
     @Test
-    void aRequestWithNoBodyIsABadRequest() {
+    void openingAProviderWithNoDetailsIsRefused() {
         Response response = app.homa.post("/provider", app.azman(), null);
 
         assertThat(response.status()).isEqualTo(400);
@@ -375,11 +379,11 @@ class ProviderApiTest {
         app.openKemasHome();
         String azmanId = jdbc().sql("SELECT id FROM person").query(String.class).single();
         String unvouched = app.signIn.token(
-                com.homa.testsupport.TestSignIn.GOOGLE_ISSUER,
-                com.homa.testsupport.TestSignIn.CLIENT,
+                TestSignIn.GOOGLE_ISSUER,
+                TestSignIn.CLIENT,
                 "google-fake-support",
-                java.util.Map.of("email", RunningHoma.SUPPORT_EMAIL, "email_verified", false),
-                java.time.Instant.now().plusSeconds(3600));
+                Map.of("email", RunningHoma.SUPPORT_EMAIL, "email_verified", false),
+                Instant.now().plusSeconds(3600));
 
         Response response = app.homa.post("/support/persons/" + azmanId + "/identity-number-views", unvouched, null);
 

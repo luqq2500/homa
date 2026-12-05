@@ -6,6 +6,7 @@ import com.homa.provider.domain.PersonId;
 import com.homa.provider.usecase.port.out.PersonRepository;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 
 final class InMemoryPersons implements PersonRepository {
@@ -19,6 +20,7 @@ final class InMemoryPersons implements PersonRepository {
 
     @Override
     public Optional<Person> findByIdentityNumber(IdentityNumber number) {
+        Objects.requireNonNull(number, "number"); // the real store cannot look up no number either
         return stored.values().stream()
                 .filter(person -> person.identityNumber().equals(number))
                 .findFirst()

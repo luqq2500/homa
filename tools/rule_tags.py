@@ -9,6 +9,8 @@ The rules come from the features page (docs/homa-mvp-features.md). Tests name th
   * A tag that looks like a rule ID but is not on the page is a typo, and fails.
   * A slice marked "done" needs every one of its rules tagged by at least one test.
   * With --all, every rule on the page needs a tag: the gate for the finished MVP.
+  * Test method names are camelCase sentences in the project's language: no underscores, no "test" prefix, and acronyms
+    are written as words (`rm25`, not `RM25`).
 
 Usage: python3 tools/rule_tags.py [--all]
 """
@@ -28,6 +30,9 @@ RULE_ROW = re.compile(rf"^\| ((?:{PREFIXES})-\d+) \|", re.M)
 RULE_LIKE = re.compile(rf"^(?:{PREFIXES})-\d+$")
 TAG = re.compile(r'@Tag\(\s*"([^"]+)"\s*\)')
 RANGE = re.compile(r"^([A-Z]+)-(\d+)\.\.(\d+)$")
+TEST_METHOD = re.compile(r"@(?:Parameterized)?Test\b[^\n]*\n(?:\s*@[^\n]*\n)*\s*(?:public |protected |private )?void (\w+)\(")
+CAMEL_CASE = re.compile(r"^[a-z][a-zA-Z0-9]*$")
+ACRONYM = re.compile(r"[A-Z]{3,}|[A-Z]{2}\d")
 
 
 def rules_on_page(text):
@@ -54,6 +59,21 @@ def tags_in(tests_dir):
         for tag in TAG.findall(path.read_text(encoding="utf-8")):
             found.setdefault(tag, set()).add(str(path.relative_to(tests_dir)))
     return found
+
+
+def badly_named_tests(tests_dir):
+    """Test methods whose names break the naming rule, as 'file: name (why)'."""
+    bad = []
+    for path in sorted(tests_dir.rglob("*.java")):
+        for name in TEST_METHOD.findall(path.read_text(encoding="utf-8")):
+            where = f"{path.relative_to(tests_dir)}: {name}"
+            if not CAMEL_CASE.match(name):
+                bad.append(f"{where} (not camelCase)")
+            elif name.startswith("test"):
+                bad.append(f"{where} (starts with \"test\": say what the rule or behaviour is)")
+            elif ACRONYM.search(name):
+                bad.append(f"{where} (write acronyms and amounts as words, such as Rm25)")
+    return bad
 
 
 def check(page_rules, slices, tags, require_all):
@@ -104,6 +124,7 @@ def main(require_all):
     slices = json.loads(SLICES.read_text(encoding="utf-8"))["slices"]
     tags = tags_in(TESTS)
     failures, rows = check(page_rules, slices, tags, require_all)
+    failures += [f"test name: {name}" for name in badly_named_tests(TESTS)]
 
     print(f"{'slice':<6}{'name':<28}{'tagged':>8}{'rules':>7}  status")
     for slice_id, name, tagged, total, done in rows:

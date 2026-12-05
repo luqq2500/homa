@@ -23,6 +23,44 @@ class ExpandTest(unittest.TestCase):
         self.assertEqual(rule_tags.expand("HANDLE-5..5"), ["HANDLE-5"])
 
 
+class TestNamesTest(unittest.TestCase):
+    def names_in(self, source):
+        with tempfile.TemporaryDirectory() as folder:
+            tests = Path(folder)
+            (tests / "ExampleTest.java").write_text(source, encoding="utf-8")
+            return rule_tags.badly_named_tests(tests)
+
+    def test_a_camel_case_sentence_is_fine(self):
+        source = '@Test\n@Tag("SETUP-1")\nvoid azmanVerifiesWithHisMyKadAndOpensKemasHome() {}\n'
+        self.assertEqual(self.names_in(source), [])
+
+    def test_an_article_before_a_word_is_not_an_acronym(self):
+        self.assertEqual(self.names_in("@Test\nvoid anEventIsNewTheFirstTimeAConsumerSeesIt() {}\n"), [])
+
+    def test_an_underscore_is_not_camel_case(self):
+        bad = self.names_in("@Test\nvoid a_person_is_verified() {}\n")
+        self.assertEqual(len(bad), 1)
+        self.assertIn("not camelCase", bad[0])
+
+    def test_a_name_that_starts_with_test_is_refused(self):
+        bad = self.names_in("@Test\nvoid testVerification() {}\n")
+        self.assertEqual(len(bad), 1)
+        self.assertIn("starts with", bad[0])
+
+    def test_an_acronym_or_an_amount_in_capitals_is_refused(self):
+        self.assertEqual(len(self.names_in("@Test\nvoid showsRM25PerHour() {}\n")), 1)
+        self.assertEqual(len(self.names_in("@Test\nvoid readsTheJSONBody() {}\n")), 1)
+
+    def test_a_name_that_starts_with_a_capital_is_refused(self):
+        self.assertEqual(len(self.names_in("@Test\nvoid Verified() {}\n")), 1)
+
+    def test_a_method_that_is_not_a_test_is_left_alone(self):
+        self.assertEqual(self.names_in("void helper_with_underscores() {}\n"), [])
+
+    def test_the_real_tests_follow_the_rule(self):
+        self.assertEqual(rule_tags.badly_named_tests(rule_tags.TESTS), [])
+
+
 class PageTest(unittest.TestCase):
     def test_rules_are_the_ids_that_start_a_table_row(self):
         page = (

@@ -5,9 +5,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.homa.provider.domain.IdentityNumberView;
 import com.homa.provider.domain.PersonId;
+import com.homa.provider.domain.SignInProvider;
+import com.homa.provider.domain.SignInSubject;
 import com.homa.provider.domain.SupportAgent;
+import com.homa.provider.usecase.dto.FindProvidersRequest;
 import com.homa.provider.usecase.dto.RevealIdentityNumberRequest;
 import com.homa.provider.usecase.dto.RevealIdentityNumberResponse;
+import com.homa.provider.usecase.dto.ViewProviderPageRequest;
 import com.homa.provider.usecase.exception.PersonNotFound;
 import java.time.Duration;
 import org.junit.jupiter.api.Tag;
@@ -57,19 +61,19 @@ class RevealIdentityNumberTest {
 
     @Test
     @Tag("SETUP-6")
-    void aProviderOrHomeownerResponseNeverCarriesAnIdentityNumber() {
+    void noProviderOrHomeownerEverSeesAnIdentityNumber() {
         world.kemasHomeGoesLive();
         String everythingAProviderSees = world.providerPageViewer
-                        .view(new com.homa.provider.usecase.dto.ViewProviderPageRequest(
+                        .view(new ViewProviderPageRequest(
                                 world.providers.findBySignInSubject(
-                                                new com.homa.provider.domain.SignInSubject(
-                                                        com.homa.provider.domain.SignInProvider.GOOGLE,
+                                                new SignInSubject(
+                                                        SignInProvider.GOOGLE,
                                                         ProviderWorld.AZMAN))
                                         .orElseThrow()
                                         .id()
                                         .value()))
                         .toString()
-                + world.providerFinder.find(new com.homa.provider.usecase.dto.FindProvidersRequest("Cyberjaya"));
+                + world.providerFinder.find(new FindProvidersRequest("Cyberjaya"));
 
         assertThat(everythingAProviderSees).doesNotContain("800101141234").doesNotContain("950310105678");
     }

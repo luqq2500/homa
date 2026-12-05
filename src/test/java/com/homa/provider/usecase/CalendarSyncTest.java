@@ -16,6 +16,7 @@ import com.homa.provider.usecase.dto.ConnectCalendarRequest;
 import com.homa.provider.usecase.exception.ProviderNotFound;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -67,6 +68,7 @@ class CalendarSyncTest {
 
     @Test
     @Tag("OFFER-4")
+    @Tag("SETUP-3")
     void onlyAnOwnerWithAProviderCanConnectACalendar() {
         assertThatThrownBy(() -> world.calendarConnector.connect(new ConnectCalendarRequest(GOOGLE, "nobody", "x")))
                 .isInstanceOf(ProviderNotFound.class);
@@ -198,7 +200,7 @@ class CalendarSyncTest {
                 "Other Home",
                 azman,
                 new com.homa.provider.domain.SignInSubject(com.homa.provider.domain.SignInProvider.APPLE, "other"),
-                java.util.List.of(),
+                List.of(),
                 null);
         world.providers.save(other);
         CalendarSync otherSync = CalendarSync.notConnected(other.id());

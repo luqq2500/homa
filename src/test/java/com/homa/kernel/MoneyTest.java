@@ -73,7 +73,7 @@ class MoneyTest {
 
     @Test
     @Tag("PAID-5")
-    void aJobOfOneHourFifteenMinutesAtRM25AnHourWithTheTravelFeeIsRM51Point25() {
+    void aJobOfOneHourFifteenMinutesAtRm25AnHourWithTheTravelFeeIsRm51Point25() {
         Money hoursFee = Money.ofRinggit(25).times(75, 60);
 
         assertThat(hoursFee).isEqualTo(Money.ofSen(3_125));
@@ -82,7 +82,7 @@ class MoneyTest {
 
     @Test
     @Tag("PAID-5")
-    void sevenPointNineFourThreeSevenFiveSenRoundsHalfUpToRM7Point94() {
+    void sevenPointNineFourThreeSevenFiveSenRoundsHalfUpToRm7Point94() {
         Money fee = Money.ofSen(5_125).times(155, 1_000);
 
         assertThat(fee).isEqualTo(Money.ofSen(794));
