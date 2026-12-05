@@ -2,7 +2,6 @@ package com.homa.provider.infra.security;
 
 import com.homa.provider.infra.transport.controller.SignedInOwner;
 import com.homa.provider.infra.transport.controller.SignedInSupportAgent;
-import com.homa.shared.security.SignInRejected;
 import com.homa.shared.security.SignInTokenVerifier;
 import com.homa.shared.security.VerifiedSignIn;
 import java.util.Locale;
@@ -20,8 +19,6 @@ import org.springframework.web.method.support.ModelAndViewContainer;
  * is public.
  */
 public final class SignedInResolver implements HandlerMethodArgumentResolver {
-
-    private static final String BEARER = "Bearer ";
 
     private final SignInTokenVerifier verifier;
     private final Set<String> supportEmails;
@@ -44,7 +41,7 @@ public final class SignedInResolver implements HandlerMethodArgumentResolver {
             ModelAndViewContainer container,
             NativeWebRequest request,
             WebDataBinderFactory binders) {
-        VerifiedSignIn signIn = verifier.verify(tokenOf(request.getHeader("Authorization")));
+        VerifiedSignIn signIn = verifier.verifyBearer(request.getHeader("Authorization"));
         if (parameter.getParameterType() == SignedInOwner.class) {
             return new SignedInOwner(signIn.provider(), signIn.subject());
         }
@@ -52,13 +49,6 @@ public final class SignedInResolver implements HandlerMethodArgumentResolver {
             throw new SupportAccessDenied("Only Homa Support can do this");
         }
         return new SignedInSupportAgent(normalised(signIn.verifiedEmail()));
-    }
-
-    private static String tokenOf(String authorization) {
-        if (authorization == null || !authorization.regionMatches(true, 0, BEARER, 0, BEARER.length())) {
-            throw new SignInRejected("Sign in with Google or Apple to continue");
-        }
-        return authorization.substring(BEARER.length()).trim();
     }
 
     private static String normalised(String email) {

@@ -25,6 +25,8 @@ public final class SignInTokenVerifier {
     /** A sign-in provider Homa trusts: its name, the issuers it signs as, Homa's client with it, and its keys. */
     public record TrustedIssuer(String provider, Set<String> issuers, String audience, JWKSource<SecurityContext> keys) {}
 
+    private static final String BEARER = "Bearer ";
+
     private final Map<String, TrustedIssuer> byIssuer = new HashMap<>();
 
     public SignInTokenVerifier(List<TrustedIssuer> trusted) {
@@ -33,6 +35,14 @@ public final class SignInTokenVerifier {
                 byIssuer.put(name, issuer);
             }
         }
+    }
+
+    /** Checks the token in an {@code Authorization: Bearer ...} header. A missing or different header is rejected. */
+    public VerifiedSignIn verifyBearer(String authorization) {
+        if (authorization == null || !authorization.regionMatches(true, 0, BEARER, 0, BEARER.length())) {
+            throw new SignInRejected("Sign in with Google or Apple to continue");
+        }
+        return verify(authorization.substring(BEARER.length()).trim());
     }
 
     public VerifiedSignIn verify(String token) {

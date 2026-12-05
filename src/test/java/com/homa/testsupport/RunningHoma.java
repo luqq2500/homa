@@ -22,6 +22,7 @@ import tools.jackson.databind.json.JsonMapper;
 public final class RunningHoma implements AutoCloseable {
 
     public static final String SUPPORT_EMAIL = "support@homa.test";
+    public static final String TERMS_VERSION = "2026-12";
 
     /** What the application answered. */
     public record Response(int status, String body) {
@@ -53,6 +54,7 @@ public final class RunningHoma implements AutoCloseable {
                         "--spring.datasource.password=" + PostgresTestDatabase.password(),
                         "--spring.datasource.hikari.connection-timeout=2000",
                         "--homa.provider.identity-number-key=" + key,
+                        "--homa.homeowner.terms-version=" + TERMS_VERSION,
                         "--homa.provider.support-agents=" + SUPPORT_EMAIL,
                         "--homa.provider.calendar-sync-delay=PT1H",
                         "--homa.signin.google.audience=" + TestSignIn.CLIENT,

@@ -64,7 +64,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.transaction.PlatformTransactionManager;
 
 /**
  * Wires the Provider context: its stores, the external services it calls, and each usecase behind its {@code port/in}
@@ -72,11 +71,6 @@ import org.springframework.transaction.PlatformTransactionManager;
  */
 @Configuration
 class ProviderConfiguration {
-
-    @Bean
-    TransactionalUsecases transactionalUsecases(PlatformTransactionManager transactions) {
-        return new TransactionalUsecases(transactions);
-    }
 
     // Persistence
 

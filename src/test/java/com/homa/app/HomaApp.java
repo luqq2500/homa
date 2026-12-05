@@ -7,13 +7,16 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * The application as the Provider tests see it: Google's keys, the identity, payment and calendar gateways all stand-ins,
- * and a few people Homa can verify. Siti and Nurul are helpers, Azman and Zainab own providers.
+ * The application as the API tests see it: Google's keys, the identity, payment and calendar gateways all stand-ins,
+ * and a few people Homa can verify. Siti and Nurul are helpers, Azman and Zainab own providers, and Aisyah and Farid
+ * are homeowners.
  */
-final class ProviderApp implements AutoCloseable {
+final class HomaApp implements AutoCloseable {
 
     static final String AZMAN = "google-azman";
     static final String ZAINAB = "google-zainab";
+    static final String AISYAH = "google-aisyah";
+    static final String FARID = "google-farid";
 
     final TestSignIn signIn = new TestSignIn();
     final AtomicBoolean faceMatches = new AtomicBoolean(true);
@@ -23,7 +26,7 @@ final class ProviderApp implements AutoCloseable {
     final StubGateway calendar = new StubGateway();
     final RunningHoma homa;
 
-    ProviderApp() {
+    HomaApp() {
         Map<String, String> results = Map.of(
                 "v-azman", result("Azman", "800101141234", "1980-01-01", "CITIZEN", "photos/azman-1"),
                 "v-siti", result("Siti", "950310105678", "1995-03-10", "CITIZEN", "photos/siti-1"),
@@ -62,6 +65,21 @@ final class ProviderApp implements AutoCloseable {
 
     String zainab() {
         return signIn.google(ZAINAB);
+    }
+
+    String aisyah() {
+        return signIn.google(AISYAH);
+    }
+
+    String farid() {
+        return signIn.google(FARID);
+    }
+
+    /** Aisyah's registration: her home in Salak Tinggi, an arrival note, and the current Terms of Service. */
+    static String aisyahRegisters() {
+        return """
+                {"name": "Aisyah", "address": "12 Jalan Salak 3", "city": "Salak Tinggi",
+                 "arrivalNote": "Guardhouse: say unit B-12-3", "agreedTermsVersion": "%s"}""".formatted(RunningHoma.TERMS_VERSION);
     }
 
     /** Kemas Home's offering as Azman sets it: three jobs and a vacuum cleaner, three cities, RM25 and RM20 travel. */

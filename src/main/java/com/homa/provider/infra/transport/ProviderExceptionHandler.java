@@ -15,8 +15,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-/** Turns what the Provider context throws into an HTTP status and a message a person can read. */
-@RestControllerAdvice
+/** Turns what the Provider context's API throws into an HTTP status and a message a person can read. */
+@RestControllerAdvice(basePackages = "com.homa.provider")
 public class ProviderExceptionHandler {
 
     private static final Logger LOG = LoggerFactory.getLogger(ProviderExceptionHandler.class);

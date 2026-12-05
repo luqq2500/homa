@@ -18,11 +18,11 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 /** What the Provider API answers to people who are not signed in, ask for the impossible, or break a rule. */
 class ProviderApiTest {
 
-    private static ProviderApp app;
+    private static HomaApp app;
 
     @BeforeAll
     static void start() {
-        app = new ProviderApp();
+        app = new HomaApp();
     }
 
     @AfterAll
@@ -78,7 +78,7 @@ class ProviderApiTest {
     void anOwnerIsKnownByTheirGoogleAccount() {
         app.openKemasHome();
 
-        Response otherAccount = app.homa.put("/provider/offering", app.zainab(), ProviderApp.kemasHomeOffering());
+        Response otherAccount = app.homa.put("/provider/offering", app.zainab(), HomaApp.kemasHomeOffering());
 
         assertThat(otherAccount.status()).isEqualTo(404);
         assertThat(message(otherAccount)).isEqualTo("This account has no provider");
@@ -215,7 +215,7 @@ class ProviderApiTest {
     @Tag("TEAM-2")
     void ownersTeamChangesStepByStep() {
         app.openKemasHome();
-        app.homa.put("/provider/payout-account", app.azman(), ProviderApp.BANK_ACCOUNT);
+        app.homa.put("/provider/payout-account", app.azman(), HomaApp.BANK_ACCOUNT);
         String siti = app.homa
                 .post("/provider/team/helpers", app.azman(), "{\"verificationId\": \"v-siti\"}")
                 .json()
@@ -254,7 +254,7 @@ class ProviderApiTest {
     @Tag("TEAM-3")
     void theOwnerCanJoinTheirOwnTeamAsAHelper() {
         app.openKemasHome();
-        app.homa.put("/provider/payout-account", app.azman(), ProviderApp.BANK_ACCOUNT);
+        app.homa.put("/provider/payout-account", app.azman(), HomaApp.BANK_ACCOUNT);
 
         assertThat(app.homa.post("/provider/team/owner", app.azman(), null).status()).isEqualTo(204);
 

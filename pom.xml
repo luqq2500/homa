@@ -185,11 +185,15 @@
                         <param>com.homa.kernel.*</param>
                         <param>com.homa.provider.domain.*</param>
                         <param>com.homa.provider.usecase.*</param>
+                        <param>com.homa.homeowner.domain.*</param>
+                        <param>com.homa.homeowner.usecase.*</param>
                     </targetClasses>
                     <targetTests>
                         <param>com.homa.kernel.*</param>
                         <param>com.homa.provider.domain.*</param>
                         <param>com.homa.provider.usecase.*</param>
+                        <param>com.homa.homeowner.domain.*</param>
+                        <param>com.homa.homeowner.usecase.*</param>
                     </targetTests>
                     <excludedTestClasses>
                         <param>*ArchitectureTest</param>

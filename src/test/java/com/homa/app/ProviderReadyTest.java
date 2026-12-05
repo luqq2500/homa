@@ -13,11 +13,11 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 /** Slice 1's exit check, through the real HTTP API: Kemas Home is live and found by a Salak Tinggi homeowner. */
 class ProviderReadyTest {
 
-    private static ProviderApp app;
+    private static HomaApp app;
 
     @BeforeAll
     static void start() {
-        app = new ProviderApp();
+        app = new HomaApp();
     }
 
     @AfterAll
@@ -49,11 +49,11 @@ class ProviderReadyTest {
         String providerId = opened.json().get("providerId").asString();
 
         // He sets what Kemas Home offers. It cannot be reserved yet: no payout account, no helper.
-        assertThat(app.homa.put("/provider/offering", azman, ProviderApp.kemasHomeOffering()).status()).isEqualTo(204);
+        assertThat(app.homa.put("/provider/offering", azman, HomaApp.kemasHomeOffering()).status()).isEqualTo(204);
         assertThat(salakTinggiProviders().json().get("providers")).isEmpty();
 
         // His bank account is verified in his name, and it still has no helper.
-        Response payout = app.homa.put("/provider/payout-account", azman, ProviderApp.BANK_ACCOUNT);
+        Response payout = app.homa.put("/provider/payout-account", azman, HomaApp.BANK_ACCOUNT);
         assertThat(payout.status()).isEqualTo(200);
         assertThat(payout.json().get("reservable").asBoolean()).isFalse();
         assertThat(salakTinggiProviders().json().get("providers")).isEmpty();
@@ -91,7 +91,7 @@ class ProviderReadyTest {
     @Tag("SETUP-2")
     void whatReservationNeedsToKnowIsAnnouncedThroughTheOutboxOnceKemasHomeIsLive() {
         app.openKemasHome();
-        app.homa.put("/provider/payout-account", app.azman(), ProviderApp.BANK_ACCOUNT);
+        app.homa.put("/provider/payout-account", app.azman(), HomaApp.BANK_ACCOUNT);
         app.homa.post("/provider/team/helpers", app.azman(), "{\"verificationId\": \"v-siti\"}");
 
         JdbcClient jdbc = app.homa.bean(JdbcClient.class);

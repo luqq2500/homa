@@ -154,4 +154,31 @@ class SignInTokenVerifierTest {
         assertThatThrownBy(() -> nobodyTrusted.verify(google.google("google-azman")))
                 .isInstanceOf(SignInRejected.class);
     }
+
+    @Test
+    void aBearerHeaderCarriesTheToken() {
+        VerifiedSignIn signIn = verifier.verifyBearer("Bearer " + google.google("google-azman"));
+
+        assertThat(signIn.accountKey()).isEqualTo("GOOGLE:google-azman");
+    }
+
+    @Test
+    void theBearerWordCanBeInAnyLetterCaseAndTheTokenHasSpacesAroundIt() {
+        String token = google.google("google-azman");
+
+        assertThat(verifier.verifyBearer("bearer   " + token + "  ").subject()).isEqualTo("google-azman");
+        assertThat(verifier.verifyBearer("BEARER " + token).subject()).isEqualTo("google-azman");
+    }
+
+    @Test
+    void noHeaderOrAnotherKindOfHeaderMeansNobodySignedIn() {
+        String token = google.google("google-azman");
+
+        assertThatThrownBy(() -> verifier.verifyBearer(null))
+                .isInstanceOf(SignInRejected.class)
+                .hasMessage("Sign in with Google or Apple to continue");
+        assertThatThrownBy(() -> verifier.verifyBearer("Basic " + token)).isInstanceOf(SignInRejected.class);
+        assertThatThrownBy(() -> verifier.verifyBearer(token)).isInstanceOf(SignInRejected.class);
+        assertThatThrownBy(() -> verifier.verifyBearer("Bearer ")).isInstanceOf(SignInRejected.class);
+    }
 }

@@ -55,6 +55,7 @@ class HomaApplicationTest {
                         "--spring.datasource.password=" + PostgresTestDatabase.password(),
                         "--spring.datasource.hikari.connection-timeout=1000",
                         "--homa.provider.identity-number-key=MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+                        "--homa.homeowner.terms-version=2026-12",
                         "--homa.outbox.relay-delay=PT0.1S",
                         "--homa.outbox.grace=PT0S");
     }
