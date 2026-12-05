@@ -53,6 +53,7 @@ public final class ProviderAnnouncer {
                 newId(),
                 clock.instant(),
                 provider.id().value(),
+                provider.signInSubject().accountKey(),
                 provider.reservable(),
                 offering.jobs(),
                 offering.tools(),

@@ -1,7 +1,6 @@
 package com.homa.provider.infra.transport;
 
 import com.homa.provider.domain.exception.ProviderRuleViolation;
-import com.homa.provider.infra.security.SignInRejected;
 import com.homa.provider.infra.security.SupportAccessDenied;
 import com.homa.provider.infra.transport.client.GatewayFailure;
 import com.homa.provider.usecase.exception.CalendarUnavailable;
@@ -23,11 +22,6 @@ public class ProviderExceptionHandler {
     private static final Logger LOG = LoggerFactory.getLogger(ProviderExceptionHandler.class);
 
     public record Problem(String message) {}
-
-    @ExceptionHandler(SignInRejected.class)
-    ResponseEntity<Problem> signInRejected(SignInRejected e) {
-        return reply(HttpStatus.UNAUTHORIZED, e.getMessage());
-    }
 
     @ExceptionHandler(SupportAccessDenied.class)
     ResponseEntity<Problem> supportAccessDenied(SupportAccessDenied e) {

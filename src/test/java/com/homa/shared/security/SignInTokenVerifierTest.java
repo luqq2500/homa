@@ -1,9 +1,9 @@
-package com.homa.provider.infra.security;
+package com.homa.shared.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.homa.provider.infra.security.SignInTokenVerifier.TrustedIssuer;
+import com.homa.shared.security.SignInTokenVerifier.TrustedIssuer;
 import com.homa.testsupport.TestSignIn;
 import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.JWSHeader;
@@ -38,6 +38,12 @@ class SignInTokenVerifierTest {
         VerifiedSignIn signIn = verifier.verify(google.google("google-azman"));
 
         assertThat(signIn).isEqualTo(new VerifiedSignIn("GOOGLE", "google-azman", null));
+    }
+
+    @Test
+    void anAccountIsNamedByItsSignInProviderAndItsSubject() {
+        assertThat(verifier.verify(google.google("1234")).accountKey()).isEqualTo("GOOGLE:1234");
+        assertThat(new VerifiedSignIn("APPLE", "1234", null).accountKey()).isEqualTo("APPLE:1234");
     }
 
     @Test

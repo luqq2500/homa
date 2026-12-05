@@ -1,4 +1,4 @@
-package com.homa.provider.infra.security;
+package com.homa.shared.security;
 
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jose.JWSAlgorithm;

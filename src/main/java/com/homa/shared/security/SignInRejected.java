@@ -1,4 +1,4 @@
-package com.homa.provider.infra.security;
+package com.homa.shared.security;
 
 /** The request carries no sign-in token, or one Homa does not accept. */
 public final class SignInRejected extends RuntimeException {

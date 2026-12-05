@@ -55,6 +55,7 @@ class OutboxProviderIEPublisherTest {
                 "e-1",
                 AT,
                 "provider-1",
+                "GOOGLE:google-azman",
                 true,
                 Set.of("kitchen cleaning"),
                 Set.of("vacuum cleaner"),

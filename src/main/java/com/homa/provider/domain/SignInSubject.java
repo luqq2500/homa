@@ -9,4 +9,9 @@ public record SignInSubject(SignInProvider provider, String subject) {
         Objects.requireNonNull(provider, "provider");
         Texts.require(subject, "The sign-in subject");
     }
+
+    /** The one string that names this account across contexts, such as {@code GOOGLE:1234}. */
+    public String accountKey() {
+        return provider.name() + ":" + subject;
+    }
 }

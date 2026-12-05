@@ -9,12 +9,14 @@ import java.util.Set;
 /**
  * A provider's terms changed: whether it can be reserved, and everything a reservation is priced and checked against
  * (SETUP-2, TEAM-3, OFFER-1 to OFFER-9). It always carries all of them, so a consumer keeps the latest event only.
- * Times are minutes; working hours are in Malaysian time.
+ * Times are minutes; working hours are in Malaysian time. {@code ownerAccount} names the owner's Google or Apple
+ * account, such as {@code GOOGLE:1234}, so a context can tell which provider a signed-in owner runs.
  */
 public record ProviderTermsChangedIE(
         String eventId,
         Instant occurredAt,
         String providerId,
+        String ownerAccount,
         boolean reservable,
         Set<String> jobs,
         Set<String> tools,

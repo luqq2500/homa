@@ -101,4 +101,10 @@ class ValueTypesTest {
         assertThat(notPassed.number()).isNull();
         assertThat(new IdentityCheck(false, null, null, null, null, null, false, null)).isEqualTo(notPassed);
     }
+
+    @Test
+    void aSignInSubjectIsNamedByItsProviderAndItsSubjectForOtherContexts() {
+        assertThat(new SignInSubject(SignInProvider.GOOGLE, "1234").accountKey()).isEqualTo("GOOGLE:1234");
+        assertThat(new SignInSubject(SignInProvider.APPLE, "1234").accountKey()).isEqualTo("APPLE:1234");
+    }
 }
