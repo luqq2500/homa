@@ -1,0 +1,116 @@
+package com.homa.chat.usecase;
+
+import com.homa.chat.usecase.ie.HandleCustomerProfileChangedIE;
+import com.homa.chat.usecase.ie.HandleProviderTermsChangedIE;
+import com.homa.chat.usecase.ie.HandleReservationEndedIE;
+import com.homa.chat.usecase.ie.HandleReservationRequestedIE;
+import com.homa.ie.events.CustomerProfileChangedIE;
+import com.homa.ie.events.ProviderTermsChangedIE;
+import com.homa.ie.events.ReservationEndedIE;
+import com.homa.ie.events.ReservationRequestedIE;
+import com.homa.kernel.Money;
+import com.homa.testsupport.SettableClock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Everything the Chat usecases are tested against: Kemas Home, Azman's provider; Aisyah and Mei, who are customers;
+ * Aisyah's Saturday job, 10:00 to 14:00, whose Protection Window ends on Sunday at 14:00; the clock at Monday 20:00; and
+ * every usecase wired to in-memory stores.
+ */
+final class ChatWorld {
+
+    static final String AZMAN = "GOOGLE:google-azman";
+    static final String AISYAH = "GOOGLE:google-aisyah";
+    static final String MEI = "GOOGLE:google-mei";
+    static final String SITI = "GOOGLE:google-siti";
+    static final String KEMAS_HOME = "kemas-home";
+    static final String RESERVATION = "reservation-1";
+    static final Instant SATURDAY_10_00 = Instant.parse("2026-12-12T02:00:00Z");
+    static final Instant SATURDAY_14_00 = Instant.parse("2026-12-12T06:00:00Z");
+    static final Instant SUNDAY_14_00 = Instant.parse("2026-12-13T06:00:00Z");
+
+    final SettableClock clock = SettableClock.atStart();
+    final InMemoryChats chats = new InMemoryChats();
+    final InMemoryCustomerDirectory customers = new InMemoryCustomerDirectory();
+    final InMemoryProviderDirectory providers = new InMemoryProviderDirectory();
+
+    final CustomerStartEnquiry startEnquiry = new CustomerStartEnquiry(chats, customers, providers, clock);
+    final PartyPostMessage post = new PartyPostMessage(chats, customers, providers, clock);
+    final PartyViewChat view = new PartyViewChat(chats, customers, providers, clock);
+    final PartyListChats list = new PartyListChats(chats, customers, providers, clock);
+    final SupportReadChat evidence = new SupportReadChat(chats, clock);
+    final HandleReservationRequestedIE reservationRequested = new HandleReservationRequestedIE(chats);
+    final HandleReservationEndedIE reservationEnded = new HandleReservationEndedIE(chats);
+    final HandleCustomerProfileChangedIE customerProfileChanged = new HandleCustomerProfileChangedIE(customers);
+    final HandleProviderTermsChangedIE providerTermsChanged = new HandleProviderTermsChangedIE(providers);
+
+    /** Aisyah and Mei are registered customers, and Kemas Home can be reserved and asked questions. */
+    ChatWorld() {
+        customerRegisters("aisyah-1", AISYAH);
+        customerRegisters("mei-1", MEI);
+        kemasHomeAnnounces(true, clock.instant());
+    }
+
+    void customerRegisters(String customerId, String account) {
+        customerProfileChanged.handle(new CustomerProfileChangedIE(
+                UUID.randomUUID().toString(), clock.instant(), customerId, account, "12 Jalan Salak", "Salak Tinggi", "Guard"));
+    }
+
+    void kemasHomeAnnounces(boolean reservable, Instant at) {
+        providerTermsChanged.handle(new ProviderTermsChangedIE(
+                UUID.randomUUID().toString(),
+                at,
+                KEMAS_HOME,
+                AZMAN,
+                reservable,
+                Set.of("kitchen cleaning"),
+                Set.of(),
+                Set.of("Salak Tinggi"),
+                Money.ofRinggit(25),
+                Money.ofRinggit(20),
+                "REQUEST",
+                60,
+                30,
+                1,
+                60,
+                List.of(),
+                2));
+    }
+
+    /** Aisyah's Saturday job is Requested, so its chat opens. */
+    void aisyahsSaturdayJobIsRequested() {
+        reservationRequested.handle(new ReservationRequestedIE(
+                UUID.randomUUID().toString(),
+                clock.instant(),
+                RESERVATION,
+                "aisyah-1",
+                KEMAS_HOME,
+                SATURDAY_10_00,
+                SATURDAY_14_00,
+                SUNDAY_14_00));
+    }
+
+    /** The reservation ended at the clock's time, without being completed. */
+    void aisyahsSaturdayJobEnds(boolean beforeTheJobStarted) {
+        reservationEnded.handle(new ReservationEndedIE(
+                UUID.randomUUID().toString(),
+                clock.instant(),
+                RESERVATION,
+                "aisyah-1",
+                KEMAS_HOME,
+                "CANCELLED",
+                "CUSTOMER_CANCELLED",
+                Money.ofRinggit(220),
+                Money.ofSen(0),
+                SUNDAY_14_00,
+                beforeTheJobStarted));
+    }
+
+    void clockMovesTo(Instant instant) {
+        clock.advance(Duration.between(clock.instant(), instant));
+    }
+}

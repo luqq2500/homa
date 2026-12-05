@@ -9,6 +9,8 @@ import java.time.Instant;
  * says who cancelled a CANCELLED reservation, CUSTOMER_CANCELLED or PROVIDER_CANCELLED, and is null otherwise. The money
  * outcome says what the customer gets back and what the provider earns, and the two always add up to the total. What the
  * provider earns is paid out when the Protection Window ends, which is {@code protectionWindowEnd} (PAID-4).
+ * {@code endedBeforeStart} says whether it ended before the job start, which decides whether its chat stops at once
+ * (CHAT-5).
  */
 public record ReservationEndedIE(
         String eventId,
@@ -20,5 +22,6 @@ public record ReservationEndedIE(
         String cause,
         Money customerRefund,
         Money providerEarning,
-        Instant protectionWindowEnd)
+        Instant protectionWindowEnd,
+        boolean endedBeforeStart)
         implements ReservationIE {}

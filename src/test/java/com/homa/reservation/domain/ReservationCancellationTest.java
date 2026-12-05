@@ -58,6 +58,44 @@ class ReservationCancellationTest {
         assertThat(outcome.total()).isEqualTo(TOTAL);
     }
 
+    // Whether it ended before the job started
+
+    @Test
+    @Tag("CHAT-5")
+    void aReservationCancelledOnWednesdayEndedBeforeTheJobStarted() {
+        Reservation reservation = reservedForAisyah();
+
+        reservation.cancelByCustomer(WEDNESDAY_10_00);
+
+        assertThat(reservation.endedBeforeStart()).isTrue();
+    }
+
+    @Test
+    @Tag("CHAT-5")
+    void aReservationStoppedAt1030EndedAfterTheJobStarted() {
+        Reservation reservation = reservedForAisyah();
+
+        reservation.cancelByCustomer(saturdayAt(10, 30));
+
+        assertThat(reservation.endedBeforeStart()).isFalse();
+    }
+
+    @Test
+    @Tag("CHAT-5")
+    void aReservationCancelledAtExactlyTheJobStartEndedAfterTheJobStarted() {
+        Reservation reservation = reservedForAisyah();
+
+        reservation.cancelByCustomer(saturdayAt(10, 0));
+
+        assertThat(reservation.endedBeforeStart()).isFalse();
+    }
+
+    @Test
+    @Tag("CHAT-5")
+    void aReservationThatIsStillReservedHasNotEnded() {
+        assertThat(reservedForAisyah().endedBeforeStart()).isFalse();
+    }
+
     // Cancelling for free
 
     @Test

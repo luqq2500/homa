@@ -53,7 +53,7 @@ class PaymentEventListenersTest {
 
     private static ReservationEndedIE ended() {
         return new ReservationEndedIE(
-                "e-3", AT, "checkout-1", "aisyah-1", "kemas-home", "DECLINED", null, Money.ofRinggit(220), Money.ofSen(0), AT);
+                "e-3", AT, "checkout-1", "aisyah-1", "kemas-home", "DECLINED", null, Money.ofRinggit(220), Money.ofSen(0), AT, true);
     }
 
     private static ReservationCompletedIE completed() {

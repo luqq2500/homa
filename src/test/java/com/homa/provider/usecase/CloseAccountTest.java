@@ -45,7 +45,8 @@ class CloseAccountTest {
                 "PROVIDER_CANCELLED",
                 Money.ofRinggit(220),
                 Money.ofSen(0),
-                AT));
+                AT,
+                true));
     }
 
     private void aisyahsJobIsCompleted(ProviderId kemasHome, String reservationId) {

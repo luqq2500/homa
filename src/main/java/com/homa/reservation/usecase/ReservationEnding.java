@@ -53,7 +53,8 @@ final class ReservationEnding {
                 reservation.endCause().map(Enum::name).orElse(null),
                 outcome.customerRefund(),
                 outcome.providerEarning(),
-                reservation.protectionWindow().end()));
+                reservation.protectionWindow().end(),
+                reservation.endedBeforeStart()));
     }
 
     /** The job was marked Completed: the time is free, and Payment is told what the provider earns (HANDLE-3, PAID-2). */

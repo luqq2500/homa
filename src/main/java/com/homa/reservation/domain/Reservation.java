@@ -303,6 +303,11 @@ public final class Reservation {
         return Optional.ofNullable(endedAt);
     }
 
+    /** Whether it ended without the job having started: withdrawn, declined, expired or cancelled before the start (CHAT-5). */
+    public boolean endedBeforeStart() {
+        return endedAt != null && endedAt.isBefore(checkout.job().start());
+    }
+
     /** Who cancelled it, once it is Cancelled. */
     public Optional<EndCause> endCause() {
         return Optional.ofNullable(endCause);

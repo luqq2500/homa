@@ -50,6 +50,26 @@ class CustomerCancelReservationTest {
     }
 
     @Test
+    @Tag("CHAT-5")
+    void theEventSaysAWednesdayCancellationEndedBeforeTheJobStartedAndAnAfterStartOneDidNot() {
+        String early = world.aisyahsJobIsReserved();
+        world.clockMovesTo(WEDNESDAY_10_00);
+        aisyahCancels(early);
+
+        assertThat(ended()).extracting(ReservationEndedIE::endedBeforeStart).containsExactly(true);
+    }
+
+    @Test
+    @Tag("CHAT-5")
+    void theEventSaysACancellationAt1030EndedAfterTheJobStarted() {
+        String reservationId = world.aisyahsJobIsReserved();
+        world.clockMovesTo(Scenes.saturdayAt(10, 30));
+        aisyahCancels(reservationId);
+
+        assertThat(ended()).extracting(ReservationEndedIE::endedBeforeStart).containsExactly(false);
+    }
+
+    @Test
     @Tag("CHANGE-5")
     void aisyahCancelsOnFridayAt22PaysRm50AndGetsRm170Back() {
         String reservationId = world.aisyahsJobIsReserved();

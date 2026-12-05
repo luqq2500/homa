@@ -48,7 +48,7 @@ class ProviderEventListenersTest {
     private static ReservationEndedIE ended() {
         return new ReservationEndedIE(
                 "e-2", AT, "reservation-1", "aisyah-1", "kemas-home", "CANCELLED", "PROVIDER_CANCELLED",
-                Money.ofRinggit(220), Money.ofSen(0), AT);
+                Money.ofRinggit(220), Money.ofSen(0), AT, true);
     }
 
     private static ReservationCompletedIE completed() {

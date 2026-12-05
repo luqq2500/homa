@@ -104,9 +104,9 @@ ArchUnit also enforces:
 
 | Publisher | Event | Consumers | Rules |
 | --- | --- | --- | --- |
-| Customer | `CustomerProfileChangedIE` (city, address, arrival note) | Reservation | RES-1, FIND-1, RES-9 |
+| Customer | `CustomerProfileChangedIE` (city, address, arrival note) | Reservation, Chat | RES-1, FIND-1, RES-9 |
 | Customer | `CustomerDataErasedIE` | Reservation, Chat, Support, Feedback | Compliance |
-| Provider | `ProviderTermsChangedIE` (reservable, jobs, cities, rate, travel fee, policy, minimum notice, buffer, minimum helpers, minimum duration, working hours, active helper count) | Reservation | SETUP-2, OFFER-1–9, TEAM-3 |
+| Provider | `ProviderTermsChangedIE` (reservable, jobs, cities, rate, travel fee, policy, minimum notice, buffer, minimum helpers, minimum duration, working hours, active helper count) | Reservation, Chat | SETUP-2, OFFER-1–9, TEAM-3 |
 | Provider | `ProviderCalendarSyncedIE` (busy intervals) | Reservation | OFFER-4, OFFER-5 |
 | Provider | `PayoutAccountChangedIE` (account reference, verified yes/no) | Payment | SETUP-2, SETUP-7 |
 | Reservation | `CheckoutStartedIE` (checkout ID, customer, amount) | Payment | RES-7 |
@@ -319,7 +319,7 @@ There are about 45 use cases. Each has one `port/in` interface, one implementati
 | Support | `ReportFiler` → `PartyFileReport`; `ReportAnswerer` → `PartyAnswerReport`; `ReportResolver` → `SupportResolveReport` | REPORT-1–4, REPORT-9 |
 | Support | `NoShowConfirmer` → `SupportConfirmNoShow` | REPORT-5, REPORT-7, REPORT-8 |
 | Support | `ProviderSuspender` / `SuspensionLifter` | REPORT-10 |
-| Chat | `EnquiryStarter`, `MessagePoster`, `ChatViewer`, `ChatEvidenceReader` (Support); handlers for reservation requested (open its chat) and ended | CHAT-1–5 |
+| Chat | `EnquiryStarter` → `CustomerStartEnquiry`, `MessagePoster` → `PartyPostMessage`, `ChatViewer` → `PartyViewChat`, `ChatLister` → `PartyListChats`, `ChatEvidenceReader` → `SupportReadChat`; handlers for reservation requested (open its chat), ended, and the customer profile and provider terms (who is who) | CHAT-1–5 |
 | Customer | `CustomerRegistrar` → `CustomerRegister` | RES-1, RES-2 |
 | Feedback | `HomaRater` → `PartyRateHoma`; `HomaRatingReader` (Homa staff) | RATE-1, RATE-2 |
 | Reservation, Chat, Support | `ReservationDataAnonymiser` → `AnonymiseExpiredReservationData` (scheduled; skips anything in an open report) | Compliance |

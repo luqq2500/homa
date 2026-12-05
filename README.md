@@ -130,6 +130,20 @@ Reserved (`Open now: N`); once closed the provider leaves the city listing and t
 keeps its own read model of open reservations, fed by `ReservationRequestedIE`, `ReservationEndedIE` (which now says the
 `cause`) and `ReservationCompletedIE`.
 
+## Chat
+
+A customer starts an Enquiry with a provider with `POST /chats/enquiries`, body `{"providerId": "..."}`. A customer has one
+Enquiry with a provider and it stays open, so asking again returns it. Every reservation also has its own chat, opened
+when it is Requested and named after it, so its chat ID is the reservation ID. Both sides list their chats with
+`GET /chats` (the latest message first), read one with `GET /chats/{chatId}` and write with
+`POST /chats/{chatId}/messages`, body `{"text": "...", "photo": "chat/door.jpg"}` (words, a photo key or both). A reservation chat
+is open until the Protection Window ends, or stops at once when the reservation ends before its job start; after that it
+can be read but a message answers 422. Every chat response carries `reminder`, that payments and arrangements outside Homa
+are not protected. Support reads a reservation's chat as evidence with `GET /support/reservations/{reservationId}/chat`,
+open or read-only; its agents are the emails in `homa.chat.support-agents`, or Provider's `homa.provider.support-agents` when that
+is not set. Chat learns who is who from `CustomerProfileChangedIE` and `ProviderTermsChangedIE`, and an Enquiry can only be
+started with a provider that can be reserved.
+
 ## Rules and tests
 
 Every rule ID on the features page is tested by at least one test tagged with it, such as `@Tag("CHANGE-5")`.
@@ -164,6 +178,6 @@ domain.
 | 2 | Reserve and pay: customer registers, checkout, payment held, provider accepts, declines or expires, customer withdraws | Done |
 | 3 | Job done and paid: provider marks the job Completed with an after-photo, reminders, payout after the Protection Window with the 15.5% fee | Done |
 | 4 | Change or cancel: cancellation quote, customer and provider cancellation with the Money outcomes, provider closes the account | Done |
-| 5 | Chat | Not started |
+| 5 | Chat: Enquiry and reservation chats, read-only rules, Support reads chats as evidence | Done |
 | 6 | Report and suspension | Not started |
 | 7 | Rate Homa and compliance | Not started |

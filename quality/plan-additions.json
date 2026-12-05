@@ -48,6 +48,15 @@
       "WorkingDay": "RES-4: one day of a provider's working hours, as ProviderTermsChangedIE carries them.",
       "CannotReserve": "RES-12: a paid checkout that cannot become a reservation, so the usecase can reject it with its reason.",
       "ReservationRuleViolation": "The blueprint puts a context's domain exceptions in domain/exception."
+    },
+    "chat": {
+      "ChatId": "CHAT-1: names a chat; a reservation's chat takes its reservation's ID so there is only one for it.",
+      "ChatKind": "CHAT-1: the plan says a chat's kind is Enquiry or Reservation; this names the two.",
+      "ChatRuleViolation": "The blueprint puts a context's domain exceptions in domain/exception.",
+      "CustomerId": "CHAT-1: names the customer a chat is with, as Customer announces it.",
+      "Message": "CHAT-2: what is said in a chat, with its author, words, optional photo and time.",
+      "Party": "CHAT-1: the two sides of a chat, the customer and the provider, so a message says who wrote it.",
+      "ProviderId": "CHAT-1: names the provider a chat is with, as Provider announces it."
     }
   }
 }

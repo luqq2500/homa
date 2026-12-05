@@ -82,7 +82,8 @@ final class PaymentWorld {
                 status.equals("CANCELLED") ? "CUSTOMER_CANCELLED" : null,
                 customerRefund,
                 providerEarning,
-                PROTECTION_WINDOW_END));
+                PROTECTION_WINDOW_END,
+                true));
     }
 
     /** Kemas Home's job was marked Completed: it earned {@code earning}, and the Protection Window ends on Sunday at 14:00. */

@@ -6,7 +6,7 @@
     { "id": 2, "name": "Reserve and pay",           "done": true,  "rules": ["RES-1..18", "HANDLE-1", "CHANGE-1..3", "PAID-1"] },
     { "id": 3, "name": "Job done and paid",         "done": true,  "rules": ["JOB-1..3", "HANDLE-3..4", "PAID-2..6"] },
     { "id": 4, "name": "Change or cancel",          "done": true,  "rules": ["CHANGE-4..7", "HANDLE-2", "SETUP-8"] },
-    { "id": 5, "name": "Chat",                      "done": false, "rules": ["CHAT-1..5"] },
+    { "id": 5, "name": "Chat",                      "done": true,  "rules": ["CHAT-1..5"] },
     { "id": 6, "name": "Report and suspension",     "done": false, "rules": ["REPORT-1..11", "HANDLE-5"] },
     { "id": 7, "name": "Rate Homa and compliance",  "done": false, "rules": ["RATE-1..2"] }
   ]
