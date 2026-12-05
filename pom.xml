@@ -191,6 +191,8 @@
                         <param>com.homa.reservation.usecase.*</param>
                         <param>com.homa.payment.domain.*</param>
                         <param>com.homa.payment.usecase.*</param>
+                        <param>com.homa.chat.domain.*</param>
+                        <param>com.homa.chat.usecase.*</param>
                     </targetClasses>
                     <targetTests>
                         <param>com.homa.kernel.*</param>
@@ -202,6 +204,8 @@
                         <param>com.homa.reservation.usecase.*</param>
                         <param>com.homa.payment.domain.*</param>
                         <param>com.homa.payment.usecase.*</param>
+                        <param>com.homa.chat.domain.*</param>
+                        <param>com.homa.chat.usecase.*</param>
                     </targetTests>
                     <excludedTestClasses>
                         <param>*ArchitectureTest</param>
