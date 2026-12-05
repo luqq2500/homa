@@ -54,11 +54,12 @@ public final class Chat {
     /** A reservation's own chat, opened when it is Requested and open until its Protection Window ends (CHAT-1, CHAT-2). */
     public static Chat forReservation(
             String reservationId, CustomerId customer, ProviderId provider, Instant protectionWindowEnd) {
-        if (reservationId == null || reservationId.isBlank() || protectionWindowEnd == null) {
-            throw new IllegalArgumentException("A reservation chat needs the reservation and when its window ends");
+        ChatId id = new ChatId(reservationId);
+        if (protectionWindowEnd == null) {
+            throw new IllegalArgumentException("A reservation chat needs when its window ends");
         }
         return new Chat(
-                new ChatId(reservationId),
+                id,
                 ChatKind.RESERVATION,
                 customer,
                 provider,
