@@ -113,6 +113,23 @@ provider's verified payout account with `POST /payments/transfer`, body
 `{"payoutReference": "...", "accountReference": "...", "amountSen": 18590}`, answered `{"transferred": true}`. The gateway
 sends the same payout reference only once. A failed transfer is tried again once; a second failure needs Support.
 
+## Cancelling and closing
+
+Only a Reserved reservation can be cancelled; a Requested one is withdrawn by the customer or declined by the provider. The
+customer sees what cancelling costs before doing it with `GET /reservations/{reservationId}/cancellation`, answered
+`{"customerPaysSen": 5000, "customerRefundSen": 17000}`, and cancels with `POST /reservations/{reservationId}/cancel` (same
+answer, plus the status). More than 24 hours before the job start (the free cancellation cut-off in `HomaValues`) it is free
+and the customer gets the whole Total back. Inside that window the customer pays the Base Cancellation Fee (one hour of the
+rate). After the job start the customer pays the fee plus the travel cost. Whatever the customer pays goes to the provider as
+a payout, taxed like any other and held until the Protection Window ends. The refund is sent at once with
+`POST /payments/refund`. A provider cancels with `POST /reservations/{reservationId}/provider-cancel` any time before the job
+end, and the customer always gets the whole Total back. Either way the time becomes free in the calendar again.
+
+A provider closes the account with `POST /provider/close` (204). It is refused with 422 while any reservation is Requested or
+Reserved (`Open now: N`); once closed the provider leaves the city listing and the page answers 404. The provider context
+keeps its own read model of open reservations, fed by `ReservationRequestedIE`, `ReservationEndedIE` (which now says the
+`cause`) and `ReservationCompletedIE`.
+
 ## Rules and tests
 
 Every rule ID on the features page is tested by at least one test tagged with it, such as `@Tag("CHANGE-5")`.
@@ -146,7 +163,7 @@ domain.
 | 1 | Provider ready: sign-in, verified providers and helpers, offering, payout account, calendars, find and page | Done |
 | 2 | Reserve and pay: customer registers, checkout, payment held, provider accepts, declines or expires, customer withdraws | Done |
 | 3 | Job done and paid: provider marks the job Completed with an after-photo, reminders, payout after the Protection Window with the 15.5% fee | Done |
-| 4 | Change or cancel | Not started |
+| 4 | Change or cancel: cancellation quote, customer and provider cancellation with the Money outcomes, provider closes the account | Done |
 | 5 | Chat | Not started |
 | 6 | Report and suspension | Not started |
 | 7 | Rate Homa and compliance | Not started |

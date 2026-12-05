@@ -399,4 +399,36 @@ class ProviderApiTest {
 
         assertThat(response.status()).isEqualTo(404);
     }
+
+    // Closing the account
+
+    @Test
+    @Tag("SETUP-8")
+    void aPersonWhoIsNotSignedInOrHasNoProviderCannotCloseOne() {
+        assertThat(app.homa.post("/provider/close", null, null).status()).isEqualTo(401);
+        Response noProvider = app.homa.post("/provider/close", app.azman(), null);
+
+        assertThat(noProvider.status()).isEqualTo(404);
+    }
+
+    @Test
+    @Tag("SETUP-8")
+    void kemasHomeWithNoOpenReservationsClosesAndCustomersNoLongerFindIt() {
+        String providerId = app.openKemasHomeOnSaturdays();
+        assertThat(app.homa.get("/providers/" + providerId, null).status()).isEqualTo(200);
+
+        Response closed = app.homa.post("/provider/close", app.azman(), null);
+
+        assertThat(closed.status()).isEqualTo(204);
+        assertThat(jdbc().sql("SELECT closed FROM provider WHERE id = :id")
+                        .param("id", providerId)
+                        .query(Boolean.class)
+                        .single())
+                .isTrue();
+        assertThat(app.homa.get("/providers/" + providerId, null).status()).isEqualTo(404);
+        assertThat(app.homa.get("/providers?city=Salak%20Tinggi", null).json().toString()).doesNotContain(providerId);
+        Response closedAgain = app.homa.post("/provider/close", app.azman(), null);
+        assertThat(closedAgain.status()).isEqualTo(422);
+        assertThat(message(closedAgain)).isEqualTo("This provider is already closed");
+    }
 }

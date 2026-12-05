@@ -71,6 +71,9 @@ class ReservationApiTest {
         assertThat(app.homa.post(reservation + "/decline", ANYONE, null).status()).isEqualTo(401);
         assertThat(app.homa.post(reservation + "/withdraw", ANYONE, null).status()).isEqualTo(401);
         assertThat(app.homa.post(reservation + "/complete", ANYONE, PHOTOS).status()).isEqualTo(401);
+        assertThat(app.homa.get(reservation + "/cancellation", ANYONE).status()).isEqualTo(401);
+        assertThat(app.homa.post(reservation + "/cancel", ANYONE, null).status()).isEqualTo(401);
+        assertThat(app.homa.post(reservation + "/provider-cancel", ANYONE, null).status()).isEqualTo(401);
     }
 
     @Test
@@ -307,5 +310,75 @@ class ReservationApiTest {
         assertThat(app.homa.post(path, app.azman(), "not json").status()).isEqualTo(400);
         assertThat(app.homa.get("/reservations/" + reservationId, app.aisyah()).json().get("status").asString())
                 .isEqualTo("Reserved");
+    }
+
+    private String aReservedReservation() {
+        String reservationId = aRequestedReservation();
+        app.homa.post("/reservations/" + reservationId + "/accept", app.azman(), null);
+        return reservationId;
+    }
+
+    @Test
+    @Tag("CHANGE-4")
+    void aisyahSeesWhatCancellingCostsAndCancelsForFreeMoreThanADayBeforeTheJob() {
+        String reservationId = aReservedReservation();
+        String path = "/reservations/" + reservationId;
+
+        Response quote = app.homa.get(path + "/cancellation", app.aisyah());
+        Response cancelled = app.homa.post(path + "/cancel", app.aisyah(), null);
+
+        assertThat(quote.status()).isEqualTo(200);
+        assertThat(quote.json().get("customerPaysSen").asLong()).isZero();
+        assertThat(quote.json().get("customerRefundSen").asLong()).isEqualTo(7000);
+        assertThat(cancelled.status()).isEqualTo(200);
+        assertThat(cancelled.json().get("status").asString()).isEqualTo("Cancelled");
+        assertThat(cancelled.json().get("customerRefundSen").asLong()).isEqualTo(7000);
+        assertThat(app.homa.get(path, app.azman()).json().get("status").asString()).isEqualTo("Cancelled");
+    }
+
+    @Test
+    @Tag("HANDLE-2")
+    void kemasHomeCancelsAReservedReservationAndAisyahIsRefundedInFull() {
+        String reservationId = aReservedReservation();
+
+        Response cancelled = app.homa.post("/reservations/" + reservationId + "/provider-cancel", app.azman(), null);
+
+        assertThat(cancelled.status()).isEqualTo(200);
+        assertThat(cancelled.json().get("status").asString()).isEqualTo("Cancelled");
+        assertThat(cancelled.json().get("customerRefundSen").asLong()).isEqualTo(7000);
+    }
+
+    @Test
+    @Tag("CHANGE-4")
+    @Tag("HANDLE-2")
+    void onlyTheCustomerCancelsAndQuotesAndOnlyTheProviderCancelsAsProvider() {
+        String reservationId = aReservedReservation();
+        String path = "/reservations/" + reservationId;
+
+        assertThat(app.homa.post(path + "/cancel", app.azman(), null).status()).isEqualTo(404);
+        assertThat(app.homa.get(path + "/cancellation", app.azman()).status()).isEqualTo(404);
+        assertThat(app.homa.post(path + "/provider-cancel", app.aisyah(), null).status()).isEqualTo(404);
+        assertThat(app.homa.post(path + "/cancel", app.zainab(), null).status()).isEqualTo(404);
+        assertThat(app.homa.post("/reservations/no-such-reservation/cancel", app.aisyah(), null).status())
+                .isEqualTo(404);
+        assertThat(app.homa.get(path, app.aisyah()).json().get("status").asString()).isEqualTo("Reserved");
+    }
+
+    @Test
+    @Tag("CHANGE-2")
+    void aRequestStillWaitingForAnAnswerCannotBeCancelledOrQuoted() {
+        String reservationId = aRequestedReservation();
+        String path = "/reservations/" + reservationId;
+        String expected = "Only a Reserved reservation can be cancelled. This one is Requested";
+
+        Response cancelled = app.homa.post(path + "/cancel", app.aisyah(), null);
+        Response quote = app.homa.get(path + "/cancellation", app.aisyah());
+        Response byProvider = app.homa.post(path + "/provider-cancel", app.azman(), null);
+
+        assertThat(cancelled.status()).isEqualTo(422);
+        assertThat(message(cancelled)).isEqualTo(expected);
+        assertThat(quote.status()).isEqualTo(422);
+        assertThat(byProvider.status()).isEqualTo(422);
+        assertThat(message(byProvider)).isEqualTo(expected);
     }
 }

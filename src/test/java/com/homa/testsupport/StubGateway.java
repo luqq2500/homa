@@ -76,6 +76,12 @@ public final class StubGateway implements AutoCloseable {
         }
     }
 
+    public void forgetReceived() {
+        synchronized (received) {
+            received.clear();
+        }
+    }
+
     public Received lastReceived() {
         List<Received> all = received();
         return all.get(all.size() - 1);
