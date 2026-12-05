@@ -3,6 +3,8 @@ package com.homa.provider.infra.event;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.homa.ie.events.ProviderSuspendedIE;
+import com.homa.ie.events.ProviderSuspensionLiftedIE;
 import com.homa.ie.events.ReservationCompletedIE;
 import com.homa.ie.events.ReservationEndedIE;
 import com.homa.ie.events.ReservationRequestedIE;
@@ -38,11 +40,12 @@ class ProviderEventListenersTest {
     }
 
     private ProviderEventListeners listeners() {
-        return new ProviderEventListeners(processed, handled::add, handled::add, handled::add);
+        return new ProviderEventListeners(processed, handled::add, handled::add, handled::add, handled::add, handled::add);
     }
 
     private static ReservationRequestedIE requested() {
-        return new ReservationRequestedIE("e-1", AT, "reservation-1", "aisyah-1", "kemas-home", AT, AT, AT);
+        return new ReservationRequestedIE("e-1", AT, "reservation-1", "aisyah-1", "GOOGLE:google-customer", "kemas-home",
+                "GOOGLE:google-provider", AT, AT, AT);
     }
 
     private static ReservationEndedIE ended() {
@@ -94,7 +97,7 @@ class ProviderEventListenersTest {
     void aHandlerThatFailsIsNotRememberedSoTheEventIsHandledAgain() {
         ProviderEventListeners failing = new ProviderEventListeners(processed, handled::add, event -> {
             throw new IllegalStateException("The database is down");
-        }, handled::add);
+        }, handled::add, handled::add, handled::add);
 
         assertThatThrownBy(() -> transaction.executeWithoutResult(status -> failing.on(ended())))
                 .isInstanceOf(IllegalStateException.class);
@@ -128,5 +131,29 @@ class ProviderEventListenersTest {
         listeners.on(completed());
 
         assertThat(handled).containsExactly(requested(), ended(), completed());
+    }
+
+    @Test
+    @Tag("REPORT-10")
+    void aSuspensionIsHandedToItsHandlerOnce() {
+        ProviderSuspendedIE suspended = new ProviderSuspendedIE("e-8", AT, "kemas-home", "Two no-shows");
+        ProviderEventListeners listeners = listeners();
+
+        listeners.on(suspended);
+        listeners.on(suspended);
+
+        assertThat(handled).containsExactly(suspended);
+    }
+
+    @Test
+    @Tag("REPORT-10")
+    void aLiftedSuspensionIsHandedToItsHandlerOnce() {
+        ProviderSuspensionLiftedIE lifted = new ProviderSuspensionLiftedIE("e-9", AT, "kemas-home");
+        ProviderEventListeners listeners = listeners();
+
+        listeners.on(lifted);
+        listeners.on(lifted);
+
+        assertThat(handled).containsExactly(lifted);
     }
 }

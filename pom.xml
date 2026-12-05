@@ -193,6 +193,8 @@
                         <param>com.homa.payment.usecase.*</param>
                         <param>com.homa.chat.domain.*</param>
                         <param>com.homa.chat.usecase.*</param>
+                        <param>com.homa.support.domain.*</param>
+                        <param>com.homa.support.usecase.*</param>
                     </targetClasses>
                     <targetTests>
                         <param>com.homa.kernel.*</param>
@@ -206,6 +208,8 @@
                         <param>com.homa.payment.usecase.*</param>
                         <param>com.homa.chat.domain.*</param>
                         <param>com.homa.chat.usecase.*</param>
+                        <param>com.homa.support.domain.*</param>
+                        <param>com.homa.support.usecase.*</param>
                     </targetTests>
                     <excludedTestClasses>
                         <param>*ArchitectureTest</param>

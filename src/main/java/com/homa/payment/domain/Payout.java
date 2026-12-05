@@ -63,7 +63,21 @@ public final class Payout {
     /** A provider is owed {@code earning} for a reservation, once its Protection Window ends at {@code protectionWindowEnd}. */
     public static Payout waitingFor(
             ReservationId reservationId, ProviderId providerId, Money earning, Instant protectionWindowEnd) {
-        return new Payout(reservationId, providerId, earning, PLATFORM_FEE, protectionWindowEnd, 0, PayoutStatus.WAITING, 0);
+        return waitingFor(reservationId, providerId, earning, protectionWindowEnd, 0);
+    }
+
+    /**
+     * As above, for a reservation that already has {@code openReports} reports open, because they were filed before its
+     * payout existed (PAID-2).
+     */
+    public static Payout waitingFor(
+            ReservationId reservationId,
+            ProviderId providerId,
+            Money earning,
+            Instant protectionWindowEnd,
+            int openReports) {
+        return new Payout(
+                reservationId, providerId, earning, PLATFORM_FEE, protectionWindowEnd, openReports, PayoutStatus.WAITING, 0);
     }
 
     /** Rebuilds a stored payout. */
@@ -125,6 +139,17 @@ public final class Payout {
         if (!waitingToBeSent()) {
             throw new PaymentRuleViolation("Only a payout that waits to be sent can be sent. This one is " + status.label());
         }
+    }
+
+    /**
+     * A confirmed Provider No Show cancelled a reservation that was already Completed, so the provider earns nothing and
+     * the payout is not sent (REPORT-7). A payout that was already sent cannot be taken back.
+     */
+    public void cancel() {
+        if (status == PayoutStatus.RELEASED) {
+            throw new PaymentRuleViolation("A payout that was sent cannot be cancelled");
+        }
+        status = PayoutStatus.CANCELLED;
     }
 
     /** A report was opened about the reservation: the payout waits for it to be resolved (PAID-2). */

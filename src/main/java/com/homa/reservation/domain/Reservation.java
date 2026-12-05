@@ -187,11 +187,64 @@ public final class Reservation {
         if (now.isBefore(freeUntil)) {
             return MoneyOutcome.fullRefund(checkout.total());
         }
-        Money fee = terms.baseCancellationFee();
         if (now.isBefore(checkout.job().start())) {
-            return MoneyOutcome.customerPays(checkout.total(), fee);
+            return MoneyOutcome.customerPays(checkout.total(), terms.baseCancellationFee());
         }
-        return MoneyOutcome.customerPays(checkout.total(), fee.plus(terms.travelFee()));
+        return customerPaysForAJobThatStarted();
+    }
+
+    /** The Base Cancellation Fee plus the travel fee: what a customer pays once the job has started, or is not there (CHANGE-6, REPORT-8). */
+    private MoneyOutcome customerPaysForAJobThatStarted() {
+        ReservationTerms terms = checkout.terms();
+        return MoneyOutcome.customerPays(checkout.total(), terms.baseCancellationFee().plus(terms.travelFee()));
+    }
+
+    /**
+     * Support confirmed a Provider No Show: the team did not come, or left before the job end without the provider
+     * cancelling. The customer is refunded in full (REPORT-6). It counts after the job start, and even once the job was
+     * marked Completed, when the reservation becomes Cancelled (REPORT-7).
+     */
+    public MoneyOutcome confirmProviderNoShow(Instant now) {
+        if (status != ReservationStatus.RESERVED && status != ReservationStatus.COMPLETED) {
+            throw new ReservationRuleViolation(
+                    "Only a Reserved or Completed reservation can have a Provider No Show. This one is " + status.label());
+        }
+        requireJobStarted(now);
+        cancelled(EndCause.PROVIDER_NO_SHOW, now);
+        return MoneyOutcome.fullRefund(checkout.total());
+    }
+
+    /**
+     * Support confirmed a Customer No Show: the customer was not there. The reservation becomes Cancelled, and the
+     * customer pays the Base Cancellation Fee plus the travel fee (REPORT-8).
+     */
+    public MoneyOutcome confirmCustomerNoShow(Instant now) {
+        if (status != ReservationStatus.RESERVED) {
+            throw new ReservationRuleViolation(
+                    "Only a Reserved reservation can have a Customer No Show. This one is " + status.label());
+        }
+        requireJobStarted(now);
+        cancelled(EndCause.CUSTOMER_NO_SHOW, now);
+        return customerPaysForAJobThatStarted();
+    }
+
+    /**
+     * The provider was suspended: a Requested or Reserved reservation is Cancelled and the customer is refunded in full,
+     * whether the job is yet to start or in progress (REPORT-11). It does not count as a cancellation by the provider.
+     */
+    public MoneyOutcome stopForSuspension(Instant now) {
+        if (status != ReservationStatus.REQUESTED && status != ReservationStatus.RESERVED) {
+            throw new ReservationRuleViolation(
+                    "Only a Requested or Reserved reservation is stopped by a suspension. This one is " + status.label());
+        }
+        cancelled(EndCause.SUSPENDED, now);
+        return MoneyOutcome.fullRefund(checkout.total());
+    }
+
+    private void requireJobStarted(Instant now) {
+        if (now.isBefore(checkout.job().start())) {
+            throw new ReservationRuleViolation("The job has not started yet");
+        }
     }
 
     private void cancelled(EndCause cause, Instant now) {

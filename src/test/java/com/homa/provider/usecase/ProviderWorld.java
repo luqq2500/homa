@@ -15,6 +15,8 @@ import com.homa.provider.usecase.port.in.HelperReactivator;
 import com.homa.provider.usecase.port.in.HelperRemover;
 import com.homa.provider.usecase.port.in.IdentityNumberRevealer;
 import com.homa.provider.usecase.port.in.OfferingEditor;
+import com.homa.provider.usecase.ie.HandleProviderSuspendedIE;
+import com.homa.provider.usecase.ie.HandleProviderSuspensionLiftedIE;
 import com.homa.provider.usecase.ie.HandleReservationCompletedIE;
 import com.homa.provider.usecase.ie.HandleReservationEndedIE;
 import com.homa.provider.usecase.ie.HandleReservationRequestedIE;
@@ -79,6 +81,8 @@ final class ProviderWorld {
     final HandleReservationRequestedIE reservationRequested = new HandleReservationRequestedIE(openReservations);
     final HandleReservationEndedIE reservationEnded = new HandleReservationEndedIE(openReservations);
     final HandleReservationCompletedIE reservationCompleted = new HandleReservationCompletedIE(openReservations);
+    final HandleProviderSuspendedIE providerSuspended = new HandleProviderSuspendedIE(providers, announcer);
+    final HandleProviderSuspensionLiftedIE suspensionLifted = new HandleProviderSuspensionLiftedIE(providers, announcer);
     final ProviderFinder providerFinder = new CustomerFindProviders(offerings, providers);
     final ProviderPageViewer providerPageViewer = new CustomerViewProviderPage(providers, offerings);
 

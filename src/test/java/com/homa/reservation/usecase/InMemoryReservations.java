@@ -1,5 +1,6 @@
 package com.homa.reservation.usecase;
 
+import com.homa.reservation.domain.ProviderId;
 import com.homa.reservation.domain.Reservation;
 import com.homa.reservation.domain.ReservationId;
 import com.homa.reservation.domain.ReservationStatus;
@@ -38,6 +39,16 @@ final class InMemoryReservations implements ReservationRepository {
     public List<Reservation> findOverdueForCompletion(Instant now) {
         return stored.values().stream()
                 .filter(reservation -> reservation.completionReminderDue(now))
+                .map(InMemoryReservations::copy)
+                .toList();
+    }
+
+    @Override
+    public List<Reservation> findOpenOfProvider(ProviderId provider) {
+        return stored.values().stream()
+                .filter(reservation -> reservation.status() == ReservationStatus.REQUESTED
+                        || reservation.status() == ReservationStatus.RESERVED)
+                .filter(reservation -> reservation.checkout().providerId().equals(provider))
                 .map(InMemoryReservations::copy)
                 .toList();
     }

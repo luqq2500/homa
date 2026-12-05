@@ -128,6 +128,10 @@ public final class RunningHoma implements AutoCloseable {
         return send("PUT", path, token, json, null, null);
     }
 
+    public Response delete(String path, String token) {
+        return send("DELETE", path, token, null);
+    }
+
     /** A POST that carries one more header, such as the signature the payment gateway puts on a confirmation. */
     public Response post(String path, String header, String headerValue, String json) {
         return send("POST", path, null, json, header, headerValue);

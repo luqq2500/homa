@@ -88,7 +88,9 @@ final class ChatWorld {
                 clock.instant(),
                 RESERVATION,
                 "aisyah-1",
+                "GOOGLE:google-customer",
                 KEMAS_HOME,
+                "GOOGLE:google-provider",
                 SATURDAY_10_00,
                 SATURDAY_14_00,
                 SUNDAY_14_00));

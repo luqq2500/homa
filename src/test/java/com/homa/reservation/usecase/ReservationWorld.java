@@ -11,7 +11,9 @@ import com.homa.reservation.domain.Scenes;
 import com.homa.reservation.usecase.dto.StartCheckoutRequest;
 import com.homa.reservation.usecase.dto.StartCheckoutResponse;
 import com.homa.reservation.usecase.ie.HandleCustomerProfileChangedIE;
+import com.homa.reservation.usecase.ie.HandleNoShowConfirmedIE;
 import com.homa.reservation.usecase.ie.HandlePaymentConfirmedIE;
+import com.homa.reservation.usecase.ie.HandleProviderSuspendedIE;
 import com.homa.reservation.usecase.ie.HandleProviderCalendarSyncedIE;
 import com.homa.reservation.usecase.ie.HandleProviderTermsChangedIE;
 import com.homa.testsupport.SettableClock;
@@ -65,6 +67,11 @@ final class ReservationWorld {
     final RemindProvidersToComplete remindToComplete =
             new RemindProvidersToComplete(reservations, providerTerms, notifier, clock);
     final ViewReservation view = new ViewReservation(reservations, customerProfiles, providerTerms);
+    final HandleNoShowConfirmedIE noShowConfirmed =
+            new HandleNoShowConfirmedIE(reservations, providerSchedules, customerSchedules, publisher, clock);
+    final HandleProviderSuspendedIE providerSuspended =
+            new HandleProviderSuspendedIE(reservations, providerSchedules, customerSchedules, publisher, clock);
+    final SupportReadCompletionPhotos completionPhotos = new SupportReadCompletionPhotos(reservations);
     final HandleProviderTermsChangedIE providerTermsChanged =
             new HandleProviderTermsChangedIE(providerTerms, providerSchedules);
     final HandleProviderCalendarSyncedIE calendarSynced = new HandleProviderCalendarSyncedIE(providerSchedules);

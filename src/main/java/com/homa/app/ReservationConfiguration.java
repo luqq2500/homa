@@ -13,6 +13,7 @@ import com.homa.reservation.infra.transport.ReservationExceptionHandler;
 import com.homa.reservation.infra.transport.client.PushReservationNotifier;
 import com.homa.reservation.infra.transport.controller.ReservationCancellationController;
 import com.homa.reservation.infra.transport.controller.ReservationController;
+import com.homa.reservation.infra.transport.controller.ReservationEvidenceController;
 import com.homa.reservation.infra.transport.messaging.CompletionReminderSchedule;
 import com.homa.reservation.infra.transport.messaging.RequestExpirySchedule;
 import com.homa.reservation.usecase.CustomerStartCheckout;
@@ -23,11 +24,17 @@ import com.homa.reservation.usecase.ProviderCompleteJob;
 import com.homa.reservation.usecase.ProviderDeclineReservation;
 import com.homa.reservation.usecase.RemindProvidersToComplete;
 import com.homa.reservation.usecase.ViewReservation;
+import com.homa.reservation.usecase.SupportReadCompletionPhotos;
 import com.homa.reservation.usecase.ie.HandleCustomerProfileChangedIE;
+import com.homa.reservation.usecase.ie.HandleNoShowConfirmedIE;
 import com.homa.reservation.usecase.ie.HandlePaymentConfirmedIE;
 import com.homa.reservation.usecase.ie.HandleProviderCalendarSyncedIE;
+import com.homa.reservation.usecase.ie.HandleProviderSuspendedIE;
 import com.homa.reservation.usecase.ie.HandleProviderTermsChangedIE;
 import com.homa.reservation.usecase.port.in.CheckoutStarter;
+import com.homa.reservation.usecase.port.in.CompletionPhotoReader;
+import com.homa.reservation.usecase.port.in.NoShowConfirmedIEHandler;
+import com.homa.reservation.usecase.port.in.ProviderSuspendedIEHandler;
 import com.homa.reservation.usecase.port.in.CustomerProfileChangedIEHandler;
 import com.homa.reservation.usecase.port.in.PaymentConfirmedIEHandler;
 import com.homa.reservation.usecase.port.in.ProviderCalendarSyncedIEHandler;
@@ -58,7 +65,9 @@ import com.homa.shared.outbox.ProcessedMessageStore;
 import com.homa.shared.push.PushSender;
 import com.homa.shared.security.SignInTokenVerifier;
 import java.time.Clock;
+import java.util.HashSet;
 import java.util.List;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -85,8 +94,10 @@ class ReservationConfiguration implements WebMvcConfigurer {
     }
 
     @Bean
-    static SignedInUserResolver signedInUserResolver(SignInTokenVerifier verifier) {
-        return new SignedInUserResolver(verifier);
+    static SignedInUserResolver signedInUserResolver(
+            SignInTokenVerifier verifier,
+            @Value("${homa.reservation.support-agents:${homa.provider.support-agents:}}") List<String> supportAgentEmails) {
+        return new SignedInUserResolver(verifier, new HashSet<>(supportAgentEmails));
     }
 
     // Stores and events
@@ -312,6 +323,11 @@ class ReservationConfiguration implements WebMvcConfigurer {
         return transaction.wrap(ReservationViewer.class, new ViewReservation(reservations, customers, providers));
     }
 
+    @Bean
+    CompletionPhotoReader completionPhotoReader(TransactionalUsecases transaction, ReservationRepository reservations) {
+        return transaction.wrap(CompletionPhotoReader.class, new SupportReadCompletionPhotos(reservations));
+    }
+
     // Events Reservation consumes
 
     @Bean
@@ -359,14 +375,48 @@ class ReservationConfiguration implements WebMvcConfigurer {
     }
 
     @Bean
+    NoShowConfirmedIEHandler noShowConfirmedIEHandler(
+            TransactionalUsecases transaction,
+            ReservationRepository reservations,
+            ProviderScheduleRepository providerSchedules,
+            CustomerScheduleRepository customerSchedules,
+            ReservationIEPublisher publisher,
+            Clock clock) {
+        return transaction.wrap(
+                NoShowConfirmedIEHandler.class,
+                new HandleNoShowConfirmedIE(reservations, providerSchedules, customerSchedules, publisher, clock));
+    }
+
+    @Bean
+    ProviderSuspendedIEHandler reservationProviderSuspendedIEHandler(
+            TransactionalUsecases transaction,
+            ReservationRepository reservations,
+            ProviderScheduleRepository providerSchedules,
+            CustomerScheduleRepository customerSchedules,
+            ReservationIEPublisher publisher,
+            Clock clock) {
+        return transaction.wrap(
+                ProviderSuspendedIEHandler.class,
+                new HandleProviderSuspendedIE(reservations, providerSchedules, customerSchedules, publisher, clock));
+    }
+
+    @Bean
     ReservationEventListeners reservationEventListeners(
             ProcessedMessageStore processed,
             PaymentConfirmedIEHandler paymentConfirmed,
             ProviderTermsChangedIEHandler providerTermsChanged,
             ProviderCalendarSyncedIEHandler calendarSynced,
-            CustomerProfileChangedIEHandler customerProfileChanged) {
+            CustomerProfileChangedIEHandler customerProfileChanged,
+            NoShowConfirmedIEHandler noShowConfirmed,
+            ProviderSuspendedIEHandler providerSuspended) {
         return new ReservationEventListeners(
-                processed, paymentConfirmed, providerTermsChanged, calendarSynced, customerProfileChanged);
+                processed,
+                paymentConfirmed,
+                providerTermsChanged,
+                calendarSynced,
+                customerProfileChanged,
+                noShowConfirmed,
+                providerSuspended);
     }
 
     // Delivery
@@ -386,6 +436,11 @@ class ReservationConfiguration implements WebMvcConfigurer {
     ReservationCancellationController reservationCancellationController(
             CancellationQuoter quoter, ReservationCanceller canceller, ProviderReservationCanceller providerCanceller) {
         return new ReservationCancellationController(quoter, canceller, providerCanceller);
+    }
+
+    @Bean
+    ReservationEvidenceController reservationEvidenceController(CompletionPhotoReader reader) {
+        return new ReservationEvidenceController(reader);
     }
 
     @Bean

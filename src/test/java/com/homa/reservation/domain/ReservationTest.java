@@ -375,8 +375,11 @@ class ReservationTest {
                         "cancelByProvider",
                         "complete",
                         "completionReminderSent",
+                        "confirmCustomerNoShow",
+                        "confirmProviderNoShow",
                         "decline",
                         "expire",
+                        "stopForSuspension",
                         "withdraw");
     }
 

@@ -2,6 +2,7 @@ package com.homa.reservation.infra.transport;
 
 import com.homa.reservation.domain.exception.CannotReserve;
 import com.homa.reservation.domain.exception.ReservationRuleViolation;
+import com.homa.reservation.infra.security.SupportAccessDenied;
 import com.homa.reservation.usecase.exception.CustomerNotRegistered;
 import com.homa.reservation.usecase.exception.ProviderNotFound;
 import com.homa.reservation.usecase.exception.ReservationNotFound;
@@ -22,8 +23,8 @@ public class ReservationExceptionHandler {
         return reply(HttpStatus.NOT_FOUND, e.getMessage());
     }
 
-    @ExceptionHandler(CustomerNotRegistered.class)
-    ResponseEntity<Problem> notACustomer(CustomerNotRegistered e) {
+    @ExceptionHandler({CustomerNotRegistered.class, SupportAccessDenied.class})
+    ResponseEntity<Problem> forbidden(RuntimeException e) {
         return reply(HttpStatus.FORBIDDEN, e.getMessage());
     }
 

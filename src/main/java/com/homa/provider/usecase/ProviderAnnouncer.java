@@ -27,7 +27,7 @@ public final class ProviderAnnouncer {
     }
 
     /** A provider with no offering yet has no terms to tell. */
-    void termsChanged(Provider provider) {
+    public void termsChanged(Provider provider) {
         offerings.findByProviderId(provider.id()).ifPresent(offering -> publisher.publish(terms(provider, offering)));
     }
 

@@ -11,7 +11,8 @@ import java.util.Optional;
 /**
  * A homecare provider: a verified person who runs it, a team of helpers and a payout account. It can be reserved only when the payout
  * account is verified and in the provider's own name and at least one helper is active (SETUP-2). It can close its account
- * only when it has no Requested or Reserved reservation (SETUP-8), and a closed provider cannot be reserved.
+ * only when it has no Requested or Reserved reservation (SETUP-8), and a closed provider cannot be reserved. A provider
+ * Support suspended cannot be reserved either, until Support lifts the suspension (REPORT-10).
  */
 public final class Provider {
 
@@ -22,6 +23,7 @@ public final class Provider {
     private final Map<PersonId, HelperStatus> helpers;
     private PayoutAccount payoutAccount;
     private boolean closed;
+    private boolean suspended;
 
     private Provider(
             ProviderId id,
@@ -30,7 +32,8 @@ public final class Provider {
             SignInSubject signInSubject,
             List<Helper> helpers,
             PayoutAccount payoutAccount,
-            boolean closed) {
+            boolean closed,
+            boolean suspended) {
         this.id = Objects.requireNonNull(id, "id");
         if (name == null || name.isBlank()) {
             throw new IllegalArgumentException("The provider name is required");
@@ -42,11 +45,12 @@ public final class Provider {
         helpers.forEach(helper -> this.helpers.put(helper.personId(), helper.status()));
         this.payoutAccount = payoutAccount;
         this.closed = closed;
+        this.suspended = suspended;
     }
 
     /** Opens a provider for a verified person. It has no helpers and no payout account yet. */
     public static Provider open(ProviderId id, String name, Person person, SignInSubject signInSubject) {
-        return new Provider(id, name, person.id(), signInSubject, List.of(), null, false);
+        return new Provider(id, name, person.id(), signInSubject, List.of(), null, false, false);
     }
 
     /** Rebuilds a stored provider. */
@@ -57,8 +61,9 @@ public final class Provider {
             SignInSubject signInSubject,
             List<Helper> helpers,
             PayoutAccount payoutAccount,
-            boolean closed) {
-        return new Provider(id, name, personId, signInSubject, helpers, payoutAccount, closed);
+            boolean closed,
+            boolean suspended) {
+        return new Provider(id, name, personId, signInSubject, helpers, payoutAccount, closed, suspended);
     }
 
     /** Adds a verified person to the team, or brings a removed helper back: they were added and verified again. */
@@ -140,8 +145,27 @@ public final class Provider {
         return personId.equals(person) || (status != null && status != HelperStatus.REMOVED);
     }
 
+    /** Support suspended the provider: it cannot be reserved until the suspension is lifted (REPORT-10). */
+    public void suspend() {
+        if (suspended) {
+            throw new ProviderRuleViolation("This provider is already suspended");
+        }
+        suspended = true;
+    }
+
+    public void liftSuspension() {
+        if (!suspended) {
+            throw new ProviderRuleViolation("This provider is not suspended");
+        }
+        suspended = false;
+    }
+
     public boolean reservable() {
-        return !closed && payoutAccount != null && payoutAccount.verified() && activeHelperCount() > 0;
+        return !closed && !suspended && hasAVerifiedPayoutAccount() && activeHelperCount() > 0;
+    }
+
+    private boolean hasAVerifiedPayoutAccount() {
+        return payoutAccount != null && payoutAccount.verified();
     }
 
     public int activeHelperCount() {
@@ -166,6 +190,10 @@ public final class Provider {
 
     public boolean closed() {
         return closed;
+    }
+
+    public boolean suspended() {
+        return suspended;
     }
 
     public Optional<PayoutAccount> payoutAccount() {

@@ -79,7 +79,7 @@ class ProviderTest {
                 .isThrownBy(() -> Provider.open(null, "Kemas Home", azman, subject))
                 .withMessage("id");
         assertThatNullPointerException()
-                .isThrownBy(() -> Provider.restore(ProviderId.generate(), "Kemas Home", null, subject, List.of(), null, false))
+                .isThrownBy(() -> Provider.restore(ProviderId.generate(), "Kemas Home", null, subject, List.of(), null, false, false))
                 .withMessage("personId");
         assertThatNullPointerException()
                 .isThrownBy(() -> Provider.open(ProviderId.generate(), "Kemas Home", azman, null))
@@ -101,6 +101,38 @@ class ProviderTest {
 
         kemasHome.deactivateHelper(siti);
         assertThat(kemasHome.reservable()).isFalse();
+    }
+
+    @Test
+    @Tag("SETUP-2")
+    @Tag("REPORT-10")
+    void suspendedProviderIsNotReservable() {
+        Provider kemasHome = kemasHome();
+        kemasHome.addHelper(siti);
+        kemasHome.changePayoutAccount(maybank);
+        kemasHome.verifyPayoutAccount(maybank, true);
+
+        kemasHome.suspend();
+        assertThat(kemasHome.suspended()).isTrue();
+        assertThat(kemasHome.reservable()).isFalse();
+
+        kemasHome.liftSuspension();
+        assertThat(kemasHome.suspended()).isFalse();
+        assertThat(kemasHome.reservable()).isTrue();
+    }
+
+    @Test
+    @Tag("REPORT-10")
+    void aProviderCanBeSuspendedOnlyOnceAndLiftedOnlyWhenSuspended() {
+        Provider kemasHome = kemasHome();
+
+        assertThatThrownBy(kemasHome::liftSuspension)
+                .isInstanceOf(ProviderRuleViolation.class)
+                .hasMessage("This provider is not suspended");
+        kemasHome.suspend();
+        assertThatThrownBy(kemasHome::suspend)
+                .isInstanceOf(ProviderRuleViolation.class)
+                .hasMessage("This provider is already suspended");
     }
 
     @Test
@@ -443,7 +475,8 @@ class ProviderTest {
                 new SignInSubject(SignInProvider.GOOGLE, "google-azman"),
                 List.of(new Helper(siti, HelperStatus.ACTIVE)),
                 new PayoutAccount(maybank, true),
-                true);
+                true,
+                false);
 
         assertThat(restored.closed()).isTrue();
         assertThat(restored.reservable()).isFalse();
@@ -455,7 +488,7 @@ class ProviderTest {
         SignInSubject subject = new SignInSubject(SignInProvider.APPLE, "apple-azman");
         List<Helper> team = List.of(new Helper(siti, HelperStatus.INACTIVE), new Helper(nurul, HelperStatus.ACTIVE));
 
-        Provider restored = Provider.restore(id, "Kemas Home", azman.id(), subject, team, new PayoutAccount(cimb, true), false);
+        Provider restored = Provider.restore(id, "Kemas Home", azman.id(), subject, team, new PayoutAccount(cimb, true), false, false);
 
         assertThat(restored.id()).isEqualTo(id);
         assertThat(restored.name()).isEqualTo("Kemas Home");

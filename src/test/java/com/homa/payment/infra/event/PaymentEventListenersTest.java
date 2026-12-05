@@ -6,6 +6,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.homa.ie.events.CheckoutRejectedIE;
 import com.homa.ie.events.CheckoutStartedIE;
 import com.homa.ie.events.PayoutAccountChangedIE;
+import com.homa.ie.events.ReportOpenedIE;
+import com.homa.ie.events.ReportResolvedIE;
 import com.homa.ie.events.ReservationCompletedIE;
 import com.homa.ie.events.ReservationEndedIE;
 import com.homa.ie.port.IntegrationEvent;
@@ -40,7 +42,8 @@ class PaymentEventListenersTest {
     }
 
     private PaymentEventListeners listeners() {
-        return new PaymentEventListeners(processed, handled::add, handled::add, handled::add, handled::add, handled::add);
+        return new PaymentEventListeners(
+                processed, handled::add, handled::add, handled::add, handled::add, handled::add, handled::add, handled::add);
     }
 
     private static CheckoutStartedIE checkout() {
@@ -125,7 +128,7 @@ class PaymentEventListenersTest {
     void aRefundThatFailsIsNotRememberedSoTheEventIsHandledAgain() {
         PaymentEventListeners failing = new PaymentEventListeners(processed, handled::add, event -> {
             throw new IllegalStateException("The gateway is down");
-        }, handled::add, handled::add, handled::add);
+        }, handled::add, handled::add, handled::add, handled::add, handled::add);
 
         assertThatThrownBy(() -> transaction.executeWithoutResult(status -> failing.on(rejected())))
                 .isInstanceOf(IllegalStateException.class);
@@ -173,5 +176,29 @@ class PaymentEventListenersTest {
         listeners.on(accountChanged());
 
         assertThat(handled).containsExactly(checkout(), rejected(), ended(), completed(), accountChanged());
+    }
+
+    @Test
+    @Tag("PAID-2")
+    void anOpenedReportIsHandedToItsHandlerOnce() {
+        ReportOpenedIE opened = new ReportOpenedIE("e-9", AT, "report-1", "checkout-1");
+        PaymentEventListeners listeners = listeners();
+
+        listeners.on(opened);
+        listeners.on(opened);
+
+        assertThat(handled).containsExactly(opened);
+    }
+
+    @Test
+    @Tag("PAID-2")
+    void aResolvedReportIsHandedToItsHandlerOnce() {
+        ReportResolvedIE resolved = new ReportResolvedIE("e-10", AT, "report-1", "checkout-1");
+        PaymentEventListeners listeners = listeners();
+
+        listeners.on(resolved);
+        listeners.on(resolved);
+
+        assertThat(handled).containsExactly(resolved);
     }
 }

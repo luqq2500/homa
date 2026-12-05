@@ -56,6 +56,7 @@ final class InMemoryProviders implements ProviderRepository {
                 p.signInSubject(),
                 p.helpers(),
                 p.payoutAccount().orElse(null),
-                p.closed());
+                p.closed(),
+                p.suspended());
     }
 }

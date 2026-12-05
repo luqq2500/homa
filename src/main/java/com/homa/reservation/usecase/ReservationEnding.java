@@ -19,7 +19,7 @@ import java.util.UUID;
  * reservation is stored as it ended, and Payment and the others are told what each side gets (CHANGE-7, HANDLE-1,
  * RES-17, HANDLE-3).
  */
-final class ReservationEnding {
+public final class ReservationEnding {
 
     private final ReservationRepository reservations;
     private final ProviderScheduleRepository providerSchedules;
@@ -27,7 +27,7 @@ final class ReservationEnding {
     private final ReservationIEPublisher publisher;
     private final Clock clock;
 
-    ReservationEnding(
+    public ReservationEnding(
             ReservationRepository reservations,
             ProviderScheduleRepository providerSchedules,
             CustomerScheduleRepository customerSchedules,
@@ -40,7 +40,7 @@ final class ReservationEnding {
         this.clock = clock;
     }
 
-    void settle(Reservation reservation, MoneyOutcome outcome) {
+    public void settle(Reservation reservation, MoneyOutcome outcome) {
         Checkout checkout = reservation.checkout();
         freeTheTimeAndStore(reservation);
         publisher.publish(new ReservationEndedIE(

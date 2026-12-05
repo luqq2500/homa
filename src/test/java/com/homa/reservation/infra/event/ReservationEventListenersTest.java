@@ -3,7 +3,9 @@ package com.homa.reservation.infra.event;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.homa.ie.events.CustomerProfileChangedIE;
+import com.homa.ie.events.NoShowConfirmedIE;
 import com.homa.ie.events.PaymentConfirmedIE;
+import com.homa.ie.events.ProviderSuspendedIE;
 import com.homa.ie.events.ProviderCalendarSyncedIE;
 import com.homa.ie.events.ProviderTermsChangedIE;
 import com.homa.ie.port.IntegrationEvent;
@@ -37,7 +39,7 @@ class ReservationEventListenersTest {
         ProcessedMessageStore processed = new ProcessedMessageStore(JdbcClient.create(dataSource), SettableClock.atStart());
         transaction = new TransactionTemplate(new DataSourceTransactionManager(dataSource));
         listeners = new ReservationEventListeners(
-                processed, handled::add, handled::add, handled::add, handled::add);
+                processed, handled::add, handled::add, handled::add, handled::add, handled::add, handled::add);
     }
 
     private static PaymentConfirmedIE payment() {
@@ -156,5 +158,27 @@ class ReservationEventListenersTest {
         });
 
         assertThat(handled).containsExactly(payment(), terms(), calendar(), profile());
+    }
+
+    @Test
+    @Tag("REPORT-6")
+    void aConfirmedNoShowIsHandedToItsHandlerOnce() {
+        NoShowConfirmedIE confirmed = new NoShowConfirmedIE("e-5", AT, "reservation-1", "PROVIDER");
+
+        listeners.on(confirmed);
+        listeners.on(confirmed);
+
+        assertThat(handled).containsExactly(confirmed);
+    }
+
+    @Test
+    @Tag("REPORT-11")
+    void aSuspensionIsHandedToItsHandlerOnce() {
+        ProviderSuspendedIE suspended = new ProviderSuspendedIE("e-6", AT, "kemas-home", "Two no-shows");
+
+        listeners.on(suspended);
+        listeners.on(suspended);
+
+        assertThat(handled).containsExactly(suspended);
     }
 }

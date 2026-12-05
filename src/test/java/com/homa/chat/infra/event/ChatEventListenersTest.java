@@ -45,7 +45,8 @@ class ChatEventListenersTest {
     }
 
     private static ReservationRequestedIE requested() {
-        return new ReservationRequestedIE("e-1", AT, "reservation-1", "aisyah-1", "kemas-home", AT, AT, AT);
+        return new ReservationRequestedIE("e-1", AT, "reservation-1", "aisyah-1", "GOOGLE:google-customer", "kemas-home",
+                "GOOGLE:google-provider", AT, AT, AT);
     }
 
     private static ReservationEndedIE ended() {

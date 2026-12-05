@@ -1,6 +1,7 @@
 package com.homa.reservation.infra.persistent;
 
 import com.homa.reservation.domain.EndCause;
+import com.homa.reservation.domain.ProviderId;
 import com.homa.reservation.domain.Reservation;
 import com.homa.reservation.domain.ReservationId;
 import com.homa.reservation.domain.ReservationStatus;
@@ -60,6 +61,15 @@ public final class JdbcReservations implements ReservationRepository {
                         + "AND c.job_end + ((c.completion_reminder_minutes ->> r.reminders_sent)::int * INTERVAL '1 minute') <= :now "
                         + "ORDER BY c.job_end, r.id")
                 .param("now", Rows.utc(now))
+                .query((rs, row) -> reservation(rs))
+                .list();
+    }
+
+    @Override
+    public List<Reservation> findOpenOfProvider(ProviderId provider) {
+        return jdbc.sql(SELECT + "WHERE r.status IN ('REQUESTED', 'RESERVED') AND c.provider_id = :provider "
+                        + "ORDER BY c.job_start, r.id")
+                .param("provider", provider.value())
                 .query((rs, row) -> reservation(rs))
                 .list();
     }

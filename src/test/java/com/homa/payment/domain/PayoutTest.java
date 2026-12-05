@@ -231,6 +231,30 @@ class PayoutTest {
     }
 
     @Test
+    @Tag("REPORT-7")
+    void aPayoutIsCancelledWhenItsCompletedReservationIsCancelled() {
+        Payout payout = aisyahsJob();
+
+        payout.cancel();
+
+        assertThat(payout.status()).isEqualTo(PayoutStatus.CANCELLED);
+        assertThat(payout.amountToSend(SUNDAY_14_00, VERIFIED)).isEmpty();
+        assertThatThrownBy(payout::sent).isInstanceOf(PaymentRuleViolation.class);
+    }
+
+    @Test
+    @Tag("REPORT-7")
+    void aPayoutThatWasSentCannotBeCancelled() {
+        Payout payout = aisyahsJob();
+        payout.sent();
+
+        assertThatThrownBy(payout::cancel)
+                .isInstanceOf(PaymentRuleViolation.class)
+                .hasMessage("A payout that was sent cannot be cancelled");
+        assertThat(payout.status()).isEqualTo(PayoutStatus.RELEASED);
+    }
+
+    @Test
     @Tag("PAID-6")
     void failedTransferIsRetriedOnce() {
         Payout payout = aisyahsJob();

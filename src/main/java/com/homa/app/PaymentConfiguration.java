@@ -2,6 +2,7 @@ package com.homa.app;
 
 import com.homa.payment.infra.event.OutboxPaymentIEPublisher;
 import com.homa.payment.infra.event.PaymentEventListeners;
+import com.homa.payment.infra.persistent.JdbcOpenReports;
 import com.homa.payment.infra.persistent.JdbcPayments;
 import com.homa.payment.infra.persistent.JdbcPayoutAccounts;
 import com.homa.payment.infra.persistent.JdbcPayouts;
@@ -20,6 +21,8 @@ import com.homa.payment.usecase.ie.HandleCheckoutRejectedIE;
 import com.homa.payment.usecase.ie.HandleCheckoutStartedIE;
 import com.homa.payment.usecase.ie.ExecuteMoneyOutcome;
 import com.homa.payment.usecase.ie.HandlePayoutAccountChangedIE;
+import com.homa.payment.usecase.ie.HandleReportOpenedIE;
+import com.homa.payment.usecase.ie.HandleReportResolvedIE;
 import com.homa.payment.usecase.ie.HandleReservationCompletedIE;
 import com.homa.payment.usecase.port.in.CheckoutPayer;
 import com.homa.payment.usecase.port.in.CheckoutRejectedIEHandler;
@@ -27,9 +30,12 @@ import com.homa.payment.usecase.port.in.CheckoutStartedIEHandler;
 import com.homa.payment.usecase.port.in.PaymentConfirmationRecorder;
 import com.homa.payment.usecase.port.in.PayoutAccountChangedIEHandler;
 import com.homa.payment.usecase.port.in.PayoutReleaser;
+import com.homa.payment.usecase.port.in.ReportOpenedIEHandler;
+import com.homa.payment.usecase.port.in.ReportResolvedIEHandler;
 import com.homa.payment.usecase.port.in.ReservationCompletedIEHandler;
 import com.homa.payment.usecase.port.in.ReservationEndedIEHandler;
 import com.homa.payment.usecase.port.in.TransferRetrier;
+import com.homa.payment.usecase.port.out.OpenReports;
 import com.homa.payment.usecase.port.out.PaymentIEPublisher;
 import com.homa.payment.usecase.port.out.PaymentRepository;
 import com.homa.payment.usecase.port.out.PayoutAccountRepository;
@@ -140,15 +146,34 @@ class PaymentConfiguration implements WebMvcConfigurer {
             TransactionalUsecases transaction,
             PaymentRepository payments,
             PaymentGatewayClient gateway,
-            PayoutRepository payouts) {
+            PayoutRepository payouts,
+            OpenReports openReports) {
         return transaction.wrap(
-                ReservationEndedIEHandler.class, new ExecuteMoneyOutcome(payments, gateway, payouts));
+                ReservationEndedIEHandler.class, new ExecuteMoneyOutcome(payments, gateway, payouts, openReports));
     }
 
     @Bean
     ReservationCompletedIEHandler reservationCompletedIEHandler(
-            TransactionalUsecases transaction, PayoutRepository payouts) {
-        return transaction.wrap(ReservationCompletedIEHandler.class, new HandleReservationCompletedIE(payouts));
+            TransactionalUsecases transaction, PayoutRepository payouts, OpenReports openReports) {
+        return transaction.wrap(
+                ReservationCompletedIEHandler.class, new HandleReservationCompletedIE(payouts, openReports));
+    }
+
+    @Bean
+    OpenReports openReports(JdbcClient jdbc) {
+        return new JdbcOpenReports(jdbc);
+    }
+
+    @Bean
+    ReportOpenedIEHandler reportOpenedIEHandler(
+            TransactionalUsecases transaction, OpenReports openReports, PayoutRepository payouts) {
+        return transaction.wrap(ReportOpenedIEHandler.class, new HandleReportOpenedIE(openReports, payouts));
+    }
+
+    @Bean
+    ReportResolvedIEHandler reportResolvedIEHandler(
+            TransactionalUsecases transaction, OpenReports openReports, PayoutRepository payouts) {
+        return transaction.wrap(ReportResolvedIEHandler.class, new HandleReportResolvedIE(openReports, payouts));
     }
 
     @Bean
@@ -184,9 +209,18 @@ class PaymentConfiguration implements WebMvcConfigurer {
             CheckoutRejectedIEHandler checkoutRejected,
             ReservationEndedIEHandler reservationEnded,
             ReservationCompletedIEHandler reservationCompleted,
-            PayoutAccountChangedIEHandler payoutAccountChanged) {
+            PayoutAccountChangedIEHandler payoutAccountChanged,
+            ReportOpenedIEHandler reportOpened,
+            ReportResolvedIEHandler reportResolved) {
         return new PaymentEventListeners(
-                processed, checkoutStarted, checkoutRejected, reservationEnded, reservationCompleted, payoutAccountChanged);
+                processed,
+                checkoutStarted,
+                checkoutRejected,
+                reservationEnded,
+                reservationCompleted,
+                payoutAccountChanged,
+                reportOpened,
+                reportResolved);
     }
 
     @Bean

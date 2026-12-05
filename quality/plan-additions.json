@@ -57,6 +57,17 @@
       "Message": "CHAT-2: what is said in a chat, with its author, words, optional photo and time.",
       "Party": "CHAT-1: the two sides of a chat, the customer and the provider, so a message says who wrote it.",
       "ProviderId": "CHAT-1: names the provider a chat is with, as Provider announces it."
+    },
+    "support": {
+      "CustomerId": "The customer of a reservation, as Reservation announces it; Support checks a filer is that customer.",
+      "ProviderId": "The provider of a reservation, as Reservation announces it; a Suspension is for one provider.",
+      "ReportId": "The ID of the Report aggregate; the plan names the aggregate but not its ID type.",
+      "Party": "REPORT-2: the two sides of a reservation, customer and provider, who file and answer reports.",
+      "ReportCategory": "REPORT-2: the plan's five categories, each with the side that may file it.",
+      "ReportStatus": "The plan gives a Report the status Open or Resolved; this names them.",
+      "Location": "REPORT-5, REPORT-8: where a photo was taken, which the plan asks for with a photo.",
+      "ReservationFacts": "The plan's read model: parties, job time, Protection Window and ended-before-start, from Reservation events (REPORT-1).",
+      "SupportRuleViolation": "The blueprint puts a context's domain exceptions in domain/exception."
     }
   }
 }

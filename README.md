@@ -25,6 +25,8 @@ src/main/java/com/homa/
   customer/                  the Customer context (slice 2): a customer's profile, home address, photo and terms acceptance
   reservation/               the Reservation context (slices 2 and 3): checkout, reservation, completing a job, and the provider and customer schedules
   payment/                   the Payment context (slices 2 and 3): the payment held for a checkout, its refunds, and the provider's payout
+  chat/                      the Chat context (slice 5): Enquiry and reservation chats, read-only after the Protection Window
+  support/                   the Support context (slice 6): reports, Support's decisions, suspending a provider
   app/                       composition root: HomaApplication, wiring, the outbox relay, GET /health
   ...                        the other six contexts are added slice by slice, each with domain, usecase and infra
 src/main/resources/db/migration/   Flyway migrations: V1 outbox, V2 provider, V3 and V4 customer, V5 reservation, V6 payment, V7 reservation completion, V8 payout
@@ -147,6 +149,23 @@ open or read-only; its agents are the emails in `homa.chat.support-agents`, or P
 is not set. Chat learns who is who from `CustomerProfileChangedIE` and `ProviderTermsChangedIE`, and an Enquiry can only be
 started with a provider that can be reserved.
 
+### Reports and suspension
+
+The customer or the provider of a reservation reports it with `POST /reservations/{reservationId}/reports`, body
+`{"category": "DAMAGE", "description": "...", "photo": "...", "latitude": 2.9, "longitude": 101.7}` (the photo and location are
+optional, except for a Customer No Show). The categories are `DAMAGE`, `MISCONDUCT`, `OTHER`, `PROVIDER_NO_SHOW` (customer only)
+and `CUSTOMER_NO_SHOW` (provider only). A report can be made from the job start until the Protection Window ends; it holds the
+payout while it is open. The other side answers with `POST /reports/{reportId}/answers`.
+
+Support agents (emails in `homa.support.support-agents` (and `homa.reservation.support-agents` for the completion photos), or Provider's `homa.provider.support-agents` when that is not set) decide:
+`POST /support/reports/{reportId}/resolution` closes a report and frees the payout (an `OTHER` report moves no money);
+`POST /support/reports/{reportId}/no-show` confirms a no-show (a confirmed Provider No Show refunds the customer in full, even
+after the job was marked Completed; a confirmed Customer No Show pays the provider RM70 and refunds RM150 of RM220);
+`GET /support/providers/{providerId}` shows the provider's cancellations and no-shows;
+`PUT` and `DELETE /support/providers/{providerId}/suspension` suspend and lift. A suspended provider cannot be reserved, and its
+open reservations are stopped with a full refund. `GET /support/reservations/{reservationId}/completion-photos` reads the
+after-photos as evidence. A payout that was already released cannot be cancelled.
+
 ## Rules and tests
 
 Every rule ID on the features page is tested by at least one test tagged with it, such as `@Tag("CHANGE-5")`.
@@ -182,5 +201,5 @@ domain.
 | 3 | Job done and paid: provider marks the job Completed with an after-photo, reminders, payout after the Protection Window with the 15.5% fee | Done |
 | 4 | Change or cancel: cancellation quote, customer and provider cancellation with the Money outcomes, provider closes the account | Done |
 | 5 | Chat: Enquiry and reservation chats, read-only rules, Support reads chats as evidence | Done |
-| 6 | Report and suspension | Not started |
+| 6 | Report and suspension: either party reports, Support resolves, confirms a no-show or suspends a provider; a report holds the payout, a no-show refunds, a suspension refunds and cancels | Done |
 | 7 | Rate Homa and compliance | Not started |

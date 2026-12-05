@@ -17,6 +17,7 @@ import com.homa.reservation.domain.ReservationStatus;
 import com.homa.reservation.domain.Scenes;
 import com.homa.reservation.usecase.dto.AcceptReservationRequest;
 import com.homa.reservation.usecase.exception.CheckoutNotFound;
+import com.homa.reservation.usecase.exception.CustomerNotRegistered;
 import com.homa.reservation.usecase.ie.HandlePaymentConfirmedIE;
 import java.time.Duration;
 import java.time.LocalTime;
@@ -319,6 +320,19 @@ class HandlePaymentConfirmedIETest {
         assertThatThrownBy(() -> world.paymentIsConfirmed("no-such-checkout"))
                 .isInstanceOf(CheckoutNotFound.class)
                 .hasMessage("There is no checkout no-such-checkout");
+    }
+
+    @Test
+    @Tag("RES-8")
+    void aPaymentForACustomerHomaDoesNotKnowIsAProblemToLookInto() {
+        String checkoutId = world.theCustomerStartsHerCheckout().checkoutId();
+        world.customerProfiles.forget(Scenes.aisyah().id());
+
+        assertThatThrownBy(() -> world.paymentIsConfirmed(checkoutId))
+                .isInstanceOf(CustomerNotRegistered.class)
+                .hasMessage("There is no customer " + Scenes.aisyah().id().value());
+        assertThat(world.reservations.count()).isZero();
+        assertThat(rejections()).isEmpty();
     }
 
     @Test

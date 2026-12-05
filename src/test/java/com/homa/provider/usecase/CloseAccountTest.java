@@ -31,7 +31,8 @@ class CloseAccountTest {
 
     private void theCustomersSaturdayReservationIsMade(ProviderId kemasHome, String reservationId) {
         world.reservationRequested.handle(new ReservationRequestedIE(
-                "e-" + reservationId, AT, reservationId, "aisyah-1", kemasHome.value(), AT, AT, AT));
+                "e-" + reservationId, AT, reservationId, "aisyah-1", "GOOGLE:google-customer", kemasHome.value(),
+                "GOOGLE:google-provider", AT, AT, AT));
     }
 
     private void theCustomersReservationEnds(ProviderId kemasHome, String reservationId) {

@@ -226,6 +226,7 @@ class CalendarSyncTest {
                 new com.homa.provider.domain.SignInSubject(com.homa.provider.domain.SignInProvider.APPLE, "other"),
                 List.of(),
                 null,
+                false,
                 false);
         world.providers.save(other);
         CalendarSync otherSync = CalendarSync.notConnected(other.id());

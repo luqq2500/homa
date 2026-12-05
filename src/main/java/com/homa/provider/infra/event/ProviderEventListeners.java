@@ -1,8 +1,12 @@
 package com.homa.provider.infra.event;
 
+import com.homa.ie.events.ProviderSuspendedIE;
+import com.homa.ie.events.ProviderSuspensionLiftedIE;
 import com.homa.ie.events.ReservationCompletedIE;
 import com.homa.ie.events.ReservationEndedIE;
 import com.homa.ie.events.ReservationRequestedIE;
+import com.homa.provider.usecase.port.in.ProviderSuspendedIEHandler;
+import com.homa.provider.usecase.port.in.ProviderSuspensionLiftedIEHandler;
 import com.homa.provider.usecase.port.in.ReservationCompletedIEHandler;
 import com.homa.provider.usecase.port.in.ReservationEndedIEHandler;
 import com.homa.provider.usecase.port.in.ReservationRequestedIEHandler;
@@ -19,16 +23,22 @@ public class ProviderEventListeners {
     private final ReservationRequestedIEHandler reservationRequested;
     private final ReservationEndedIEHandler reservationEnded;
     private final ReservationCompletedIEHandler reservationCompleted;
+    private final ProviderSuspendedIEHandler providerSuspended;
+    private final ProviderSuspensionLiftedIEHandler suspensionLifted;
 
     public ProviderEventListeners(
             ProcessedMessageStore processed,
             ReservationRequestedIEHandler reservationRequested,
             ReservationEndedIEHandler reservationEnded,
-            ReservationCompletedIEHandler reservationCompleted) {
+            ReservationCompletedIEHandler reservationCompleted,
+            ProviderSuspendedIEHandler providerSuspended,
+            ProviderSuspensionLiftedIEHandler suspensionLifted) {
         this.processed = processed;
         this.reservationRequested = reservationRequested;
         this.reservationEnded = reservationEnded;
         this.reservationCompleted = reservationCompleted;
+        this.providerSuspended = providerSuspended;
+        this.suspensionLifted = suspensionLifted;
     }
 
     @EventListener
@@ -49,6 +59,20 @@ public class ProviderEventListeners {
     public void on(ReservationCompletedIE event) {
         if (processed.firstTime(event.eventId(), "provider:ReservationCompletedIE")) {
             reservationCompleted.handle(event);
+        }
+    }
+
+    @EventListener
+    public void on(ProviderSuspendedIE event) {
+        if (processed.firstTime(event.eventId(), "provider:ProviderSuspendedIE")) {
+            providerSuspended.handle(event);
+        }
+    }
+
+    @EventListener
+    public void on(ProviderSuspensionLiftedIE event) {
+        if (processed.firstTime(event.eventId(), "provider:ProviderSuspensionLiftedIE")) {
+            suspensionLifted.handle(event);
         }
     }
 }

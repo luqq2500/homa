@@ -1,5 +1,6 @@
 package com.homa.reservation.usecase.port.out;
 
+import com.homa.reservation.domain.ProviderId;
 import com.homa.reservation.domain.Reservation;
 import com.homa.reservation.domain.ReservationId;
 import java.time.Instant;
@@ -24,4 +25,10 @@ public interface ReservationRepository {
      * to send (HANDLE-4). Whether a reminder is due is the reservation's to say.
      */
     List<Reservation> findOverdueForCompletion(Instant now);
+
+    /**
+     * The Requested and Reserved reservations of a provider, whatever their job time: the ones a suspension ends
+     * (REPORT-11).
+     */
+    List<Reservation> findOpenOfProvider(ProviderId provider);
 }

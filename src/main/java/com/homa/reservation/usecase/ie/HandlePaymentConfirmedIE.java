@@ -4,6 +4,7 @@ import com.homa.ie.events.CheckoutRejectedIE;
 import com.homa.ie.events.PaymentConfirmedIE;
 import com.homa.ie.events.ReservationRequestedIE;
 import com.homa.reservation.domain.Checkout;
+import com.homa.reservation.domain.CustomerProfile;
 import com.homa.reservation.domain.CustomerSchedule;
 import com.homa.reservation.domain.ProviderSchedule;
 import com.homa.reservation.domain.ProviderTerms;
@@ -14,6 +15,7 @@ import com.homa.reservation.domain.ReservationStatus;
 import com.homa.reservation.domain.exception.CannotReserve;
 import com.homa.reservation.usecase.ReservationNotices;
 import com.homa.reservation.usecase.exception.CheckoutNotFound;
+import com.homa.reservation.usecase.exception.CustomerNotRegistered;
 import com.homa.reservation.usecase.port.in.PaymentConfirmedIEHandler;
 import com.homa.reservation.usecase.port.out.CheckoutRepository;
 import com.homa.reservation.usecase.port.out.CustomerProfileRepository;
@@ -37,6 +39,7 @@ public final class HandlePaymentConfirmedIE implements PaymentConfirmedIEHandler
 
     private final CheckoutRepository checkouts;
     private final ReservationRepository reservations;
+    private final CustomerProfileRepository customers;
     private final ProviderTermsRepository providers;
     private final ProviderScheduleRepository providerSchedules;
     private final CustomerScheduleRepository customerSchedules;
@@ -56,6 +59,7 @@ public final class HandlePaymentConfirmedIE implements PaymentConfirmedIEHandler
             Clock clock) {
         this.checkouts = checkouts;
         this.reservations = reservations;
+        this.customers = customers;
         this.providers = providers;
         this.providerSchedules = providerSchedules;
         this.customerSchedules = customerSchedules;
@@ -83,6 +87,8 @@ public final class HandlePaymentConfirmedIE implements PaymentConfirmedIEHandler
     private void reserve(Checkout checkout, PaymentConfirmedIE event) {
         ProviderTerms provider = providers.find(checkout.providerId())
                 .orElseThrow(() -> new CannotReserve(RejectionReason.NOT_RESERVABLE, "Homa no longer knows this provider"));
+        CustomerProfile customer = customers.find(checkout.customerId())
+                .orElseThrow(() -> new CustomerNotRegistered("There is no customer " + checkout.customerId().value()));
         Reservation reservation = Reservation.request(checkout, provider, event.confirmedAt());
         ProviderSchedule providerSchedule = providerSchedules.load(checkout.providerId());
         providerSchedule.claim(checkout.id(), checkout.job(), checkout.terms().buffer());
@@ -96,7 +102,9 @@ public final class HandlePaymentConfirmedIE implements PaymentConfirmedIEHandler
                 clock.instant(),
                 checkout.id().value(),
                 checkout.customerId().value(),
+                customer.account(),
                 checkout.providerId().value(),
+                provider.providerAccount(),
                 checkout.job().start(),
                 checkout.job().end(),
                 reservation.protectionWindow().end()));

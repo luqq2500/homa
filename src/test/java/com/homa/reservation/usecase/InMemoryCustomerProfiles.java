@@ -26,4 +26,8 @@ final class InMemoryCustomerProfiles implements CustomerProfileRepository {
     public void save(CustomerProfile profile) {
         stored.put(profile.id(), profile);
     }
+
+    void forget(CustomerId customerId) {
+        stored.remove(customerId);
+    }
 }

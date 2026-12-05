@@ -15,6 +15,8 @@ import com.homa.payment.usecase.ie.HandleCheckoutRejectedIE;
 import com.homa.payment.usecase.ie.HandleCheckoutStartedIE;
 import com.homa.payment.usecase.ie.ExecuteMoneyOutcome;
 import com.homa.payment.usecase.ie.HandlePayoutAccountChangedIE;
+import com.homa.payment.usecase.ie.HandleReportOpenedIE;
+import com.homa.payment.usecase.ie.HandleReportResolvedIE;
 import com.homa.payment.usecase.ie.HandleReservationCompletedIE;
 import com.homa.testsupport.SettableClock;
 import java.time.Instant;
@@ -36,6 +38,7 @@ final class PaymentWorld {
     final RecordingRefunds refunds = new RecordingRefunds();
     final RecordingPaymentIEPublisher publisher = new RecordingPaymentIEPublisher();
     final InMemoryPayouts payouts = new InMemoryPayouts();
+    final InMemoryOpenReports openReports = new InMemoryOpenReports();
     final InMemoryPayoutAccounts accounts = new InMemoryPayoutAccounts();
     final ScriptedTransfers transfers = new ScriptedTransfers();
 
@@ -43,8 +46,10 @@ final class PaymentWorld {
     final CustomerPayCheckout pay = new CustomerPayCheckout(payments, gateway);
     final RecordPaymentConfirmation record = new RecordPaymentConfirmation(payments, refunds, publisher, clock);
     final HandleCheckoutRejectedIE checkoutRejected = new HandleCheckoutRejectedIE(payments, refunds);
-    final ExecuteMoneyOutcome reservationEnded = new ExecuteMoneyOutcome(payments, refunds, payouts);
-    final HandleReservationCompletedIE reservationCompleted = new HandleReservationCompletedIE(payouts);
+    final ExecuteMoneyOutcome reservationEnded = new ExecuteMoneyOutcome(payments, refunds, payouts, openReports);
+    final HandleReservationCompletedIE reservationCompleted = new HandleReservationCompletedIE(payouts, openReports);
+    final HandleReportOpenedIE reportOpened = new HandleReportOpenedIE(openReports, payouts);
+    final HandleReportResolvedIE reportResolved = new HandleReportResolvedIE(openReports, payouts);
     final HandlePayoutAccountChangedIE payoutAccountChanged = new HandlePayoutAccountChangedIE(accounts);
     final ReleaseDuePayouts release = new ReleaseDuePayouts(payouts, accounts, transfers, clock);
     final RetryFailedTransfer retry = new RetryFailedTransfer(payouts, accounts, transfers, clock);
@@ -101,6 +106,18 @@ final class PaymentWorld {
     /** Aisyah's reservation was completed, and Kemas Home earned the whole RM220. */
     void theProviderCompletesTheCustomersJob() {
         theProviderCompletesTheJob(TOTAL);
+    }
+
+    /** Support announces report {@code reportId} about Aisyah's reservation, now. */
+    void aReportIsOpened(String reportId) {
+        reportOpened.handle(new com.homa.ie.events.ReportOpenedIE(
+                UUID.randomUUID().toString(), clock.instant(), reportId, CHECKOUT));
+    }
+
+    /** Support announces that report {@code reportId} is resolved, now. */
+    void aReportIsResolved(String reportId) {
+        reportResolved.handle(new com.homa.ie.events.ReportResolvedIE(
+                UUID.randomUUID().toString(), clock.instant(), reportId, CHECKOUT));
     }
 
     /** The Provider context says Kemas Home's payout account is {@code reference}, verified or not, as of now. */

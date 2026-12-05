@@ -4,10 +4,14 @@ import com.homa.provider.infra.event.ProviderEventListeners;
 import com.homa.provider.infra.persistent.JdbcOpenReservations;
 import com.homa.provider.usecase.CustomerFindProviders;
 import com.homa.provider.usecase.ProviderCloseAccount;
+import com.homa.provider.usecase.ie.HandleProviderSuspendedIE;
+import com.homa.provider.usecase.ie.HandleProviderSuspensionLiftedIE;
 import com.homa.provider.usecase.ie.HandleReservationCompletedIE;
 import com.homa.provider.usecase.ie.HandleReservationEndedIE;
 import com.homa.provider.usecase.ie.HandleReservationRequestedIE;
 import com.homa.provider.usecase.port.in.ProviderCloser;
+import com.homa.provider.usecase.port.in.ProviderSuspendedIEHandler;
+import com.homa.provider.usecase.port.in.ProviderSuspensionLiftedIEHandler;
 import com.homa.provider.usecase.port.in.ReservationCompletedIEHandler;
 import com.homa.provider.usecase.port.in.ReservationEndedIEHandler;
 import com.homa.provider.usecase.port.in.ReservationRequestedIEHandler;
@@ -346,12 +350,27 @@ class ProviderConfiguration {
     }
 
     @Bean
+    ProviderSuspendedIEHandler providerSuspendedIEHandler(
+            TransactionalUsecases transaction, ProviderRepository providers, ProviderAnnouncer announcer) {
+        return transaction.wrap(ProviderSuspendedIEHandler.class, new HandleProviderSuspendedIE(providers, announcer));
+    }
+
+    @Bean
+    ProviderSuspensionLiftedIEHandler providerSuspensionLiftedIEHandler(
+            TransactionalUsecases transaction, ProviderRepository providers, ProviderAnnouncer announcer) {
+        return transaction.wrap(
+                ProviderSuspensionLiftedIEHandler.class, new HandleProviderSuspensionLiftedIE(providers, announcer));
+    }
+
+    @Bean
     ProviderEventListeners providerEventListeners(
             ProcessedMessageStore processed,
             ReservationRequestedIEHandler requested,
             ReservationEndedIEHandler ended,
-            ReservationCompletedIEHandler completed) {
-        return new ProviderEventListeners(processed, requested, ended, completed);
+            ReservationCompletedIEHandler completed,
+            ProviderSuspendedIEHandler suspended,
+            ProviderSuspensionLiftedIEHandler suspensionLifted) {
+        return new ProviderEventListeners(processed, requested, ended, completed, suspended, suspensionLifted);
     }
 
     @Bean
