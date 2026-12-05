@@ -5,12 +5,20 @@ contexts, aggregates, value objects, use cases and integration events exist, and
 ([`docs/homa-mvp-features.md`](docs/homa-mvp-features.md)) says what each of the 81 rules means. Do not add, rename or move
 anything the plan names without saying so, and do not add what it does not name without declaring why.
 
+Two skills live in the repository, in `.github/skills/`, so every contributor and every session has them:
+
+- [`homa-backend-development-plan`](.github/skills/homa-backend-development-plan/SKILL.md): where the plan and the features
+  page are, how to read them for a slice, and what to run before the slice is done.
+- [`backend-module-discipline`](.github/skills/backend-module-discipline/SKILL.md): which layer owns each class (domain,
+  usecase, infra, kernel, ie), the placement tests, the quality gates and the final self-check.
+
 ## Before a slice starts
 
 1. Read the slice's row in the plan's "Build slices" table, and every section it touches: "Domain model per context",
    "Use cases per context", "Integration events", "Bounded contexts and rule ownership".
-2. Invoke the `anthropic-skills:backend-module-discipline` skill. Do its Step 0 for every class you are about to write:
-   which layer owns it, why (the placement tests), and what must not be in that layer.
+2. Read `.github/skills/backend-module-discipline/SKILL.md` (or invoke the `backend-module-discipline` skill where it is
+   installed). Do its Step 0 for every class you are about to write: which layer owns it, why (the placement tests), and
+   what must not be in that layer.
 3. Use the plan's names for aggregates, use cases (`CheckoutStarter` → `CustomerStartCheckout`) and events. If the plan
    and the skill's examples disagree on a name, the plan wins.
 

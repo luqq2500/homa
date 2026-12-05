@@ -115,7 +115,8 @@ with `test`, or has such a capital run. Anything under "Not in the MVP" stays ou
 The plan is the contract. Before a slice starts, read its sections of
 [`docs/homa-mvp-backend-development-plan.md`](docs/homa-mvp-backend-development-plan.md): the aggregates and value
 objects of each context's domain, the use cases, the integration events and the rules the slice delivers. Build what the
-plan names, in the layer it names. Before the slice is called done, run `python3 tools/plan_check.py`; CI runs it on
+plan names, in the layer it names, applying the module discipline. Both the plan and the discipline are skills in
+[`.github/skills/`](.github/skills/). Before the slice is called done, run `python3 tools/plan_check.py`; CI runs it on
 every push.
 
 The check fails when the code has a context, an integration event or a domain type that the plan does not name. A type
