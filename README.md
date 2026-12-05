@@ -50,6 +50,9 @@ Reports: `target/site/jacoco/` (coverage) and `target/pit-reports/` (mutation).
 Testcontainers. The database is configured from outside the application with `SPRING_DATASOURCE_URL`,
 `SPRING_DATASOURCE_USERNAME` and `SPRING_DATASOURCE_PASSWORD`, and Flyway migrates it at startup.
 
+When a context gets its first class, add its package to PIT's `targetClasses` and `targetTests` in `pom.xml`. The gate
+script fails if one is missing.
+
 ## Events
 
 A context publishes an event through `shared.outbox.OutboxPublisher` from its `infra/event` publisher, inside the
@@ -57,9 +60,6 @@ transaction that changed the state. The event is written to the outbox with the 
 once the transaction commits. The relay in `app/` retries anything still undelivered every minute. A context's
 listener, also in `infra/event`, calls `ProcessedMessageStore.firstTime(eventId, consumer)` before it calls the handler,
 in the handler's transaction, so a replay changes nothing.
-
-When a context gets its first class, add its package to PIT's `targetClasses` and `targetTests` in `pom.xml`. The gate
-script fails if one is missing.
 
 ## Rules and tests
 
