@@ -1,0 +1,49 @@
+package com.homa.provider.usecase;
+
+import com.homa.provider.domain.Provider;
+import com.homa.provider.domain.ProviderId;
+import com.homa.provider.domain.SignInSubject;
+import com.homa.provider.usecase.port.out.ProviderRepository;
+import java.util.Collection;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+/** Keeps a copy of what is saved and hands out a fresh copy, as a database does, so an unsaved change is lost. */
+final class InMemoryProviders implements ProviderRepository {
+
+    private final Map<ProviderId, Provider> stored = new LinkedHashMap<>();
+
+    @Override
+    public Optional<Provider> findById(ProviderId id) {
+        return Optional.ofNullable(stored.get(id)).map(InMemoryProviders::copy);
+    }
+
+    @Override
+    public Optional<Provider> findBySignInSubject(SignInSubject subject) {
+        return stored.values().stream()
+                .filter(provider -> provider.signInSubject().equals(subject))
+                .findFirst()
+                .map(InMemoryProviders::copy);
+    }
+
+    @Override
+    public List<Provider> findAllById(Collection<ProviderId> ids) {
+        return ids.stream().filter(stored::containsKey).map(id -> copy(stored.get(id))).toList();
+    }
+
+    @Override
+    public void save(Provider provider) {
+        stored.put(provider.id(), copy(provider));
+    }
+
+    int count() {
+        return stored.size();
+    }
+
+    private static Provider copy(Provider p) {
+        return Provider.restore(
+                p.id(), p.name(), p.ownerId(), p.signInSubject(), p.helpers(), p.payoutAccount().orElse(null));
+    }
+}

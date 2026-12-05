@@ -1,0 +1,48 @@
+package com.homa.provider.usecase;
+
+import com.homa.provider.domain.Person;
+import com.homa.provider.domain.PersonId;
+import com.homa.provider.domain.PhotoRef;
+import com.homa.provider.domain.Provider;
+import com.homa.provider.usecase.dto.ReplaceProfilePhotoRequest;
+import com.homa.provider.usecase.dto.ReplaceProfilePhotoResponse;
+import com.homa.provider.usecase.exception.PersonNotFound;
+import com.homa.provider.usecase.port.in.ProfilePhotoReplacer;
+import com.homa.provider.usecase.port.out.IdentityVerificationService;
+import com.homa.provider.usecase.port.out.PersonRepository;
+
+/** A new face photo replaces the old one only once the verification service confirms it is the same face (SETUP-4). */
+public final class PersonReplaceProfilePhoto implements ProfilePhotoReplacer {
+
+    private final SignedInOwners owners;
+    private final PersonRepository persons;
+    private final IdentityVerificationService verification;
+
+    public PersonReplaceProfilePhoto(
+            SignedInOwners owners, PersonRepository persons, IdentityVerificationService verification) {
+        this.owners = owners;
+        this.persons = persons;
+        this.verification = verification;
+    }
+
+    @Override
+    public ReplaceProfilePhotoResponse replace(ReplaceProfilePhotoRequest request) {
+        Provider provider = owners.providerOf(request.signInProvider(), request.signInSubject());
+        PersonId personId = new PersonId(request.personId());
+        if (!provider.includes(personId)) {
+            throw new PersonNotFound("That person is not on this provider's team");
+        }
+        Person person = persons.findById(personId).orElseThrow(() -> new PersonNotFound("That person is not known"));
+        PhotoRef photo = new PhotoRef(request.photoKey());
+
+        person.proposePhoto(photo);
+        boolean verified = verification.faceMatches(person.identityNumber(), photo);
+        if (verified) {
+            person.approvePendingPhoto();
+        } else {
+            person.rejectPendingPhoto();
+        }
+        persons.save(person);
+        return new ReplaceProfilePhotoResponse(verified);
+    }
+}

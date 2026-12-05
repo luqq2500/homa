@@ -1,0 +1,123 @@
+package com.homa.provider.usecase;
+
+import com.homa.provider.domain.CheckBuilder;
+import com.homa.provider.domain.Presets;
+import com.homa.provider.domain.ProviderId;
+import com.homa.provider.usecase.dto.AddHelperRequest;
+import com.homa.provider.usecase.dto.ChangePayoutAccountRequest;
+import com.homa.provider.usecase.dto.EditOfferingRequest;
+import com.homa.provider.usecase.dto.OnboardProviderRequest;
+import com.homa.provider.usecase.dto.OnboardProviderResponse;
+import com.homa.provider.usecase.port.in.CalendarConnector;
+import com.homa.provider.usecase.port.in.HelperAdder;
+import com.homa.provider.usecase.port.in.HelperDeactivator;
+import com.homa.provider.usecase.port.in.HelperReactivator;
+import com.homa.provider.usecase.port.in.HelperRemover;
+import com.homa.provider.usecase.port.in.IdentityNumberRevealer;
+import com.homa.provider.usecase.port.in.OfferingEditor;
+import com.homa.provider.usecase.port.in.OwnerHelperJoiner;
+import com.homa.provider.usecase.port.in.PayoutAccountChanger;
+import com.homa.provider.usecase.port.in.ProfilePhotoReplacer;
+import com.homa.provider.usecase.port.in.ProviderCalendarSyncer;
+import com.homa.provider.usecase.port.in.ProviderFinder;
+import com.homa.provider.usecase.port.in.ProviderOnboarder;
+import com.homa.provider.usecase.port.in.ProviderPageViewer;
+import com.homa.provider.usecase.port.in.WorkingHoursSetter;
+import com.homa.testsupport.SettableClock;
+import java.time.Duration;
+import java.util.Set;
+
+/**
+ * Homa's provider context with every port faked in memory, and the people of the example setup: Azman owns Kemas
+ * Home and signs in with Google; Siti and Nurul are his helpers.
+ */
+final class ProviderWorld {
+
+    static final String GOOGLE = "GOOGLE";
+    static final String AZMAN = "google-azman";
+
+    final SettableClock clock = SettableClock.atStart();
+    final InMemoryProviders providers = new InMemoryProviders();
+    final InMemoryPersons persons = new InMemoryPersons();
+    final InMemoryOfferings offerings = new InMemoryOfferings();
+    final InMemoryCalendars calendars = new InMemoryCalendars();
+    final FakeIdentityVerification verification = new FakeIdentityVerification();
+    final FakePayoutVerifier payoutVerifier = new FakePayoutVerifier();
+    final FakeCalendarReader calendarReader = new FakeCalendarReader();
+    final RecordingNotifier notifier = new RecordingNotifier();
+    final RecordingPublisher events = new RecordingPublisher();
+    final Presets presets = new Presets(
+            Set.of("kitchen cleaning", "laundry folding", "bathroom cleaning", "deep cleaning"),
+            Set.of("vacuum cleaner", "mop"),
+            Set.of("Salak Tinggi", "Cyberjaya", "Putrajaya", "Shah Alam"));
+
+    private final SignedInOwners owners = new SignedInOwners(providers);
+    private final PersonVerifier personVerifier = new PersonVerifier(verification, persons, clock);
+    private final ProviderAnnouncer announcer = new ProviderAnnouncer(offerings, events, clock);
+
+    final ProviderOnboarder onboarder = new OwnerOnboardProvider(providers, personVerifier);
+    final HelperAdder helperAdder = new OwnerAddHelper(owners, personVerifier, providers, announcer);
+    final OwnerHelperJoiner helperJoiner = new OwnerJoinAsHelper(owners, providers, announcer);
+    final HelperDeactivator helperDeactivator = new OwnerDeactivateHelper(owners, providers, announcer);
+    final HelperReactivator helperReactivator = new OwnerReactivateHelper(owners, providers, announcer);
+    final HelperRemover helperRemover = new OwnerRemoveHelper(owners, providers, announcer);
+    final ProfilePhotoReplacer photoReplacer = new PersonReplaceProfilePhoto(owners, persons, verification);
+    final OfferingEditor offeringEditor = new OwnerEditOffering(owners, offerings, () -> presets, announcer);
+    final WorkingHoursSetter workingHoursSetter = new OwnerSetWorkingHours(owners, offerings, announcer);
+    final CalendarConnector calendarConnector = new OwnerConnectCalendar(owners, calendarReader, calendars);
+    final ProviderCalendarSyncer calendarSyncer = new SyncProviderCalendars(
+            calendars, providers, calendarReader, notifier, announcer, clock, Duration.ofDays(60));
+    final PayoutAccountChanger payoutAccountChanger =
+            new OwnerChangePayoutAccount(owners, persons, payoutVerifier, providers, notifier, announcer);
+    final IdentityNumberRevealer identityNumberRevealer = new SupportRevealIdentityNumber(persons, clock);
+    final ProviderFinder providerFinder = new HomeownerFindProviders(offerings, providers);
+    final ProviderPageViewer providerPageViewer = new HomeownerViewProviderPage(providers, offerings);
+
+    /** Azman verifies with his MyKad and opens Kemas Home. */
+    OnboardProviderResponse azmanOpensKemasHome() {
+        verification.finished("v-azman", CheckBuilder.azman().build());
+        return onboarder.onboard(new OnboardProviderRequest(GOOGLE, AZMAN, "Kemas Home", "v-azman"));
+    }
+
+    /** Azman adds Siti, who is verified on his phone. Returns her person ID. */
+    String azmanAddsSiti() {
+        verification.finished("v-siti", CheckBuilder.siti().build());
+        return helperAdder.add(new AddHelperRequest(GOOGLE, AZMAN, "v-siti")).personId();
+    }
+
+    /** Azman adds Nurul. Returns her person ID. */
+    String azmanAddsNurul() {
+        verification.finished("v-nurul", CheckBuilder.nurul().build());
+        return helperAdder.add(new AddHelperRequest(GOOGLE, AZMAN, "v-nurul")).personId();
+    }
+
+    void azmanVerifiesHisBankAccount() {
+        payoutAccountChanger.change(new ChangePayoutAccountRequest(GOOGLE, AZMAN, "maybank"));
+    }
+
+    /** Kemas Home's offering: RM25 per helper per hour, RM20 travel, Request, in Salak Tinggi, Cyberjaya, Putrajaya. */
+    EditOfferingRequest kemasHomeOffering() {
+        return new EditOfferingRequest(
+                GOOGLE,
+                AZMAN,
+                Set.of("kitchen cleaning", "laundry folding", "bathroom cleaning"),
+                Set.of("vacuum cleaner"),
+                Set.of("Salak Tinggi", "Cyberjaya", "Putrajaya"),
+                2_500,
+                2_000,
+                "REQUEST",
+                null,
+                null,
+                null,
+                null);
+    }
+
+    /** Kemas Home is live: Azman is verified, his bank account is verified, Siti is added and the offering is set. */
+    ProviderId kemasHomeGoesLive() {
+        OnboardProviderResponse opened = azmanOpensKemasHome();
+        azmanVerifiesHisBankAccount();
+        azmanAddsSiti();
+        offeringEditor.edit(kemasHomeOffering());
+        return new ProviderId(opened.providerId());
+    }
+}

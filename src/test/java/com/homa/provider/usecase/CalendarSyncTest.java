@@ -1,0 +1,214 @@
+package com.homa.provider.usecase;
+
+import static com.homa.provider.usecase.ProviderWorld.AZMAN;
+import static com.homa.provider.usecase.ProviderWorld.GOOGLE;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.homa.ie.events.ProviderCalendarSyncedIE;
+import com.homa.kernel.TimeInterval;
+import com.homa.provider.domain.CalendarConnection;
+import com.homa.provider.domain.CalendarSync;
+import com.homa.provider.domain.PersonId;
+import com.homa.provider.domain.Provider;
+import com.homa.provider.domain.ProviderId;
+import com.homa.provider.usecase.dto.ConnectCalendarRequest;
+import com.homa.provider.usecase.exception.ProviderNotFound;
+import java.time.Duration;
+import java.time.Instant;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+
+class CalendarSyncTest {
+
+    private static final TimeInterval TUESDAY_AFTERNOON =
+            new TimeInterval(Instant.parse("2026-12-08T06:00:00Z"), Instant.parse("2026-12-08T08:00:00Z"));
+    private static final TimeInterval THURSDAY_MORNING =
+            new TimeInterval(Instant.parse("2026-12-10T01:00:00Z"), Instant.parse("2026-12-10T03:00:00Z"));
+
+    private final ProviderWorld world = new ProviderWorld();
+    private ProviderId kemasHome;
+    private PersonId azman;
+
+    private void azmanConnects(String code) {
+        world.calendarConnector.connect(new ConnectCalendarRequest(GOOGLE, AZMAN, code));
+    }
+
+    private void kemasHomeIsLive() {
+        kemasHome = world.kemasHomeGoesLive();
+        azman = world.providers.findById(kemasHome).orElseThrow().ownerId();
+    }
+
+    private CalendarSync sync() {
+        return world.calendars.findByProviderId(kemasHome).orElseThrow();
+    }
+
+    @Test
+    @Tag("OFFER-4")
+    void azmanConnectsHisExternalCalendar() {
+        kemasHomeIsLive();
+
+        azmanConnects("google-cal");
+
+        assertThat(sync().connections()).containsExactly(new CalendarConnection("cal-google-cal"));
+    }
+
+    @Test
+    @Tag("OFFER-4")
+    void azmanConnectsASecondCalendarAndKeepsTheFirst() {
+        kemasHomeIsLive();
+        azmanConnects("google-cal");
+
+        azmanConnects("outlook-cal");
+
+        assertThat(sync().connections())
+                .containsExactly(new CalendarConnection("cal-google-cal"), new CalendarConnection("cal-outlook-cal"));
+    }
+
+    @Test
+    @Tag("OFFER-4")
+    void onlyAnOwnerWithAProviderCanConnectACalendar() {
+        assertThatThrownBy(() -> world.calendarConnector.connect(new ConnectCalendarRequest(GOOGLE, "nobody", "x")))
+                .isInstanceOf(ProviderNotFound.class);
+    }
+
+    @Test
+    @Tag("OFFER-4")
+    void aSyncedTuesdayAppointmentBlocksThatTime() {
+        kemasHomeIsLive();
+        azmanConnects("google-cal");
+        world.calendarReader.busyIn("google-cal", TUESDAY_AFTERNOON);
+
+        world.calendarSyncer.syncAll();
+
+        assertThat(sync().busy()).containsExactly(TUESDAY_AFTERNOON);
+        assertThat(sync().lastSyncedAt()).contains(world.clock.instant());
+        ProviderCalendarSyncedIE event = world.events.last(ProviderCalendarSyncedIE.class);
+        assertThat(event.providerId()).isEqualTo(kemasHome.value());
+        assertThat(event.busy()).containsExactly(TUESDAY_AFTERNOON);
+        assertThat(event.occurredAt()).isEqualTo(world.clock.instant());
+        assertThat(event.eventId()).isNotBlank();
+    }
+
+    @Test
+    @Tag("OFFER-4")
+    void everyCalendarOfTheProviderIsReadForTheNextSixtyDays() {
+        kemasHomeIsLive();
+        azmanConnects("google-cal");
+        azmanConnects("outlook-cal");
+        world.calendarReader.busyIn("google-cal", TUESDAY_AFTERNOON);
+        world.calendarReader.busyIn("outlook-cal", THURSDAY_MORNING);
+
+        world.calendarSyncer.syncAll();
+
+        assertThat(sync().busy()).containsExactlyInAnyOrder(TUESDAY_AFTERNOON, THURSDAY_MORNING);
+        assertThat(world.calendarReader.windowsRead())
+                .containsOnly(new TimeInterval(world.clock.instant(), world.clock.instant().plus(Duration.ofDays(60))))
+                .hasSize(2);
+    }
+
+    @Test
+    @Tag("OFFER-4")
+    void aProviderWithNoCalendarIsNotSynced() {
+        kemasHomeIsLive();
+
+        world.calendarSyncer.syncAll();
+
+        assertThat(world.calendarReader.windowsRead()).isEmpty();
+        assertThat(world.events.of(ProviderCalendarSyncedIE.class)).isEmpty();
+    }
+
+    @Test
+    @Tag("OFFER-4")
+    void aSyncThatChangesNothingTellsNoOne() {
+        kemasHomeIsLive();
+        azmanConnects("google-cal");
+        world.calendarReader.busyIn("google-cal", TUESDAY_AFTERNOON);
+        world.calendarSyncer.syncAll();
+
+        world.clock.advance(Duration.ofMinutes(5));
+        world.calendarSyncer.syncAll();
+
+        assertThat(world.events.of(ProviderCalendarSyncedIE.class)).hasSize(1);
+        assertThat(sync().lastSyncedAt()).contains(world.clock.instant());
+    }
+
+    @Test
+    @Tag("OFFER-4")
+    void aSyncThatFreesTimeTellsReservationToo() {
+        kemasHomeIsLive();
+        azmanConnects("google-cal");
+        world.calendarReader.busyIn("google-cal", TUESDAY_AFTERNOON);
+        world.calendarSyncer.syncAll();
+
+        world.calendarReader.busyIn("google-cal");
+        world.calendarSyncer.syncAll();
+
+        assertThat(world.events.of(ProviderCalendarSyncedIE.class)).hasSize(2);
+        assertThat(world.events.last(ProviderCalendarSyncedIE.class).busy()).isEmpty();
+    }
+
+    @Test
+    @Tag("OFFER-5")
+    void whenSyncFailsTheLastSyncedCalendarStaysInUseAndTheOwnerIsTold() {
+        kemasHomeIsLive();
+        azmanConnects("google-cal");
+        world.calendarReader.busyIn("google-cal", TUESDAY_AFTERNOON);
+        world.calendarSyncer.syncAll();
+        world.calendarReader.goesDown("google-cal");
+        world.clock.advance(Duration.ofMinutes(5));
+
+        world.calendarSyncer.syncAll();
+
+        assertThat(sync().busy()).containsExactly(TUESDAY_AFTERNOON);
+        assertThat(sync().failing()).isTrue();
+        assertThat(world.notifier.calendarFailures()).containsExactly(azman);
+        assertThat(world.events.of(ProviderCalendarSyncedIE.class)).hasSize(1);
+    }
+
+    @Test
+    @Tag("OFFER-5")
+    void theOwnerIsToldOnceWhileTheFailureLastsAndAgainAfterItRecoversAndFailsAgain() {
+        kemasHomeIsLive();
+        azmanConnects("google-cal");
+        world.calendarReader.goesDown("google-cal");
+
+        world.calendarSyncer.syncAll();
+        world.calendarSyncer.syncAll();
+        assertThat(world.notifier.calendarFailures()).hasSize(1);
+
+        world.calendarReader.comesBack("google-cal");
+        world.calendarSyncer.syncAll();
+        assertThat(sync().failing()).isFalse();
+
+        world.calendarReader.goesDown("google-cal");
+        world.calendarSyncer.syncAll();
+        assertThat(world.notifier.calendarFailures()).hasSize(2);
+    }
+
+    @Test
+    @Tag("OFFER-5")
+    void aFailedSyncOfOneProviderDoesNotStopTheOthers() {
+        kemasHomeIsLive();
+        azmanConnects("google-cal");
+        world.calendarReader.goesDown("google-cal");
+        // A second provider that syncs fine.
+        Provider other = Provider.restore(
+                ProviderId.generate(),
+                "Other Home",
+                azman,
+                new com.homa.provider.domain.SignInSubject(com.homa.provider.domain.SignInProvider.APPLE, "other"),
+                java.util.List.of(),
+                null);
+        world.providers.save(other);
+        CalendarSync otherSync = CalendarSync.notConnected(other.id());
+        otherSync.connect(new CalendarConnection("cal-other"));
+        world.calendars.save(otherSync);
+        world.calendarReader.busyIn("other", THURSDAY_MORNING);
+
+        world.calendarSyncer.syncAll();
+
+        assertThat(world.calendars.findByProviderId(other.id()).orElseThrow().busy()).containsExactly(THURSDAY_MORNING);
+        assertThat(sync().failing()).isTrue();
+    }
+}

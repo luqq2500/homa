@@ -352,6 +352,22 @@ class ProviderTest {
     }
 
     @Test
+    @Tag("TEAM-1")
+    void theOwnerAndEveryoneOnTheTeamBelongToTheProviderButARemovedHelperDoesNot() {
+        Provider kemasHome = kemasHomeOnTheMap();
+        kemasHome.addHelper(nurul);
+        kemasHome.deactivateHelper(nurul);
+
+        assertThat(kemasHome.includes(azman.id())).isTrue();
+        assertThat(kemasHome.includes(siti)).isTrue();
+        assertThat(kemasHome.includes(nurul)).isTrue();
+        assertThat(kemasHome.includes(PersonId.generate())).isFalse();
+
+        kemasHome.removeHelper(nurul);
+        assertThat(kemasHome.includes(nurul)).isFalse();
+    }
+
+    @Test
     void theTeamListCannotBeUsedToChangeTheTeam() {
         Provider kemasHome = kemasHomeOnTheMap();
 

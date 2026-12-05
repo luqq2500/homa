@@ -177,10 +177,12 @@
                     <targetClasses>
                         <param>com.homa.kernel.*</param>
                         <param>com.homa.provider.domain.*</param>
+                        <param>com.homa.provider.usecase.*</param>
                     </targetClasses>
                     <targetTests>
                         <param>com.homa.kernel.*</param>
                         <param>com.homa.provider.domain.*</param>
+                        <param>com.homa.provider.usecase.*</param>
                     </targetTests>
                     <excludedTestClasses>
                         <param>*ArchitectureTest</param>

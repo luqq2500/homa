@@ -112,6 +112,12 @@ public final class Provider {
         this.payoutAccount = payoutAccount.asVerified();
     }
 
+    /** Whether the person is the owner or on the team, active or not. A removed helper is no longer part of it. */
+    public boolean includes(PersonId person) {
+        HelperStatus status = helpers.get(person);
+        return ownerId.equals(person) || (status != null && status != HelperStatus.REMOVED);
+    }
+
     public boolean reservable() {
         return payoutAccount != null && payoutAccount.verified() && activeHelperCount() > 0;
     }

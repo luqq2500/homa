@@ -4,7 +4,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 
 /** Builds the identity checks the tests need. The default is Azman, who passes. */
-record CheckBuilder(
+public record CheckBuilder(
         boolean passed,
         String name,
         IdentityNumber number,
@@ -14,10 +14,10 @@ record CheckBuilder(
         boolean agreed,
         Instant at) {
 
-    static final LocalDate TODAY = LocalDate.of(2026, 12, 5);
-    static final Instant NOW = Instant.parse("2026-12-05T02:00:00Z");
+    public static final LocalDate TODAY = LocalDate.of(2026, 12, 5);
+    public static final Instant NOW = Instant.parse("2026-12-05T02:00:00Z");
 
-    static CheckBuilder azman() {
+    public static CheckBuilder azman() {
         return new CheckBuilder(
                 true,
                 "Azman",
@@ -29,7 +29,7 @@ record CheckBuilder(
                 NOW);
     }
 
-    static CheckBuilder siti() {
+    public static CheckBuilder siti() {
         return new CheckBuilder(
                 true,
                 "Siti",
@@ -41,31 +41,43 @@ record CheckBuilder(
                 NOW);
     }
 
-    CheckBuilder failed() {
+    public static CheckBuilder nurul() {
+        return new CheckBuilder(
+                true,
+                "Nurul",
+                new IdentityNumber("990909-10-1111"),
+                LocalDate.of(1999, 9, 9),
+                Residency.CITIZEN,
+                new PhotoRef("photos/nurul-1"),
+                true,
+                NOW);
+    }
+
+    public CheckBuilder failed() {
         return new CheckBuilder(false, name, number, dateOfBirth, residency, photo, agreed, at);
     }
 
-    CheckBuilder named(String newName) {
+    public CheckBuilder named(String newName) {
         return new CheckBuilder(passed, newName, number, dateOfBirth, residency, photo, agreed, at);
     }
 
-    CheckBuilder bornOn(LocalDate newDate) {
+    public CheckBuilder bornOn(LocalDate newDate) {
         return new CheckBuilder(passed, name, number, newDate, residency, photo, agreed, at);
     }
 
-    CheckBuilder residing(Residency newResidency) {
+    public CheckBuilder residing(Residency newResidency) {
         return new CheckBuilder(passed, name, number, dateOfBirth, newResidency, photo, agreed, at);
     }
 
-    CheckBuilder withoutAgreeingToThePrivacyNotice() {
+    public CheckBuilder withoutAgreeingToThePrivacyNotice() {
         return new CheckBuilder(passed, name, number, dateOfBirth, residency, photo, false, at);
     }
 
-    IdentityCheck build() {
+    public IdentityCheck build() {
         return new IdentityCheck(passed, name, number, dateOfBirth, residency, photo, agreed, at);
     }
 
-    Person verifiedPerson() {
+    public Person verifiedPerson() {
         return Person.verify(PersonId.generate(), build(), TODAY);
     }
 }
