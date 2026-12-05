@@ -1,10 +1,20 @@
 package com.homa.app;
 
 import com.homa.testsupport.RunningHoma;
+import com.homa.testsupport.RunningHoma.Response;
 import com.homa.testsupport.StubGateway;
 import com.homa.testsupport.TestSignIn;
+import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
+import java.time.DayOfWeek;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.HexFormat;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
 
 /**
  * The application as the API tests see it: Google's keys, the identity, payment and calendar gateways all stand-ins,
@@ -47,6 +57,8 @@ final class HomaApp implements AutoCloseable {
         payments.answersWith("/payout-accounts/check", request -> request.contains("tok_azman")
                 ? "{\"accountReference\": \"acct_maybank\", \"holderMatches\": true}"
                 : "{\"accountReference\": \"acct_other\", \"holderMatches\": false}");
+        payments.answers("/payments/start", 200, "{\"paymentUrl\": \"https://pay.example/checkout\"}");
+        payments.answers("/payments/refund", 200, "{\"refunded\": true}");
         calendar.answers("/calendars/connect", 200, "{\"calendarReference\": \"cal_azman\"}");
         calendar.answers("/calendars/busy", 200, "{\"busy\": []}");
         homa = RunningHoma.start(keys, identity, payments, calendar);
@@ -99,6 +111,64 @@ final class HomaApp implements AutoCloseable {
                 .asString();
         homa.put("/provider/offering", azman(), kemasHomeOffering());
         return providerId;
+    }
+
+    /**
+     * Kemas Home as a customer finds it on a Saturday: opened, offering set, bank account verified, Siti added and
+     * Saturday working hours from 08:00 to 17:00. Returns its provider ID.
+     */
+    String openKemasHomeOnSaturdays() {
+        String providerId = openKemasHome();
+        homa.put("/provider/payout-account", azman(), BANK_ACCOUNT);
+        homa.post("/provider/team/helpers", azman(), "{\"verificationId\": \"v-siti\"}");
+        homa.put(
+                "/provider/working-hours",
+                azman(),
+                "{\"days\": [{\"dayOfWeek\": \"SATURDAY\", \"from\": \"08:00\", \"to\": \"17:00\"}]}");
+        return providerId;
+    }
+
+    /** The first Saturday at least three days from now in Malaysia, so a reservation has notice and a long deadline. */
+    static LocalDate nextSaturday() {
+        LocalDate day = LocalDate.now(ZoneId.of("Asia/Kuala_Lumpur")).plusDays(3);
+        while (day.getDayOfWeek() != DayOfWeek.SATURDAY) {
+            day = day.plusDays(1);
+        }
+        return day;
+    }
+
+    /** A checkout for kitchen cleaning at Kemas Home on {@code date}, from {@code start}, for {@code minutes} and one helper. */
+    static String checkoutAt(String providerId, LocalDate date, String start, int minutes) {
+        return """
+                {"providerId": "%s", "jobs": ["kitchen cleaning"], "date": "%s", "startTime": "%s",
+                 "minutes": %d, "helpers": 1}""".formatted(providerId, date, start, minutes);
+    }
+
+    /** The payment gateway tells Homa that {@code paymentReference} paid {@code checkoutId}, signed the way it signs. */
+    Response paymentIsConfirmed(String paymentReference, String checkoutId) {
+        String body = """
+                {"paymentReference": "%s", "checkoutId": "%s", "confirmedAt": "%s"}"""
+                .formatted(paymentReference, checkoutId, Instant.now());
+        return homa.post("/payments/confirmations", "X-Homa-Signature", "sha256=" + sign(body), body);
+    }
+
+    /** What the gateway signs {@code body} with: HMAC-SHA256 of it under the secret it shares with Homa, in hex. */
+    static String sign(String body) {
+        try {
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec(RunningHoma.PAYMENT_WEBHOOK_SECRET.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+            return HexFormat.of().formatHex(mac.doFinal(body.getBytes(StandardCharsets.UTF_8)));
+        } catch (GeneralSecurityException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** How many times the payment gateway was asked to send {@code paymentReference} back. */
+    long refundsOf(String paymentReference) {
+        return payments.received().stream()
+                .filter(request -> request.path().equals("/payments/refund"))
+                .filter(request -> request.body().contains("\"" + paymentReference + "\""))
+                .count();
     }
 
     @Override

@@ -23,6 +23,7 @@ public final class RunningHoma implements AutoCloseable {
 
     public static final String SUPPORT_EMAIL = "support@homa.test";
     public static final String TERMS_VERSION = "2026-12";
+    public static final String PAYMENT_WEBHOOK_SECRET = "whsec-test-secret";
 
     /** What the application answered. */
     public record Response(int status, String body) {
@@ -55,6 +56,8 @@ public final class RunningHoma implements AutoCloseable {
                         "--spring.datasource.hikari.connection-timeout=2000",
                         "--homa.provider.identity-number-key=" + key,
                         "--homa.customer.terms-version=" + TERMS_VERSION,
+                        "--homa.payment.webhook-secret=" + PAYMENT_WEBHOOK_SECRET,
+                        "--homa.reservation.expiry-delay=PT1H",
                         "--homa.provider.support-agents=" + SUPPORT_EMAIL,
                         "--homa.provider.calendar-sync-delay=PT1H",
                         "--homa.signin.google.audience=" + TestSignIn.CLIENT,
@@ -99,15 +102,27 @@ public final class RunningHoma implements AutoCloseable {
     }
 
     public Response put(String path, String token, String json) {
-        return send("PUT", path, token, json);
+        return send("PUT", path, token, json, null, null);
+    }
+
+    /** A POST that carries one more header, such as the signature the payment gateway puts on a confirmation. */
+    public Response post(String path, String header, String headerValue, String json) {
+        return send("POST", path, null, json, header, headerValue);
     }
 
     private Response send(String method, String path, String token, String json) {
+        return send(method, path, token, json, null, null);
+    }
+
+    private Response send(String method, String path, String token, String json, String header, String headerValue) {
         HttpRequest.Builder request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
                 .header("Content-Type", "application/json")
                 .method(method, json == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(json));
         if (token != null) {
             request.header("Authorization", "Bearer " + token);
+        }
+        if (header != null) {
+            request.header(header, headerValue);
         }
         try {
             HttpResponse<String> response = http.send(request.build(), HttpResponse.BodyHandlers.ofString());

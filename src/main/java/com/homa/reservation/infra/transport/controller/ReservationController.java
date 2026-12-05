@@ -68,22 +68,22 @@ public class ReservationController {
     }
 
     @GetMapping("/{reservationId}")
-    public ViewReservationResponse view(SignedInUser user, @PathVariable String reservationId) {
+    public ViewReservationResponse view(SignedInUser user, @PathVariable("reservationId") String reservationId) {
         return viewer.view(new ViewReservationRequest(user.account(), reservationId));
     }
 
     @PostMapping("/{reservationId}/accept")
-    public AcceptReservationResponse accept(SignedInUser user, @PathVariable String reservationId) {
+    public AcceptReservationResponse accept(SignedInUser user, @PathVariable("reservationId") String reservationId) {
         return acceptor.accept(new AcceptReservationRequest(user.account(), reservationId));
     }
 
     @PostMapping("/{reservationId}/decline")
-    public DeclineReservationResponse decline(SignedInUser user, @PathVariable String reservationId) {
+    public DeclineReservationResponse decline(SignedInUser user, @PathVariable("reservationId") String reservationId) {
         return decliner.decline(new DeclineReservationRequest(user.account(), reservationId));
     }
 
     @PostMapping("/{reservationId}/withdraw")
-    public WithdrawReservationResponse withdraw(SignedInUser user, @PathVariable String reservationId) {
+    public WithdrawReservationResponse withdraw(SignedInUser user, @PathVariable("reservationId") String reservationId) {
         return withdrawer.withdraw(new WithdrawReservationRequest(user.account(), reservationId));
     }
 }

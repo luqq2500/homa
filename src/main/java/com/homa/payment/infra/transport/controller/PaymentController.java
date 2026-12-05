@@ -34,7 +34,7 @@ public class PaymentController {
     }
 
     @PostMapping("/checkouts/{checkoutId}")
-    public PayCheckoutResponse pay(SignedInPayer payer, @PathVariable String checkoutId) {
+    public PayCheckoutResponse pay(SignedInPayer payer, @PathVariable("checkoutId") String checkoutId) {
         return this.payer.pay(new PayCheckoutRequest(payer.account(), checkoutId));
     }
 

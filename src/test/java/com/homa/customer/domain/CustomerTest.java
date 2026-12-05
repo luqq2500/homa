@@ -76,6 +76,14 @@ class CustomerTest {
 
     @Test
     @Tag("RES-1")
+    void aHomeAddressKeepsTheAddressTheCityAndTheArrivalNoteItWasGiven() {
+        assertThat(SALAK_TINGGI.address()).isEqualTo("12 Jalan Salak 3");
+        assertThat(SALAK_TINGGI.city()).isEqualTo("Salak Tinggi");
+        assertThat(SALAK_TINGGI.arrivalNote()).isEqualTo("Guardhouse: say unit B-12-3");
+    }
+
+    @Test
+    @Tag("RES-1")
     void aHomeAddressNeedsTheAddressItsCityAndAnArrivalNote() {
         assertThatIllegalArgumentException()
                 .isThrownBy(() -> new HomeAddress("", "Salak Tinggi", "Guardhouse"))
