@@ -12,6 +12,7 @@ import java.util.Base64;
 import java.util.List;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -95,7 +96,24 @@ public final class RunningHoma implements AutoCloseable {
                         + " AND tablename NOT IN ('preset', 'flyway_schema_history')")
                 .query(String.class)
                 .list();
-        jdbc.sql("TRUNCATE " + String.join(", ", tables) + " CASCADE").update();
+        truncateWithRetries(jdbc, "TRUNCATE " + String.join(", ", tables) + " CASCADE");
+    }
+
+    /**
+     * A schedule reading reservations at the same moment can deadlock with the truncate, and Postgres picks one of the two
+     * to fail. Truncating again is safe, so a test never fails because of it.
+     */
+    private static void truncateWithRetries(JdbcClient jdbc, String truncate) {
+        for (int attempt = 1; ; attempt++) {
+            try {
+                jdbc.sql(truncate).update();
+                return;
+            } catch (PessimisticLockingFailureException e) {
+                if (attempt == 5) {
+                    throw e;
+                }
+            }
+        }
     }
 
     public Response get(String path, String token) {
