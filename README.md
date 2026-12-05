@@ -23,17 +23,21 @@ src/main/java/com/homa/
   shared/push/               PushSender: tells a person something on their phone (logs only, until a service is chosen)
   provider/                  the Provider context (slice 1): domain, usecase and infra, with its own ie/events
   customer/                  the Customer context (slice 2): a customer's profile, home address, photo and terms acceptance
+  reservation/               the Reservation context (slice 2): checkout, reservation, and the provider and customer schedules
+  payment/                   the Payment context (slice 2): the payment held for a checkout, and its refunds
   app/                       composition root: HomaApplication, wiring, the outbox relay, GET /health
   ...                        the other six contexts are added slice by slice, each with domain, usecase and infra
-src/main/resources/db/migration/   Flyway migrations
+src/main/resources/db/migration/   Flyway migrations: V1 outbox, V2 provider, V3 and V4 customer, V5 reservation, V6 payment
 src/test/java/com/homa/
   testsupport/               a shared Postgres (Testcontainers), a settable clock, stand-in gateways and sign-in, the app running
   architecture/              the dependency allowlist (DependencyRules) and the ArchUnit rules that apply it
   sample/, other/            deliberately good and bad classes that prove the rules flag what they should
 tools/quality_gates.py       CRAP, mutation score per layer, ratchet
 tools/rule_tags.py           every rule is tested under its ID; the slices cover the features page
+tools/plan_check.py          contexts, integration events and domain types are the plan's
 quality/ratchet.json         last passing mutation score per layer
 quality/slices.json          the plan's build slices, with the rules each delivers
+quality/plan-additions.json  the domain types the plan does not name, each with its reason (tools/plan_check.py)
 docs/                        the features and the backend development plan
 ```
 
@@ -69,8 +73,10 @@ the feature that needs it is used. Settings are read from the environment (Sprin
 | `homa.provider.identity-number-key` | Required. Base64, at least 32 bytes. Encrypts the identity numbers and makes the hash that recognises a person. Losing it makes every stored number unreadable. |
 | `homa.provider.support-agents` | Support agents' emails, comma separated. Only they can read an identity number, and each read is recorded. |
 | `homa.signin.google.audience`, `homa.signin.apple.audience` | Homa's client ID with Google and with Apple. A sign-in with none configured is not accepted. |
-| `homa.gateway.identity.*`, `homa.gateway.payments.*`, `homa.gateway.calendar.*` | `url` and `api-key` of the gateway in front of each external service. The vendors are not chosen, so each gateway speaks a small JSON contract, described in the client's class comment under `provider/infra/transport/client`. |
+| `homa.gateway.identity.*`, `homa.gateway.payments.*`, `homa.gateway.calendar.*` | `url` and `api-key` of the gateway in front of each external service. The vendors are not chosen, so each gateway speaks a small JSON contract, described in the client's class comment under `provider/infra/transport/client` and `payment/infra/transport/client`. |
 | `homa.provider.calendar-sync-delay`, `homa.provider.calendar-horizon` | How often calendars are read (default 15 minutes) and how far ahead (default 60 days). |
+| `homa.payment.webhook-secret` | Required to take payments. The payment gateway signs every confirmation with it: HMAC-SHA256 of the exact request body, in hex, in the `X-Homa-Signature` header as `sha256=<hex>`. With none set, every confirmation is refused. |
+| `homa.reservation.expiry-delay` | How often requests no provider answered are looked for (default 1 minute). |
 | `homa.customer.terms-version` | Required once customers register. The version of the Terms of Service a customer agrees to; there is no default. |
 
 Every `usecase/port/in` bean is wrapped in a transaction in `app/` (`TransactionalUsecases`), because the usecase layer
@@ -83,6 +89,16 @@ transaction that changed the state. The event is written to the outbox with the 
 once the transaction commits. The relay in `app/` retries anything still undelivered every minute. A context's
 listener, also in `infra/event`, calls `ProcessedMessageStore.firstTime(eventId, consumer)` before it calls the handler,
 in the handler's transaction, so a replay changes nothing.
+
+## Payment confirmations
+
+The customer pays on a page the payment gateway opens (`POST /payments/checkouts/{checkoutId}` returns its URL). When the
+payment provider confirms, the gateway tells Homa with `POST /payments/confirmations`, body
+`{"paymentReference": "...", "checkoutId": "...", "confirmedAt": "2026-12-12T02:00:00Z"}`, signed as `homa.payment.webhook-secret`
+describes. The first confirmed payment of a checkout is held and makes the reservation Requested. Any other payment of the
+same checkout, or of a time another customer paid for first, is refunded in full at once. Telling Homa the same payment
+again changes nothing. The gateway refunds with `POST /payments/refund` and does not send the money twice for the same
+payment reference.
 
 ## Rules and tests
 
@@ -114,7 +130,7 @@ domain.
 |---|---|---|
 | 0 | Skeleton: Maven build, kernel, ArchUnit, PIT, CRAP gate, rule-tag check, CI, outbox and relay, health endpoint | Done |
 | 1 | Provider ready: sign-in, verified providers and helpers, offering, payout account, calendars, find and page | Done |
-| 2 | Reserve and pay | Not started |
+| 2 | Reserve and pay: customer registers, checkout, payment held, provider accepts, declines or expires, customer withdraws | Done |
 | 3 | Job done and paid | Not started |
 | 4 | Change or cancel | Not started |
 | 5 | Chat | Not started |
