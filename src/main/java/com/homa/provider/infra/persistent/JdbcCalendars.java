@@ -5,6 +5,7 @@ import com.homa.provider.domain.CalendarConnection;
 import com.homa.provider.domain.CalendarSync;
 import com.homa.provider.domain.ProviderId;
 import com.homa.provider.usecase.port.out.CalendarSyncRepository;
+import com.homa.shared.persistence.Rows;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.List;

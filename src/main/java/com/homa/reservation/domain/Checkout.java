@@ -70,8 +70,9 @@ public final class Checkout {
             int helpers,
             HomaValues homa,
             Instant now) {
-        Objects.requireNonNull(jobs, "jobs");
-        requireJobsTheProviderOffers(provider, jobs);
+        Texts.requirePresent(date, "The date");
+        Texts.requirePresent(startTime, "The start time");
+        requireJobsTheProviderOffers(provider, jobs == null ? Set.of() : jobs);
         if (!provider.reservable()) {
             throw new ReservationRuleViolation("This provider cannot be reserved right now");
         }

@@ -1,0 +1,265 @@
+package com.homa.app;
+
+import com.homa.reservation.infra.event.OutboxReservationIEPublisher;
+import com.homa.reservation.infra.event.ReservationEventListeners;
+import com.homa.reservation.infra.persistent.JdbcCheckouts;
+import com.homa.reservation.infra.persistent.JdbcCustomerProfiles;
+import com.homa.reservation.infra.persistent.JdbcCustomerSchedules;
+import com.homa.reservation.infra.persistent.JdbcProviderSchedules;
+import com.homa.reservation.infra.persistent.JdbcProviderTerms;
+import com.homa.reservation.infra.persistent.JdbcReservations;
+import com.homa.reservation.infra.security.SignedInUserResolver;
+import com.homa.reservation.infra.transport.ReservationExceptionHandler;
+import com.homa.reservation.infra.transport.controller.ReservationController;
+import com.homa.reservation.infra.transport.messaging.RequestExpirySchedule;
+import com.homa.reservation.usecase.CustomerStartCheckout;
+import com.homa.reservation.usecase.CustomerWithdrawReservation;
+import com.homa.reservation.usecase.ExpireUnansweredRequests;
+import com.homa.reservation.usecase.ProviderAcceptReservation;
+import com.homa.reservation.usecase.ProviderDeclineReservation;
+import com.homa.reservation.usecase.ViewReservation;
+import com.homa.reservation.usecase.ie.HandleCustomerProfileChangedIE;
+import com.homa.reservation.usecase.ie.HandlePaymentConfirmedIE;
+import com.homa.reservation.usecase.ie.HandleProviderCalendarSyncedIE;
+import com.homa.reservation.usecase.ie.HandleProviderTermsChangedIE;
+import com.homa.reservation.usecase.port.in.CheckoutStarter;
+import com.homa.reservation.usecase.port.in.CustomerProfileChangedIEHandler;
+import com.homa.reservation.usecase.port.in.PaymentConfirmedIEHandler;
+import com.homa.reservation.usecase.port.in.ProviderCalendarSyncedIEHandler;
+import com.homa.reservation.usecase.port.in.ProviderTermsChangedIEHandler;
+import com.homa.reservation.usecase.port.in.RequestExpirer;
+import com.homa.reservation.usecase.port.in.ReservationAcceptor;
+import com.homa.reservation.usecase.port.in.ReservationDecliner;
+import com.homa.reservation.usecase.port.in.ReservationViewer;
+import com.homa.reservation.usecase.port.in.ReservationWithdrawer;
+import com.homa.reservation.usecase.port.out.CheckoutRepository;
+import com.homa.reservation.usecase.port.out.CustomerProfileRepository;
+import com.homa.reservation.usecase.port.out.CustomerScheduleRepository;
+import com.homa.reservation.usecase.port.out.ProviderScheduleRepository;
+import com.homa.reservation.usecase.port.out.ProviderTermsRepository;
+import com.homa.reservation.usecase.port.out.ReservationIEPublisher;
+import com.homa.reservation.usecase.port.out.ReservationRepository;
+import com.homa.shared.outbox.OutboxPublisher;
+import com.homa.shared.outbox.ProcessedMessageStore;
+import com.homa.shared.security.SignInTokenVerifier;
+import java.time.Clock;
+import java.util.List;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.web.method.support.HandlerMethodArgumentResolver;
+import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+
+/**
+ * Wires the Reservation context: its stores, its event publisher, each usecase behind its {@code port/in} interface
+ * inside a transaction, the listeners for the events it consumes, the schedule that expires unanswered requests, and its
+ * REST API.
+ */
+@Configuration
+class ReservationConfiguration implements WebMvcConfigurer {
+
+    private final SignedInUserResolver signedIn;
+
+    ReservationConfiguration(SignedInUserResolver signedIn) {
+        this.signedIn = signedIn;
+    }
+
+    @Override
+    public void addArgumentResolvers(List<HandlerMethodArgumentResolver> resolvers) {
+        resolvers.add(signedIn);
+    }
+
+    @Bean
+    static SignedInUserResolver signedInUserResolver(SignInTokenVerifier verifier) {
+        return new SignedInUserResolver(verifier);
+    }
+
+    // Stores and events
+
+    @Bean
+    CustomerProfileRepository customerProfileRepository(JdbcClient jdbc) {
+        return new JdbcCustomerProfiles(jdbc);
+    }
+
+    @Bean
+    ProviderTermsRepository providerTermsRepository(JdbcClient jdbc) {
+        return new JdbcProviderTerms(jdbc);
+    }
+
+    @Bean
+    ProviderScheduleRepository providerScheduleRepository(JdbcClient jdbc) {
+        return new JdbcProviderSchedules(jdbc);
+    }
+
+    @Bean
+    CustomerScheduleRepository customerScheduleRepository(JdbcClient jdbc) {
+        return new JdbcCustomerSchedules(jdbc);
+    }
+
+    @Bean
+    CheckoutRepository checkoutRepository(JdbcClient jdbc) {
+        return new JdbcCheckouts(jdbc);
+    }
+
+    @Bean
+    ReservationRepository reservationRepository(JdbcClient jdbc) {
+        return new JdbcReservations(jdbc);
+    }
+
+    @Bean
+    ReservationIEPublisher reservationIEPublisher(OutboxPublisher outbox) {
+        return new OutboxReservationIEPublisher(outbox);
+    }
+
+    // Usecases
+
+    @Bean
+    CheckoutStarter checkoutStarter(
+            TransactionalUsecases transaction,
+            CustomerProfileRepository customers,
+            ProviderTermsRepository providers,
+            ProviderScheduleRepository providerSchedules,
+            CustomerScheduleRepository customerSchedules,
+            CheckoutRepository checkouts,
+            ReservationIEPublisher publisher,
+            Clock clock) {
+        return transaction.wrap(
+                CheckoutStarter.class,
+                new CustomerStartCheckout(
+                        customers, providers, providerSchedules, customerSchedules, checkouts, publisher, clock));
+    }
+
+    @Bean
+    ReservationAcceptor reservationAcceptor(
+            TransactionalUsecases transaction,
+            ReservationRepository reservations,
+            CustomerProfileRepository customers,
+            ProviderTermsRepository providers,
+            Clock clock) {
+        return transaction.wrap(
+                ReservationAcceptor.class, new ProviderAcceptReservation(reservations, customers, providers, clock));
+    }
+
+    @Bean
+    ReservationDecliner reservationDecliner(
+            TransactionalUsecases transaction,
+            ReservationRepository reservations,
+            CustomerProfileRepository customers,
+            ProviderTermsRepository providers,
+            ProviderScheduleRepository providerSchedules,
+            CustomerScheduleRepository customerSchedules,
+            ReservationIEPublisher publisher,
+            Clock clock) {
+        return transaction.wrap(
+                ReservationDecliner.class,
+                new ProviderDeclineReservation(
+                        reservations, customers, providers, providerSchedules, customerSchedules, publisher, clock));
+    }
+
+    @Bean
+    ReservationWithdrawer reservationWithdrawer(
+            TransactionalUsecases transaction,
+            ReservationRepository reservations,
+            CustomerProfileRepository customers,
+            ProviderTermsRepository providers,
+            ProviderScheduleRepository providerSchedules,
+            CustomerScheduleRepository customerSchedules,
+            ReservationIEPublisher publisher,
+            Clock clock) {
+        return transaction.wrap(
+                ReservationWithdrawer.class,
+                new CustomerWithdrawReservation(
+                        reservations, customers, providers, providerSchedules, customerSchedules, publisher, clock));
+    }
+
+    @Bean
+    RequestExpirer requestExpirer(
+            TransactionalUsecases transaction,
+            ReservationRepository reservations,
+            ProviderScheduleRepository providerSchedules,
+            CustomerScheduleRepository customerSchedules,
+            ReservationIEPublisher publisher,
+            Clock clock) {
+        return transaction.wrap(
+                RequestExpirer.class,
+                new ExpireUnansweredRequests(reservations, providerSchedules, customerSchedules, publisher, clock));
+    }
+
+    @Bean
+    ReservationViewer reservationViewer(
+            TransactionalUsecases transaction,
+            ReservationRepository reservations,
+            CustomerProfileRepository customers,
+            ProviderTermsRepository providers) {
+        return transaction.wrap(ReservationViewer.class, new ViewReservation(reservations, customers, providers));
+    }
+
+    // Events Reservation consumes
+
+    @Bean
+    PaymentConfirmedIEHandler paymentConfirmedIEHandler(
+            TransactionalUsecases transaction,
+            CheckoutRepository checkouts,
+            ReservationRepository reservations,
+            ProviderTermsRepository providers,
+            ProviderScheduleRepository providerSchedules,
+            CustomerScheduleRepository customerSchedules,
+            ReservationIEPublisher publisher,
+            Clock clock) {
+        return transaction.wrap(
+                PaymentConfirmedIEHandler.class,
+                new HandlePaymentConfirmedIE(
+                        checkouts, reservations, providers, providerSchedules, customerSchedules, publisher, clock));
+    }
+
+    @Bean
+    ProviderTermsChangedIEHandler providerTermsChangedIEHandler(
+            TransactionalUsecases transaction, ProviderTermsRepository terms, ProviderScheduleRepository schedules) {
+        return transaction.wrap(ProviderTermsChangedIEHandler.class, new HandleProviderTermsChangedIE(terms, schedules));
+    }
+
+    @Bean
+    ProviderCalendarSyncedIEHandler providerCalendarSyncedIEHandler(
+            TransactionalUsecases transaction, ProviderScheduleRepository schedules) {
+        return transaction.wrap(ProviderCalendarSyncedIEHandler.class, new HandleProviderCalendarSyncedIE(schedules));
+    }
+
+    @Bean
+    CustomerProfileChangedIEHandler customerProfileChangedIEHandler(
+            TransactionalUsecases transaction, CustomerProfileRepository customers) {
+        return transaction.wrap(CustomerProfileChangedIEHandler.class, new HandleCustomerProfileChangedIE(customers));
+    }
+
+    @Bean
+    ReservationEventListeners reservationEventListeners(
+            ProcessedMessageStore processed,
+            PaymentConfirmedIEHandler paymentConfirmed,
+            ProviderTermsChangedIEHandler providerTermsChanged,
+            ProviderCalendarSyncedIEHandler calendarSynced,
+            CustomerProfileChangedIEHandler customerProfileChanged) {
+        return new ReservationEventListeners(
+                processed, paymentConfirmed, providerTermsChanged, calendarSynced, customerProfileChanged);
+    }
+
+    // Delivery
+
+    @Bean
+    ReservationController reservationController(
+            CheckoutStarter checkoutStarter,
+            ReservationViewer viewer,
+            ReservationAcceptor acceptor,
+            ReservationDecliner decliner,
+            ReservationWithdrawer withdrawer) {
+        return new ReservationController(checkoutStarter, viewer, acceptor, decliner, withdrawer);
+    }
+
+    @Bean
+    ReservationExceptionHandler reservationExceptionHandler() {
+        return new ReservationExceptionHandler();
+    }
+
+    @Bean
+    RequestExpirySchedule requestExpirySchedule(RequestExpirer expirer) {
+        return new RequestExpirySchedule(expirer);
+    }
+}

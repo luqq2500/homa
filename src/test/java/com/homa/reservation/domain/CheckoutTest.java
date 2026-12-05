@@ -305,4 +305,27 @@ class CheckoutTest {
         assertThat(checkout.job().start()).isEqualTo(Instant.parse("2026-12-14T00:00:00Z"));
         assertThat(checkout.job().end()).isEqualTo(Instant.parse("2026-12-14T02:00:00Z"));
     }
+
+    @Test
+    @Tag("RES-3")
+    void aCheckoutWithoutADateOrAStartTimeIsNotStarted() {
+        assertThatThrownBy(() -> Checkout.start(
+                        ReservationId.generate(), aisyah(), KEMAS_HOME, KITCHEN_AND_LAUNDRY, null,
+                        LocalTime.of(10, 0), Duration.ofHours(4), 2, HomaValues.current(), MONDAY_20_00))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("The date is required");
+        assertThatThrownBy(() -> Checkout.start(
+                        ReservationId.generate(), aisyah(), KEMAS_HOME, KITCHEN_AND_LAUNDRY, SATURDAY,
+                        null, Duration.ofHours(4), 2, HomaValues.current(), MONDAY_20_00))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("The start time is required");
+    }
+
+    @Test
+    @Tag("RES-3")
+    void aCheckoutThatNamesNoJobsAtAllIsAskedToChooseOne() {
+        assertThatThrownBy(() -> checkout(KEMAS_HOME, null, LocalTime.of(10, 0), Duration.ofHours(4), 2, MONDAY_20_00))
+                .isInstanceOf(ReservationRuleViolation.class)
+                .hasMessage("Choose at least one job");
+    }
 }
