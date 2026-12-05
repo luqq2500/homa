@@ -174,9 +174,11 @@ class PaymentTest {
         assertThatIllegalArgumentException()
                 .isThrownBy(() -> Payment.expect(new CheckoutId("checkout-1"), AISYAH, Money.ofSen(0)))
                 .withMessage("A checkout to pay is for more than nothing");
-        assertThatIllegalArgumentException()
-                .isThrownBy(() -> Payment.expect(new CheckoutId("checkout-1"), " ", Money.ofRinggit(1)))
-                .withMessage("The customer's Google or Apple account is required");
+        for (String missing : new String[] {null, "", " "}) {
+            assertThatIllegalArgumentException()
+                    .isThrownBy(() -> Payment.expect(new CheckoutId("checkout-1"), missing, Money.ofRinggit(1)))
+                    .withMessage("The customer's Google or Apple account is required");
+        }
     }
 
     @Test

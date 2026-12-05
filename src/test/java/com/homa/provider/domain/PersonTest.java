@@ -281,9 +281,11 @@ class PersonTest {
         assertThatNullPointerException()
                 .isThrownBy(() -> Person.restore(null, "N", number, NOW, NOW, photo, null, List.of()))
                 .withMessage("id");
-        assertThatThrownBy(() -> Person.restore(id, " ", number, NOW, NOW, photo, null, List.of()))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("The name is required");
+        for (String missing : new String[] {null, "", " "}) {
+            assertThatThrownBy(() -> Person.restore(id, missing, number, NOW, NOW, photo, null, List.of()))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessage("The name is required");
+        }
         assertThatNullPointerException()
                 .isThrownBy(() -> Person.restore(id, "N", null, NOW, NOW, photo, null, List.of()))
                 .withMessage("identityNumber");

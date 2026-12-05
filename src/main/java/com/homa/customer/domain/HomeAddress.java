@@ -4,14 +4,15 @@ package com.homa.customer.domain;
 public record HomeAddress(String address, String city, String arrivalNote) {
 
     public HomeAddress {
-        if (address == null || address.isBlank()) {
-            throw new IllegalArgumentException("The home address is required");
+        address = required(address, "The home address");
+        city = required(city, "The city");
+        arrivalNote = required(arrivalNote, "The arrival note");
+    }
+
+    private static String required(String value, String name) {
+        if (value == null || value.isBlank()) {
+            throw new IllegalArgumentException(name + " is required");
         }
-        if (city == null || city.isBlank()) {
-            throw new IllegalArgumentException("The city is required");
-        }
-        if (arrivalNote == null || arrivalNote.isBlank()) {
-            throw new IllegalArgumentException("The arrival note is required");
-        }
+        return value;
     }
 }

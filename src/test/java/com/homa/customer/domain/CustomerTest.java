@@ -55,12 +55,14 @@ class CustomerTest {
     void aCustomerNeedsEveryDetailTheRuleAsksFor() {
         CustomerId id = CustomerId.generate();
 
-        assertThatIllegalArgumentException()
-                .isThrownBy(() -> Customer.register(id, "GOOGLE:1234", " ", SALAK_TINGGI, null, TERMS))
-                .withMessage("The name is required");
-        assertThatIllegalArgumentException()
-                .isThrownBy(() -> Customer.register(id, null, "Aisyah", SALAK_TINGGI, null, TERMS))
-                .withMessage("The Google or Apple account is required");
+        for (String missing : new String[] {null, "", " "}) {
+            assertThatIllegalArgumentException()
+                    .isThrownBy(() -> Customer.register(id, "GOOGLE:1234", missing, SALAK_TINGGI, null, TERMS))
+                    .withMessage("The name is required");
+            assertThatIllegalArgumentException()
+                    .isThrownBy(() -> Customer.register(id, missing, "Aisyah", SALAK_TINGGI, null, TERMS))
+                    .withMessage("The Google or Apple account is required");
+        }
         assertThatNullPointerException()
                 .isThrownBy(() -> Customer.register(id, "GOOGLE:1234", "Aisyah", null, null, TERMS))
                 .withMessage("address");

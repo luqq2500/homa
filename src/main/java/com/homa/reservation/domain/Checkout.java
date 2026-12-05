@@ -70,12 +70,7 @@ public final class Checkout {
             int helpers,
             HomaValues homa,
             Instant now) {
-        if (date == null) {
-            throw new IllegalArgumentException("The date is required");
-        }
-        if (startTime == null) {
-            throw new IllegalArgumentException("The start time is required");
-        }
+        requireADateAndAStartTime(date, startTime);
         requireJobsTheProviderOffers(provider, jobs == null ? Set.of() : jobs);
         if (!provider.reservable()) {
             throw new ReservationRuleViolation("This provider cannot be reserved right now");
@@ -111,6 +106,15 @@ public final class Checkout {
         notOffered.removeAll(provider.jobs());
         if (!notOffered.isEmpty()) {
             throw new ReservationRuleViolation("This provider does not offer " + String.join(", ", notOffered));
+        }
+    }
+
+    private static void requireADateAndAStartTime(LocalDate date, LocalTime startTime) {
+        if (date == null) {
+            throw new IllegalArgumentException("The date is required");
+        }
+        if (startTime == null) {
+            throw new IllegalArgumentException("The start time is required");
         }
     }
 

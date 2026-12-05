@@ -9,7 +9,7 @@ import com.homa.payment.usecase.exception.RefundNotInFull;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
-class HandleReservationEndedIETest {
+class ExecuteMoneyOutcomeTest {
 
     private final PaymentWorld world = new PaymentWorld();
 

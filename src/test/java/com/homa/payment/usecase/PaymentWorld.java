@@ -9,7 +9,7 @@ import com.homa.payment.domain.Payment;
 import com.homa.payment.usecase.dto.RecordPaymentConfirmationRequest;
 import com.homa.payment.usecase.ie.HandleCheckoutRejectedIE;
 import com.homa.payment.usecase.ie.HandleCheckoutStartedIE;
-import com.homa.payment.usecase.ie.HandleReservationEndedIE;
+import com.homa.payment.usecase.ie.ExecuteMoneyOutcome;
 import com.homa.testsupport.SettableClock;
 import java.util.UUID;
 
@@ -30,7 +30,7 @@ final class PaymentWorld {
     final CustomerPayCheckout pay = new CustomerPayCheckout(payments, gateway);
     final RecordPaymentConfirmation record = new RecordPaymentConfirmation(payments, refunds, publisher, clock);
     final HandleCheckoutRejectedIE checkoutRejected = new HandleCheckoutRejectedIE(payments, refunds);
-    final HandleReservationEndedIE reservationEnded = new HandleReservationEndedIE(payments, refunds);
+    final ExecuteMoneyOutcome reservationEnded = new ExecuteMoneyOutcome(payments, refunds);
 
     /** Aisyah's checkout of RM220 started. */
     void aisyahStartsHerCheckout() {

@@ -67,12 +67,14 @@ class ProviderTest {
 
     @Test
     @Tag("SETUP-1")
-    void aProviderNeedsANameAndAnProvider() {
+    void aProviderNeedsAnIdANameAPersonAndASignIn() {
         SignInSubject subject = new SignInSubject(SignInProvider.GOOGLE, "g");
 
-        assertThatThrownBy(() -> Provider.open(ProviderId.generate(), " ", azman, subject))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("The provider name is required");
+        for (String missing : new String[] {null, "", " "}) {
+            assertThatThrownBy(() -> Provider.open(ProviderId.generate(), missing, azman, subject))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessage("The provider name is required");
+        }
         assertThatNullPointerException()
                 .isThrownBy(() -> Provider.open(null, "Kemas Home", azman, subject))
                 .withMessage("id");

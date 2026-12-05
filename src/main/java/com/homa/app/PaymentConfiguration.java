@@ -12,7 +12,7 @@ import com.homa.payment.usecase.CustomerPayCheckout;
 import com.homa.payment.usecase.RecordPaymentConfirmation;
 import com.homa.payment.usecase.ie.HandleCheckoutRejectedIE;
 import com.homa.payment.usecase.ie.HandleCheckoutStartedIE;
-import com.homa.payment.usecase.ie.HandleReservationEndedIE;
+import com.homa.payment.usecase.ie.ExecuteMoneyOutcome;
 import com.homa.payment.usecase.port.in.CheckoutPayer;
 import com.homa.payment.usecase.port.in.CheckoutRejectedIEHandler;
 import com.homa.payment.usecase.port.in.CheckoutStartedIEHandler;
@@ -114,7 +114,7 @@ class PaymentConfiguration implements WebMvcConfigurer {
     ReservationEndedIEHandler reservationEndedIEHandler(
             TransactionalUsecases transaction, PaymentRepository payments, PaymentGatewayClient gateway) {
         return transaction.wrap(
-                ReservationEndedIEHandler.class, new HandleReservationEndedIE(payments, gateway));
+                ReservationEndedIEHandler.class, new ExecuteMoneyOutcome(payments, gateway));
     }
 
     @Bean
