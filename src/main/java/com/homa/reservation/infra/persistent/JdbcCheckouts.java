@@ -34,11 +34,11 @@ public final class JdbcCheckouts implements CheckoutRepository {
                         INSERT INTO checkout (id, customer_id, provider_id, jobs, job_start, job_end, address, city,
                                 arrival_note, hourly_rate_sen, helpers, travel_fee_sen, acceptance_policy,
                                 minimum_notice_minutes, buffer_minutes, acceptance_window_minutes,
-                                acceptance_lead_minutes, protection_extension_minutes, completion_reminder_minutes,
+                                acceptance_lead_minutes, free_cancellation_minutes, protection_extension_minutes, completion_reminder_minutes,
                                 total_sen, started_at)
                         VALUES (:id, :customer, :provider, CAST(:jobs AS jsonb), :jobStart, :jobEnd, :address, :city,
                                 :arrivalNote, :rate, :helpers, :travel, :policy, :notice, :buffer, :window, :lead,
-                                :protection, CAST(:reminders AS jsonb), :total, :startedAt)
+                                :freeCancellation, :protection, CAST(:reminders AS jsonb), :total, :startedAt)
                         ON CONFLICT (id) DO NOTHING""")
                 .param("id", checkout.id().value())
                 .param("customer", checkout.customerId().value())
@@ -57,6 +57,7 @@ public final class JdbcCheckouts implements CheckoutRepository {
                 .param("buffer", checkout.terms().buffer().toMinutes())
                 .param("window", checkout.terms().homa().acceptanceWindow().toMinutes())
                 .param("lead", checkout.terms().homa().acceptanceLead().toMinutes())
+                .param("freeCancellation", checkout.terms().homa().freeCancellationCutoff().toMinutes())
                 .param("protection", checkout.terms().homa().protectionWindowExtension().toMinutes())
                 .param("reminders", json.writeValueAsString(checkout.terms().homa().completionReminders().stream()
                         .map(Duration::toMinutes)

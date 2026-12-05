@@ -1,6 +1,18 @@
 package com.homa.app;
 
+import com.homa.provider.infra.event.ProviderEventListeners;
+import com.homa.provider.infra.persistent.JdbcOpenReservations;
 import com.homa.provider.usecase.CustomerFindProviders;
+import com.homa.provider.usecase.ProviderCloseAccount;
+import com.homa.provider.usecase.ie.HandleReservationCompletedIE;
+import com.homa.provider.usecase.ie.HandleReservationEndedIE;
+import com.homa.provider.usecase.ie.HandleReservationRequestedIE;
+import com.homa.provider.usecase.port.in.ProviderCloser;
+import com.homa.provider.usecase.port.in.ReservationCompletedIEHandler;
+import com.homa.provider.usecase.port.in.ReservationEndedIEHandler;
+import com.homa.provider.usecase.port.in.ReservationRequestedIEHandler;
+import com.homa.provider.usecase.port.out.OpenReservationRepository;
+import com.homa.shared.outbox.ProcessedMessageStore;
 import com.homa.provider.usecase.CustomerViewProviderPage;
 import com.homa.provider.usecase.ProviderAddHelper;
 import com.homa.provider.usecase.ProviderChangePayoutAccount;
@@ -92,6 +104,11 @@ class ProviderConfiguration {
     @Bean
     OfferingRepository offeringRepository(JdbcClient jdbc) {
         return new JdbcOfferings(jdbc);
+    }
+
+    @Bean
+    OpenReservationRepository openReservationRepository(JdbcClient jdbc) {
+        return new JdbcOpenReservations(jdbc);
     }
 
     @Bean
@@ -297,6 +314,44 @@ class ProviderConfiguration {
     ProviderPageViewer providerPageViewer(
             TransactionalUsecases transaction, ProviderRepository providers, OfferingRepository offerings) {
         return transaction.wrap(ProviderPageViewer.class, new CustomerViewProviderPage(providers, offerings));
+    }
+
+    @Bean
+    ProviderCloser providerCloser(
+            TransactionalUsecases transaction,
+            SignedInProviders signedIn,
+            ProviderRepository providers,
+            OpenReservationRepository openReservations,
+            ProviderAnnouncer announcer) {
+        return transaction.wrap(
+                ProviderCloser.class, new ProviderCloseAccount(signedIn, providers, openReservations, announcer));
+    }
+
+    @Bean
+    ReservationRequestedIEHandler providerReservationRequestedIEHandler(
+            TransactionalUsecases transaction, OpenReservationRepository openReservations) {
+        return transaction.wrap(ReservationRequestedIEHandler.class, new HandleReservationRequestedIE(openReservations));
+    }
+
+    @Bean
+    ReservationEndedIEHandler providerReservationEndedIEHandler(
+            TransactionalUsecases transaction, OpenReservationRepository openReservations) {
+        return transaction.wrap(ReservationEndedIEHandler.class, new HandleReservationEndedIE(openReservations));
+    }
+
+    @Bean
+    ReservationCompletedIEHandler providerReservationCompletedIEHandler(
+            TransactionalUsecases transaction, OpenReservationRepository openReservations) {
+        return transaction.wrap(ReservationCompletedIEHandler.class, new HandleReservationCompletedIE(openReservations));
+    }
+
+    @Bean
+    ProviderEventListeners providerEventListeners(
+            ProcessedMessageStore processed,
+            ReservationRequestedIEHandler requested,
+            ReservationEndedIEHandler ended,
+            ReservationCompletedIEHandler completed) {
+        return new ProviderEventListeners(processed, requested, ended, completed);
     }
 
     @Bean

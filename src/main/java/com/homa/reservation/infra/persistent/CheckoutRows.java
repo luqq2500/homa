@@ -35,6 +35,7 @@ final class CheckoutRows {
                 new HomaValues(
                         Duration.ofMinutes(rs.getLong("acceptance_window_minutes")),
                         Duration.ofMinutes(rs.getLong("acceptance_lead_minutes")),
+                        Duration.ofMinutes(rs.getLong("free_cancellation_minutes")),
                         Duration.ofMinutes(rs.getLong("protection_extension_minutes")),
                         json.readValue(rs.getString("completion_reminder_minutes"), new TypeReference<List<Long>>() {})
                                 .stream()

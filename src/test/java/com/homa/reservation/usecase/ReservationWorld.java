@@ -52,6 +52,12 @@ final class ReservationWorld {
             reservations, customerProfiles, providerTerms, providerSchedules, customerSchedules, publisher, clock);
     final ExpireUnansweredRequests expire =
             new ExpireUnansweredRequests(reservations, providerSchedules, customerSchedules, publisher, clock);
+    final CustomerQuoteCancellation quoteCancellation =
+            new CustomerQuoteCancellation(reservations, customerProfiles, providerTerms, clock);
+    final CustomerCancelReservation cancel = new CustomerCancelReservation(
+            reservations, customerProfiles, providerTerms, providerSchedules, customerSchedules, publisher, clock);
+    final ProviderCancelReservation providerCancel = new ProviderCancelReservation(
+            reservations, customerProfiles, providerTerms, providerSchedules, customerSchedules, publisher, clock);
     final ProviderCompleteJob completeJob = new ProviderCompleteJob(
             reservations, customerProfiles, providerTerms, providerSchedules, customerSchedules, publisher, notifier, clock);
     final RemindProvidersToComplete remindToComplete =
@@ -112,6 +118,17 @@ final class ReservationWorld {
         accept.accept(new com.homa.reservation.usecase.dto.AcceptReservationRequest(AZMAN, reservationId));
         clock.advance(java.time.Duration.between(clock.instant(), Scenes.saturdayAt(hour, minute)));
         return reservationId;
+    }
+
+    /** Aisyah pays and Kemas Home accepts, and the clock stays where it is. */
+    String aisyahsJobIsReserved() {
+        String reservationId = aisyahPays();
+        accept.accept(new com.homa.reservation.usecase.dto.AcceptReservationRequest(AZMAN, reservationId));
+        return reservationId;
+    }
+
+    void clockMovesTo(java.time.Instant instant) {
+        clock.advance(java.time.Duration.between(clock.instant(), instant));
     }
 
     Reservation reservation(String id) {

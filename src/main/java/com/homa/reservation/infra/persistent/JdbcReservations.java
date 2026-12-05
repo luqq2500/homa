@@ -1,5 +1,6 @@
 package com.homa.reservation.infra.persistent;
 
+import com.homa.reservation.domain.EndCause;
 import com.homa.reservation.domain.Reservation;
 import com.homa.reservation.domain.ReservationId;
 import com.homa.reservation.domain.ReservationStatus;
@@ -65,15 +66,17 @@ public final class JdbcReservations implements ReservationRepository {
 
     private int insert(Reservation reservation) {
         return jdbc.sql("""
-                        INSERT INTO reservation (id, status, requested_at, acceptance_deadline, ended_at, after_photos,
-                                                 reminders_sent, version)
-                        VALUES (:id, :status, :requestedAt, :deadline, :endedAt, CAST(:photos AS jsonb), :reminders, 1)
+                        INSERT INTO reservation (id, status, requested_at, acceptance_deadline, ended_at, end_cause,
+                                                 after_photos, reminders_sent, version)
+                        VALUES (:id, :status, :requestedAt, :deadline, :endedAt, :endCause, CAST(:photos AS jsonb),
+                                :reminders, 1)
                         ON CONFLICT (id) DO NOTHING""")
                 .param("id", reservation.id().value())
                 .param("status", reservation.status().name())
                 .param("requestedAt", Rows.utc(reservation.requestedAt()))
                 .param("deadline", Rows.utc(reservation.acceptanceDeadline().orElse(null)))
                 .param("endedAt", Rows.utc(reservation.endedAt().orElse(null)))
+                .param("endCause", reservation.endCause().map(Enum::name).orElse(null))
                 .param("photos", json.writeValueAsString(reservation.afterPhotos()))
                 .param("reminders", reservation.remindersSent())
                 .update();
@@ -81,13 +84,14 @@ public final class JdbcReservations implements ReservationRepository {
 
     private int update(Reservation reservation) {
         return jdbc.sql("""
-                        UPDATE reservation SET status = :status, ended_at = :endedAt,
+                        UPDATE reservation SET status = :status, ended_at = :endedAt, end_cause = :endCause,
                                                after_photos = CAST(:photos AS jsonb), reminders_sent = :reminders,
                                                version = version + 1
                         WHERE id = :id AND version = :version""")
                 .param("id", reservation.id().value())
                 .param("status", reservation.status().name())
                 .param("endedAt", Rows.utc(reservation.endedAt().orElse(null)))
+                .param("endCause", reservation.endCause().map(Enum::name).orElse(null))
                 .param("photos", json.writeValueAsString(reservation.afterPhotos()))
                 .param("reminders", reservation.remindersSent())
                 .param("version", reservation.version())
@@ -101,6 +105,7 @@ public final class JdbcReservations implements ReservationRepository {
                 Rows.instant(rs, "requested_at"),
                 Rows.instant(rs, "acceptance_deadline"),
                 Rows.instant(rs, "ended_at"),
+                Optional.ofNullable(rs.getString("end_cause")).map(EndCause::valueOf).orElse(null),
                 json.readValue(rs.getString("after_photos"), new TypeReference<List<String>>() {}),
                 rs.getInt("reminders_sent"),
                 rs.getLong("version"));

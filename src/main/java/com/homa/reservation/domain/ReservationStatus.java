@@ -1,13 +1,14 @@
 package com.homa.reservation.domain;
 
-/** Where a reservation stands. Completed, Withdrawn, Declined and Expired are final. */
+/** Where a reservation stands. Completed, Withdrawn, Declined, Expired and Cancelled are final. */
 public enum ReservationStatus {
     REQUESTED("Requested", false),
     RESERVED("Reserved", false),
     COMPLETED("Completed", true),
     WITHDRAWN("Withdrawn", true),
     DECLINED("Declined", true),
-    EXPIRED("Expired", true);
+    EXPIRED("Expired", true),
+    CANCELLED("Cancelled", true);
 
     private final String label;
     private final boolean ended;

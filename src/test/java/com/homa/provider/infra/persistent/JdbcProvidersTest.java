@@ -125,4 +125,18 @@ class JdbcProvidersTest {
     void aProviderThatIsNotSavedIsNotFound() {
         assertThat(db.providers.findById(ProviderId.generate())).isEmpty();
     }
+
+    @Test
+    @Tag("SETUP-8")
+    void aClosedProviderComesBackClosedAndAnOpenOneComesBackOpen() {
+        Provider kemasHome = db.savedKemasHome();
+        assertThat(db.providers.findById(kemasHome.id()).orElseThrow().closed()).isFalse();
+
+        kemasHome.close(0);
+        db.providers.save(kemasHome);
+
+        Provider found = db.providers.findById(kemasHome.id()).orElseThrow();
+        assertThat(found.closed()).isTrue();
+        assertThat(found.reservable()).isFalse();
+    }
 }

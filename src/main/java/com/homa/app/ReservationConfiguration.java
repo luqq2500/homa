@@ -11,6 +11,7 @@ import com.homa.reservation.infra.persistent.JdbcReservations;
 import com.homa.reservation.infra.security.SignedInUserResolver;
 import com.homa.reservation.infra.transport.ReservationExceptionHandler;
 import com.homa.reservation.infra.transport.client.PushReservationNotifier;
+import com.homa.reservation.infra.transport.controller.ReservationCancellationController;
 import com.homa.reservation.infra.transport.controller.ReservationController;
 import com.homa.reservation.infra.transport.messaging.CompletionReminderSchedule;
 import com.homa.reservation.infra.transport.messaging.RequestExpirySchedule;
@@ -32,7 +33,13 @@ import com.homa.reservation.usecase.port.in.PaymentConfirmedIEHandler;
 import com.homa.reservation.usecase.port.in.ProviderCalendarSyncedIEHandler;
 import com.homa.reservation.usecase.port.in.ProviderTermsChangedIEHandler;
 import com.homa.reservation.usecase.port.in.CompletionReminder;
+import com.homa.reservation.usecase.CustomerCancelReservation;
+import com.homa.reservation.usecase.CustomerQuoteCancellation;
+import com.homa.reservation.usecase.ProviderCancelReservation;
+import com.homa.reservation.usecase.port.in.CancellationQuoter;
 import com.homa.reservation.usecase.port.in.JobCompleter;
+import com.homa.reservation.usecase.port.in.ProviderReservationCanceller;
+import com.homa.reservation.usecase.port.in.ReservationCanceller;
 import com.homa.reservation.usecase.port.in.RequestExpirer;
 import com.homa.reservation.usecase.port.in.ReservationAcceptor;
 import com.homa.reservation.usecase.port.in.ReservationDecliner;
@@ -186,6 +193,49 @@ class ReservationConfiguration implements WebMvcConfigurer {
     }
 
     @Bean
+    CancellationQuoter cancellationQuoter(
+            TransactionalUsecases transaction,
+            ReservationRepository reservations,
+            CustomerProfileRepository customers,
+            ProviderTermsRepository providers,
+            Clock clock) {
+        return transaction.wrap(
+                CancellationQuoter.class, new CustomerQuoteCancellation(reservations, customers, providers, clock));
+    }
+
+    @Bean
+    ReservationCanceller reservationCanceller(
+            TransactionalUsecases transaction,
+            ReservationRepository reservations,
+            CustomerProfileRepository customers,
+            ProviderTermsRepository providers,
+            ProviderScheduleRepository providerSchedules,
+            CustomerScheduleRepository customerSchedules,
+            ReservationIEPublisher publisher,
+            Clock clock) {
+        return transaction.wrap(
+                ReservationCanceller.class,
+                new CustomerCancelReservation(
+                        reservations, customers, providers, providerSchedules, customerSchedules, publisher, clock));
+    }
+
+    @Bean
+    ProviderReservationCanceller providerReservationCanceller(
+            TransactionalUsecases transaction,
+            ReservationRepository reservations,
+            CustomerProfileRepository customers,
+            ProviderTermsRepository providers,
+            ProviderScheduleRepository providerSchedules,
+            CustomerScheduleRepository customerSchedules,
+            ReservationIEPublisher publisher,
+            Clock clock) {
+        return transaction.wrap(
+                ProviderReservationCanceller.class,
+                new ProviderCancelReservation(
+                        reservations, customers, providers, providerSchedules, customerSchedules, publisher, clock));
+    }
+
+    @Bean
     RequestExpirer requestExpirer(
             TransactionalUsecases transaction,
             ReservationRepository reservations,
@@ -300,6 +350,12 @@ class ReservationConfiguration implements WebMvcConfigurer {
             ReservationWithdrawer withdrawer,
             JobCompleter completer) {
         return new ReservationController(checkoutStarter, viewer, acceptor, decliner, withdrawer, completer);
+    }
+
+    @Bean
+    ReservationCancellationController reservationCancellationController(
+            CancellationQuoter quoter, ReservationCanceller canceller, ProviderReservationCanceller providerCanceller) {
+        return new ReservationCancellationController(quoter, canceller, providerCanceller);
     }
 
     @Bean

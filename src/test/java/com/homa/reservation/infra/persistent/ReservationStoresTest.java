@@ -10,6 +10,7 @@ import com.homa.reservation.domain.Checkout;
 import com.homa.reservation.domain.CustomerId;
 import com.homa.reservation.domain.CustomerProfile;
 import com.homa.reservation.domain.CustomerSchedule;
+import com.homa.reservation.domain.EndCause;
 import com.homa.reservation.domain.HomaValues;
 import com.homa.reservation.domain.HomeAddress;
 import com.homa.reservation.domain.ProviderId;
@@ -407,6 +408,64 @@ class ReservationStoresTest {
         assertThat(reservations.findOverdueForCompletion(jobEnd.plus(Duration.ofHours(2))))
                 .extracting(Reservation::id)
                 .containsExactly(reserved.id());
+    }
+
+    @Test
+    @Tag("CHANGE-5")
+    void aReservationCancelledByItsCustomerComesBackWithWhoCancelledIt() {
+        Reservation reserved = reservedForSaturday();
+        Reservation loaded = reservations.find(reserved.id()).orElseThrow();
+        Instant fridayNight = loaded.checkout().job().start().minus(Duration.ofHours(12));
+        loaded.cancelByCustomer(fridayNight);
+
+        reservations.save(loaded);
+
+        Reservation found = reservations.find(reserved.id()).orElseThrow();
+        assertThat(found.status()).isEqualTo(ReservationStatus.CANCELLED);
+        assertThat(found.endCause()).contains(EndCause.CUSTOMER_CANCELLED);
+        assertThat(found.endedAt()).contains(fridayNight);
+        assertThat(found.version()).isEqualTo(2);
+    }
+
+    @Test
+    @Tag("HANDLE-2")
+    void aReservationCancelledByItsProviderComesBackWithWhoCancelledIt() {
+        Reservation reserved = reservedForSaturday();
+        Reservation loaded = reservations.find(reserved.id()).orElseThrow();
+        loaded.cancelByProvider(MONDAY_20_00.plusSeconds(60));
+
+        reservations.save(loaded);
+
+        Reservation found = reservations.find(reserved.id()).orElseThrow();
+        assertThat(found.status()).isEqualTo(ReservationStatus.CANCELLED);
+        assertThat(found.endCause()).contains(EndCause.PROVIDER_CANCELLED);
+    }
+
+    @Test
+    @Tag("CHANGE-4")
+    void aReservationThatWasNotCancelledHasNoCauseAndTheCutOffItWasMadeWithComesBack() {
+        Reservation reserved = reservedForSaturday();
+
+        Reservation found = reservations.find(reserved.id()).orElseThrow();
+
+        assertThat(found.endCause()).isEmpty();
+        assertThat(found.checkout().terms().homa().freeCancellationCutoff()).isEqualTo(Duration.ofHours(24));
+        assertThat(found.checkout().terms().homa()).isEqualTo(HomaValues.current());
+    }
+
+    @Test
+    @Tag("CHANGE-3")
+    void whenAzmanCancelsAndAisyahCancelsTogetherOnlyTheFirstOneRecordedIsKept() {
+        Reservation reserved = reservedForSaturday();
+        Reservation azmansView = reservations.find(reserved.id()).orElseThrow();
+        Reservation aisyahsView = reservations.find(reserved.id()).orElseThrow();
+        azmansView.cancelByProvider(MONDAY_20_00.plusSeconds(60));
+        aisyahsView.cancelByCustomer(MONDAY_20_00.plusSeconds(61));
+
+        reservations.save(azmansView);
+
+        assertThatThrownBy(() -> reservations.save(aisyahsView)).isInstanceOf(ConcurrentChange.class);
+        assertThat(reservations.find(reserved.id()).orElseThrow().endCause()).contains(EndCause.PROVIDER_CANCELLED);
     }
 
     @Test

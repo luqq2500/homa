@@ -50,6 +50,7 @@ final class ReservationEnding {
                 checkout.customerId().value(),
                 checkout.providerId().value(),
                 reservation.status().name(),
+                reservation.endCause().map(Enum::name).orElse(null),
                 outcome.customerRefund(),
                 outcome.providerEarning(),
                 reservation.protectionWindow().end()));

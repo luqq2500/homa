@@ -24,6 +24,11 @@ public record MoneyOutcome(Money customerRefund, Money providerEarning) {
         return new MoneyOutcome(Money.ofSen(0), total);
     }
 
+    /** The customer pays the provider {@code fee} and gets the rest of the total back (CHANGE-5, CHANGE-6). */
+    public static MoneyOutcome customerPays(Money total, Money fee) {
+        return new MoneyOutcome(total.minus(fee), fee);
+    }
+
     public Money total() {
         return customerRefund.plus(providerEarning);
     }

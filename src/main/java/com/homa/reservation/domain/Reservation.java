@@ -26,6 +26,7 @@ public final class Reservation {
     private final Instant requestedAt;
     private final Instant acceptanceDeadline;
     private Instant endedAt;
+    private EndCause endCause;
     private List<String> afterPhotos;
     private int remindersSent;
     private final long version;
@@ -36,6 +37,7 @@ public final class Reservation {
             Instant requestedAt,
             Instant acceptanceDeadline,
             Instant endedAt,
+            EndCause endCause,
             List<String> afterPhotos,
             int remindersSent,
             long version) {
@@ -44,6 +46,7 @@ public final class Reservation {
         this.requestedAt = Objects.requireNonNull(requestedAt, "requestedAt");
         this.acceptanceDeadline = acceptanceDeadline;
         this.endedAt = endedAt;
+        this.endCause = endCause;
         this.afterPhotos = List.copyOf(afterPhotos);
         this.remindersSent = remindersSent;
         this.version = version;
@@ -64,10 +67,18 @@ public final class Reservation {
                     RejectionReason.NOT_RESERVABLE, "There is too little time left before the job to reserve it");
         }
         if (terms.acceptancePolicy() == AcceptancePolicy.INSTANT) {
-            return new Reservation(checkout, ReservationStatus.RESERVED, confirmedAt, null, null, List.of(), 0, 0);
+            return new Reservation(checkout, ReservationStatus.RESERVED, confirmedAt, null, null, null, List.of(), 0, 0);
         }
         return new Reservation(
-                checkout, ReservationStatus.REQUESTED, confirmedAt, deadlineFor(checkout, confirmedAt), null, List.of(), 0, 0);
+                checkout,
+                ReservationStatus.REQUESTED,
+                confirmedAt,
+                deadlineFor(checkout, confirmedAt),
+                null,
+                null,
+                List.of(),
+                0,
+                0);
     }
 
     /** The earlier of the window after the request and the lead before the job start (RES-16). */
@@ -85,11 +96,20 @@ public final class Reservation {
             Instant requestedAt,
             Instant acceptanceDeadline,
             Instant endedAt,
+            EndCause endCause,
             List<String> afterPhotos,
             int remindersSent,
             long version) {
         return new Reservation(
-                checkout, status, requestedAt, acceptanceDeadline, endedAt, afterPhotos, remindersSent, version);
+                checkout,
+                status,
+                requestedAt,
+                acceptanceDeadline,
+                endedAt,
+                endCause,
+                afterPhotos,
+                remindersSent,
+                version);
     }
 
     /** The provider accepts a request by its deadline, and the reservation is Reserved (RES-15). */
@@ -120,6 +140,59 @@ public final class Reservation {
             throw new ReservationRuleViolation("The deadline to accept this reservation has not passed yet");
         }
         return end(ReservationStatus.EXPIRED, now);
+    }
+
+    /**
+     * What cancelling costs the customer if it is done at {@code now}, without cancelling (CHANGE-4, CHANGE-5, CHANGE-6).
+     * Free up to and including 24 hours before the job start; the Base Cancellation Fee after that; and the Base
+     * Cancellation Fee plus the travel fee once the job has started.
+     */
+    public MoneyOutcome quoteCancellation(Instant now) {
+        requireCancellable(now);
+        return customerCancellationOutcome(now);
+    }
+
+    /** The customer cancels a Reserved reservation and pays what {@link #quoteCancellation} said (CHANGE-4 to CHANGE-6). */
+    public MoneyOutcome cancelByCustomer(Instant now) {
+        MoneyOutcome outcome = quoteCancellation(now);
+        cancelled(EndCause.CUSTOMER_CANCELLED, now);
+        return outcome;
+    }
+
+    /** The provider cancels a Reserved reservation: the customer is refunded in full (HANDLE-2). */
+    public MoneyOutcome cancelByProvider(Instant now) {
+        requireCancellable(now);
+        cancelled(EndCause.PROVIDER_CANCELLED, now);
+        return MoneyOutcome.fullRefund(checkout.total());
+    }
+
+    private void requireCancellable(Instant now) {
+        if (status != ReservationStatus.RESERVED) {
+            throw new ReservationRuleViolation(
+                    "Only a Reserved reservation can be cancelled. This one is " + status.label());
+        }
+        if (!now.isBefore(checkout.job().end())) {
+            throw new ReservationRuleViolation("The job has ended, so it can only be marked Completed");
+        }
+    }
+
+    private MoneyOutcome customerCancellationOutcome(Instant now) {
+        ReservationTerms terms = checkout.terms();
+        Instant freeUntil = checkout.job().start().minus(terms.homa().freeCancellationCutoff());
+        if (!now.isAfter(freeUntil)) {
+            return MoneyOutcome.fullRefund(checkout.total());
+        }
+        Money fee = terms.baseCancellationFee();
+        if (now.isBefore(checkout.job().start())) {
+            return MoneyOutcome.customerPays(checkout.total(), fee);
+        }
+        return MoneyOutcome.customerPays(checkout.total(), fee.plus(terms.travelFee()));
+    }
+
+    private void cancelled(EndCause cause, Instant now) {
+        status = ReservationStatus.CANCELLED;
+        endCause = cause;
+        endedAt = now;
     }
 
     /**
@@ -225,9 +298,14 @@ public final class Reservation {
         return Optional.ofNullable(acceptanceDeadline);
     }
 
-    /** When the reservation reached a final status: completed, withdrawn, declined or expired. */
+    /** When the reservation reached a final status: completed, withdrawn, declined, expired or cancelled. */
     public Optional<Instant> endedAt() {
         return Optional.ofNullable(endedAt);
+    }
+
+    /** Who cancelled it, once it is Cancelled. */
+    public Optional<EndCause> endCause() {
+        return Optional.ofNullable(endCause);
     }
 
     /** The photos the provider completed the job with, once it is Completed. */

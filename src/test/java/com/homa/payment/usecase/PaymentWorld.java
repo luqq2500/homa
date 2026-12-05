@@ -79,6 +79,7 @@ final class PaymentWorld {
                 "aisyah-1",
                 KEMAS_HOME,
                 status,
+                status.equals("CANCELLED") ? "CUSTOMER_CANCELLED" : null,
                 customerRefund,
                 providerEarning,
                 PROTECTION_WINDOW_END));

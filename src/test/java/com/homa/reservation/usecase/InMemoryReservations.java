@@ -53,6 +53,7 @@ final class InMemoryReservations implements ReservationRepository {
                 reservation.requestedAt(),
                 reservation.acceptanceDeadline().orElse(null),
                 reservation.endedAt().orElse(null),
+                reservation.endCause().orElse(null),
                 reservation.afterPhotos(),
                 reservation.remindersSent(),
                 reservation.version());

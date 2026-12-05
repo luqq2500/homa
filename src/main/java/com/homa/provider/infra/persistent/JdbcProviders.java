@@ -59,12 +59,14 @@ public final class JdbcProviders implements ProviderRepository {
         PayoutAccount account = provider.payoutAccount().orElse(null);
         jdbc.sql("""
                         INSERT INTO provider (id, name, person_id, sign_in_provider, sign_in_subject,
-                                              payout_account_reference, payout_account_verified)
-                        VALUES (:id, :name, :provider, :signInProvider, :signInSubject, :accountReference, :accountVerified)
+                                              payout_account_reference, payout_account_verified, closed)
+                        VALUES (:id, :name, :provider, :signInProvider, :signInSubject, :accountReference, :accountVerified,
+                                :closed)
                         ON CONFLICT (id) DO UPDATE SET
                             name = EXCLUDED.name,
                             payout_account_reference = EXCLUDED.payout_account_reference,
-                            payout_account_verified = EXCLUDED.payout_account_verified""")
+                            payout_account_verified = EXCLUDED.payout_account_verified,
+                            closed = EXCLUDED.closed""")
                 .param("id", provider.id().value())
                 .param("name", provider.name())
                 .param("provider", provider.personId().value())
@@ -72,6 +74,7 @@ public final class JdbcProviders implements ProviderRepository {
                 .param("signInSubject", provider.signInSubject().subject())
                 .param("accountReference", account == null ? null : account.reference().value())
                 .param("accountVerified", account == null ? null : account.verified())
+                .param("closed", provider.closed())
                 .update();
         jdbc.sql("DELETE FROM provider_helper WHERE provider_id = :id")
                 .param("id", provider.id().value())
@@ -102,6 +105,7 @@ public final class JdbcProviders implements ProviderRepository {
                 new PersonId(rs.getString("person_id")),
                 new SignInSubject(SignInProvider.valueOf(rs.getString("sign_in_provider")), rs.getString("sign_in_subject")),
                 team,
-                reference == null ? null : new PayoutAccount(new AccountReference(reference), rs.getBoolean("payout_account_verified")));
+                reference == null ? null : new PayoutAccount(new AccountReference(reference), rs.getBoolean("payout_account_verified")),
+                rs.getBoolean("closed"));
     }
 }

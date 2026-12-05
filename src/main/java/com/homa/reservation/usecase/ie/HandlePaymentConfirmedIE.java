@@ -2,6 +2,7 @@ package com.homa.reservation.usecase.ie;
 
 import com.homa.ie.events.CheckoutRejectedIE;
 import com.homa.ie.events.PaymentConfirmedIE;
+import com.homa.ie.events.ReservationRequestedIE;
 import com.homa.reservation.domain.Checkout;
 import com.homa.reservation.domain.CustomerSchedule;
 import com.homa.reservation.domain.ProviderSchedule;
@@ -82,5 +83,14 @@ public final class HandlePaymentConfirmedIE implements PaymentConfirmedIEHandler
         providerSchedules.save(providerSchedule);
         customerSchedules.save(customerSchedule);
         reservations.save(reservation);
+        publisher.publish(new ReservationRequestedIE(
+                UUID.randomUUID().toString(),
+                clock.instant(),
+                checkout.id().value(),
+                checkout.customerId().value(),
+                checkout.providerId().value(),
+                checkout.job().start(),
+                checkout.job().end(),
+                reservation.protectionWindow().end()));
     }
 }

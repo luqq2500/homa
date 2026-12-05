@@ -2,6 +2,7 @@ package com.homa.provider.infra.transport.controller;
 
 import com.homa.provider.usecase.dto.ChangePayoutAccountRequest;
 import com.homa.provider.usecase.dto.ChangePayoutAccountResponse;
+import com.homa.provider.usecase.dto.CloseAccountRequest;
 import com.homa.provider.usecase.dto.ConnectCalendarRequest;
 import com.homa.provider.usecase.dto.EditOfferingRequest;
 import com.homa.provider.usecase.dto.OnboardProviderRequest;
@@ -10,6 +11,7 @@ import com.homa.provider.usecase.dto.SetWorkingHoursRequest;
 import com.homa.provider.usecase.port.in.CalendarConnector;
 import com.homa.provider.usecase.port.in.OfferingEditor;
 import com.homa.provider.usecase.port.in.PayoutAccountChanger;
+import com.homa.provider.usecase.port.in.ProviderCloser;
 import com.homa.provider.usecase.port.in.ProviderOnboarder;
 import com.homa.provider.usecase.port.in.WorkingHoursSetter;
 import java.util.List;
@@ -22,7 +24,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** What a signed-in provider does with their own account: open it, set what it offers, connect calendars, change the payout account. */
+/** What a signed-in provider does with their own account: open it, set what it offers, connect calendars, change the payout account, close it. */
 @RestController
 @RequestMapping("/provider")
 public class ProviderController {
@@ -52,18 +54,21 @@ public class ProviderController {
     private final WorkingHoursSetter workingHours;
     private final CalendarConnector calendars;
     private final PayoutAccountChanger payoutAccounts;
+    private final ProviderCloser closer;
 
     public ProviderController(
             ProviderOnboarder onboarder,
             OfferingEditor offerings,
             WorkingHoursSetter workingHours,
             CalendarConnector calendars,
-            PayoutAccountChanger payoutAccounts) {
+            PayoutAccountChanger payoutAccounts,
+            ProviderCloser closer) {
         this.onboarder = onboarder;
         this.offerings = offerings;
         this.workingHours = workingHours;
         this.calendars = calendars;
         this.payoutAccounts = payoutAccounts;
+        this.closer = closer;
     }
 
     @PostMapping
@@ -102,6 +107,12 @@ public class ProviderController {
     public void connectCalendar(SignedInProvider provider, @RequestBody CalendarBody body) {
         calendars.connect(
                 new ConnectCalendarRequest(provider.signInProvider(), provider.signInSubject(), body.authorizationCode()));
+    }
+
+    @PostMapping("/close")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void close(SignedInProvider provider) {
+        closer.close(new CloseAccountRequest(provider.signInProvider(), provider.signInSubject()));
     }
 
     @PutMapping("/payout-account")

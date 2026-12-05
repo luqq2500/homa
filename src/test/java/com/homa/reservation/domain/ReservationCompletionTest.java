@@ -203,7 +203,7 @@ class ReservationCompletionTest {
     @Tag("PAID-2")
     void theProtectionWindowKeepsTheLengthTheCheckoutWasStartedWith() {
         HomaValues twoDays = new HomaValues(
-                Duration.ofHours(24), Duration.ofHours(1), Duration.ofHours(48), List.of(Duration.ZERO));
+                Duration.ofHours(24), Duration.ofHours(1), Duration.ofHours(24), Duration.ofHours(48), List.of(Duration.ZERO));
 
         Reservation reservation = reservedWith(twoDays);
 
@@ -276,7 +276,7 @@ class ReservationCompletionTest {
     @Tag("HANDLE-4")
     void theRemindersAreTheOnesTheCheckoutWasStartedWith() {
         HomaValues oneReminder = new HomaValues(
-                Duration.ofHours(24), Duration.ofHours(1), Duration.ofHours(24), List.of(Duration.ofHours(1)));
+                Duration.ofHours(24), Duration.ofHours(1), Duration.ofHours(24), Duration.ofHours(24), List.of(Duration.ofHours(1)));
         Reservation reservation = reservedWith(oneReminder);
 
         assertThat(reservation.completionReminderDue(JOB_END)).isFalse();
@@ -294,6 +294,7 @@ class ReservationCompletionTest {
                 MONDAY_20_00,
                 null,
                 JOB_END,
+                null,
                 List.of("photos/kitchen-after"),
                 2,
                 7);

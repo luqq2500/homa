@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.homa.ie.events.CheckoutRejectedIE;
 import com.homa.ie.events.PaymentConfirmedIE;
+import com.homa.ie.events.ReservationRequestedIE;
 import com.homa.kernel.Money;
 import com.homa.reservation.domain.ProviderId;
 import com.homa.reservation.domain.ProviderTermsBuilder;
@@ -39,6 +40,39 @@ class HandlePaymentConfirmedIETest {
         assertThat(reservation.requestedAt()).isEqualTo(Scenes.MONDAY_20_00);
         assertThat(reservation.total()).isEqualTo(Money.ofRinggit(220));
         assertThat(rejections()).isEmpty();
+    }
+
+    @Test
+    @Tag("SETUP-8")
+    void kemasHomeIsToldAisyahsReservationExistsWithItsPartiesAndTime() {
+        String checkoutId = world.aisyahPays();
+
+        List<ReservationRequestedIE> requested = world.publisher.published(ReservationRequestedIE.class);
+        assertThat(requested).hasSize(1);
+        ReservationRequestedIE event = requested.get(0);
+        assertThat(event.reservationId()).isEqualTo(checkoutId);
+        assertThat(event.customerId()).isEqualTo("aisyah-1");
+        assertThat(event.providerId()).isEqualTo(ReservationWorld.KEMAS_HOME.value());
+        assertThat(event.jobStart()).isEqualTo(Scenes.saturdayAt(10, 0));
+        assertThat(event.jobEnd()).isEqualTo(Scenes.saturdayAt(14, 0));
+        assertThat(event.protectionWindowEnd()).isEqualTo(Scenes.saturdayAt(14, 0).plus(Duration.ofHours(24)));
+        assertThat(event.occurredAt()).isEqualTo(world.clock.instant());
+        assertThat(event.eventId()).isNotBlank();
+    }
+
+    @Test
+    @Tag("SETUP-8")
+    void aRejectedCheckoutOrAConfirmationToldAgainIsNoNewReservationToTell() {
+        String aisyahsCheckout = world.aisyahStartsHerCheckout().checkoutId();
+        String meisCheckout = world.startsACheckout(Scenes.mei(), ReservationWorld.KEMAS_HOME, 10, 4, 2).checkoutId();
+
+        world.paymentIsConfirmed(aisyahsCheckout);
+        world.paymentIsConfirmed(meisCheckout);
+        world.paymentIsConfirmed(aisyahsCheckout);
+
+        assertThat(world.publisher.published(ReservationRequestedIE.class))
+                .extracting(ReservationRequestedIE::reservationId)
+                .containsExactly(aisyahsCheckout);
     }
 
     @Test

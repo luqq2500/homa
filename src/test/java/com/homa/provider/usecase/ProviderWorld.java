@@ -15,6 +15,10 @@ import com.homa.provider.usecase.port.in.HelperReactivator;
 import com.homa.provider.usecase.port.in.HelperRemover;
 import com.homa.provider.usecase.port.in.IdentityNumberRevealer;
 import com.homa.provider.usecase.port.in.OfferingEditor;
+import com.homa.provider.usecase.ie.HandleReservationCompletedIE;
+import com.homa.provider.usecase.ie.HandleReservationEndedIE;
+import com.homa.provider.usecase.ie.HandleReservationRequestedIE;
+import com.homa.provider.usecase.port.in.ProviderCloser;
 import com.homa.provider.usecase.port.in.ProviderHelperJoiner;
 import com.homa.provider.usecase.port.in.PayoutAccountChanger;
 import com.homa.provider.usecase.port.in.ProfilePhotoReplacer;
@@ -41,6 +45,7 @@ final class ProviderWorld {
     final InMemoryPersons persons = new InMemoryPersons();
     final InMemoryOfferings offerings = new InMemoryOfferings();
     final InMemoryCalendars calendars = new InMemoryCalendars();
+    final InMemoryOpenReservations openReservations = new InMemoryOpenReservations();
     final FakeIdentityVerification verification = new FakeIdentityVerification();
     final FakePayoutVerifier payoutVerifier = new FakePayoutVerifier();
     final FakeCalendarReader calendarReader = new FakeCalendarReader();
@@ -70,6 +75,10 @@ final class ProviderWorld {
     final PayoutAccountChanger payoutAccountChanger =
             new ProviderChangePayoutAccount(signedIn, persons, payoutVerifier, providers, notifier, announcer);
     final IdentityNumberRevealer identityNumberRevealer = new SupportRevealIdentityNumber(persons, clock);
+    final ProviderCloser closer = new ProviderCloseAccount(signedIn, providers, openReservations, announcer);
+    final HandleReservationRequestedIE reservationRequested = new HandleReservationRequestedIE(openReservations);
+    final HandleReservationEndedIE reservationEnded = new HandleReservationEndedIE(openReservations);
+    final HandleReservationCompletedIE reservationCompleted = new HandleReservationCompletedIE(openReservations);
     final ProviderFinder providerFinder = new CustomerFindProviders(offerings, providers);
     final ProviderPageViewer providerPageViewer = new CustomerViewProviderPage(providers, offerings);
 

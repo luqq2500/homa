@@ -14,6 +14,7 @@ import com.homa.provider.usecase.port.in.HelperReactivator;
 import com.homa.provider.usecase.port.in.HelperRemover;
 import com.homa.provider.usecase.port.in.IdentityNumberRevealer;
 import com.homa.provider.usecase.port.in.OfferingEditor;
+import com.homa.provider.usecase.port.in.ProviderCloser;
 import com.homa.provider.usecase.port.in.ProviderHelperJoiner;
 import com.homa.provider.usecase.port.in.PayoutAccountChanger;
 import com.homa.provider.usecase.port.in.ProfilePhotoReplacer;
@@ -63,8 +64,9 @@ class ProviderWebConfiguration implements WebMvcConfigurer {
             OfferingEditor offerings,
             WorkingHoursSetter workingHours,
             CalendarConnector calendars,
-            PayoutAccountChanger payoutAccounts) {
-        return new ProviderController(onboarder, offerings, workingHours, calendars, payoutAccounts);
+            PayoutAccountChanger payoutAccounts,
+            ProviderCloser closer) {
+        return new ProviderController(onboarder, offerings, workingHours, calendars, payoutAccounts, closer);
     }
 
     @Bean

@@ -10,7 +10,8 @@ import java.util.Optional;
 
 /**
  * A homecare provider: a verified person who runs it, a team of helpers and a payout account. It can be reserved only when the payout
- * account is verified and in the provider's own name and at least one helper is active (SETUP-2).
+ * account is verified and in the provider's own name and at least one helper is active (SETUP-2). It can close its account
+ * only when it has no Requested or Reserved reservation (SETUP-8), and a closed provider cannot be reserved.
  */
 public final class Provider {
 
@@ -20,6 +21,7 @@ public final class Provider {
     private final SignInSubject signInSubject;
     private final Map<PersonId, HelperStatus> helpers;
     private PayoutAccount payoutAccount;
+    private boolean closed;
 
     private Provider(
             ProviderId id,
@@ -27,7 +29,8 @@ public final class Provider {
             PersonId personId,
             SignInSubject signInSubject,
             List<Helper> helpers,
-            PayoutAccount payoutAccount) {
+            PayoutAccount payoutAccount,
+            boolean closed) {
         this.id = Objects.requireNonNull(id, "id");
         if (name == null || name.isBlank()) {
             throw new IllegalArgumentException("The provider name is required");
@@ -38,11 +41,12 @@ public final class Provider {
         this.helpers = new LinkedHashMap<>();
         helpers.forEach(helper -> this.helpers.put(helper.personId(), helper.status()));
         this.payoutAccount = payoutAccount;
+        this.closed = closed;
     }
 
     /** Opens a provider for a verified person. It has no helpers and no payout account yet. */
     public static Provider open(ProviderId id, String name, Person person, SignInSubject signInSubject) {
-        return new Provider(id, name, person.id(), signInSubject, List.of(), null);
+        return new Provider(id, name, person.id(), signInSubject, List.of(), null, false);
     }
 
     /** Rebuilds a stored provider. */
@@ -52,8 +56,9 @@ public final class Provider {
             PersonId personId,
             SignInSubject signInSubject,
             List<Helper> helpers,
-            PayoutAccount payoutAccount) {
-        return new Provider(id, name, personId, signInSubject, helpers, payoutAccount);
+            PayoutAccount payoutAccount,
+            boolean closed) {
+        return new Provider(id, name, personId, signInSubject, helpers, payoutAccount, closed);
     }
 
     /** Adds a verified person to the team, or brings a removed helper back: they were added and verified again. */
@@ -114,6 +119,21 @@ public final class Provider {
         this.payoutAccount = payoutAccount.asVerified();
     }
 
+    /**
+     * The provider closes its account. {@code openReservations} is how many Requested or Reserved reservations it has
+     * now: it cannot close until they are cancelled or done (SETUP-8).
+     */
+    public void close(int openReservations) {
+        if (closed) {
+            throw new ProviderRuleViolation("This provider is already closed");
+        }
+        if (openReservations > 0) {
+            throw new ProviderRuleViolation(
+                    "Cancel or finish your open reservations before you close your account. Open now: " + openReservations);
+        }
+        closed = true;
+    }
+
     /** Whether the person is the provider or on the team, active or not. A removed helper is no longer part of it. */
     public boolean includes(PersonId person) {
         HelperStatus status = helpers.get(person);
@@ -121,7 +141,7 @@ public final class Provider {
     }
 
     public boolean reservable() {
-        return payoutAccount != null && payoutAccount.verified() && activeHelperCount() > 0;
+        return !closed && payoutAccount != null && payoutAccount.verified() && activeHelperCount() > 0;
     }
 
     public int activeHelperCount() {
@@ -142,6 +162,10 @@ public final class Provider {
 
     public SignInSubject signInSubject() {
         return signInSubject;
+    }
+
+    public boolean closed() {
+        return closed;
     }
 
     public Optional<PayoutAccount> payoutAccount() {

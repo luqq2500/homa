@@ -3,6 +3,7 @@ package com.homa.reservation.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 import static org.assertj.core.api.Assertions.assertThatNullPointerException;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.homa.kernel.Money;
 import java.time.DayOfWeek;
@@ -76,13 +77,37 @@ class ValueTypesTest {
 
         assertThat(homa.protectionWindowExtension()).isEqualTo(Duration.ofHours(24));
         assertThatIllegalArgumentException()
-                .isThrownBy(() -> new HomaValues(Duration.ofHours(24), Duration.ofHours(1), Duration.ZERO, List.of()))
+                .isThrownBy(() -> new HomaValues(Duration.ofHours(24), Duration.ofHours(1), Duration.ofHours(24), Duration.ZERO, List.of()))
                 .withMessage("The Protection Window must last past the job end");
         assertThatIllegalArgumentException()
-                .isThrownBy(() -> new HomaValues(Duration.ofHours(24), Duration.ofHours(1), Duration.ofHours(-1), List.of()));
+                .isThrownBy(() -> new HomaValues(Duration.ofHours(24), Duration.ofHours(1), Duration.ofHours(24), Duration.ofHours(-1), List.of()));
         assertThatNullPointerException()
-                .isThrownBy(() -> new HomaValues(Duration.ofHours(24), Duration.ofHours(1), null, List.of()))
+                .isThrownBy(() -> new HomaValues(Duration.ofHours(24), Duration.ofHours(1), Duration.ofHours(24), null, List.of()))
                 .withMessage("protectionWindowExtension");
+    }
+
+    @Test
+    @Tag("CHANGE-4")
+    void aCustomerCancelsForFreeUntilADayBeforeTheJobStarts() {
+        assertThat(HomaValues.current().freeCancellationCutoff()).isEqualTo(Duration.ofHours(24));
+        assertThat(cutOff(Duration.ZERO).freeCancellationCutoff()).isZero();
+        assertThatIllegalArgumentException()
+                .isThrownBy(() -> cutOff(Duration.ofMinutes(-1)))
+                .withMessage("The free cancellation cut-off cannot be negative");
+        assertThatNullPointerException().isThrownBy(() -> cutOff(null)).withMessage("freeCancellationCutoff");
+    }
+
+    @Test
+    @Tag("CHANGE-5")
+    void aCustomerWhoCancelsLateCanNotPayMoreThanTheTotal() {
+        Money total = Money.ofRinggit(220);
+
+        MoneyOutcome everything = MoneyOutcome.customerPays(total, total);
+
+        assertThat(everything.customerRefund()).isEqualTo(Money.ofSen(0));
+        assertThat(everything.providerEarning()).isEqualTo(total);
+        assertThatThrownBy(() -> MoneyOutcome.customerPays(total, total.plus(Money.ofSen(1))))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
@@ -105,16 +130,20 @@ class ValueTypesTest {
                 .containsExactly(Duration.ZERO, Duration.ofNanos(1));
         assertThat(reminders().completionReminders()).isEmpty();
         assertThatNullPointerException()
-                .isThrownBy(() -> new HomaValues(Duration.ofHours(24), Duration.ofHours(1), Duration.ofHours(24), null))
+                .isThrownBy(() -> new HomaValues(Duration.ofHours(24), Duration.ofHours(1), Duration.ofHours(24), Duration.ofHours(24), null))
                 .withMessage("completionReminders");
     }
 
+    private static HomaValues cutOff(Duration cutOff) {
+        return new HomaValues(Duration.ofHours(24), Duration.ofHours(1), cutOff, Duration.ofHours(24), List.of());
+    }
+
     private static HomaValues homaValues(Duration window, Duration lead) {
-        return new HomaValues(window, lead, Duration.ofHours(24), List.of());
+        return new HomaValues(window, lead, Duration.ofHours(24), Duration.ofHours(24), List.of());
     }
 
     private static HomaValues reminders(Duration... reminders) {
-        return new HomaValues(Duration.ofHours(24), Duration.ofHours(1), Duration.ofHours(24), List.of(reminders));
+        return new HomaValues(Duration.ofHours(24), Duration.ofHours(1), Duration.ofHours(24), Duration.ofHours(24), List.of(reminders));
     }
 
     @Test

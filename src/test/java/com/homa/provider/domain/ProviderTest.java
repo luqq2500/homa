@@ -79,7 +79,7 @@ class ProviderTest {
                 .isThrownBy(() -> Provider.open(null, "Kemas Home", azman, subject))
                 .withMessage("id");
         assertThatNullPointerException()
-                .isThrownBy(() -> Provider.restore(ProviderId.generate(), "Kemas Home", null, subject, List.of(), null))
+                .isThrownBy(() -> Provider.restore(ProviderId.generate(), "Kemas Home", null, subject, List.of(), null, false))
                 .withMessage("personId");
         assertThatNullPointerException()
                 .isThrownBy(() -> Provider.open(ProviderId.generate(), "Kemas Home", azman, null))
@@ -378,12 +378,76 @@ class ProviderTest {
     }
 
     @Test
+    @Tag("SETUP-8")
+    void kemasHomeWithNoOpenReservationsClosesItsAccount() {
+        Provider kemasHome = kemasHomeOnTheMap();
+
+        kemasHome.close(0);
+
+        assertThat(kemasHome.closed()).isTrue();
+    }
+
+    @Test
+    @Tag("SETUP-8")
+    void kemasHomeMustCancelAisyahsSaturdayReservationBeforeItCanClose() {
+        Provider kemasHome = kemasHomeOnTheMap();
+
+        assertThatThrownBy(() -> kemasHome.close(1))
+                .isInstanceOf(ProviderRuleViolation.class)
+                .hasMessage("Cancel or finish your open reservations before you close your account. Open now: 1");
+        assertThatThrownBy(() -> kemasHome.close(3))
+                .hasMessage("Cancel or finish your open reservations before you close your account. Open now: 3");
+        assertThat(kemasHome.closed()).isFalse();
+        assertThat(kemasHome.reservable()).isTrue();
+    }
+
+    @Test
+    @Tag("SETUP-8")
+    void aClosedProviderCannotBeReservedEvenWithAVerifiedAccountAndAnActiveHelper() {
+        Provider kemasHome = kemasHomeOnTheMap();
+        assertThat(kemasHome.reservable()).isTrue();
+
+        kemasHome.close(0);
+
+        assertThat(kemasHome.reservable()).isFalse();
+        assertThat(kemasHome.payoutAccount()).isPresent();
+        assertThat(kemasHome.activeHelperCount()).isEqualTo(1);
+    }
+
+    @Test
+    @Tag("SETUP-8")
+    void aProviderThatIsAlreadyClosedCannotCloseAgain() {
+        Provider kemasHome = kemasHomeOnTheMap();
+        kemasHome.close(0);
+
+        assertThatThrownBy(() -> kemasHome.close(0))
+                .isInstanceOf(ProviderRuleViolation.class)
+                .hasMessage("This provider is already closed");
+    }
+
+    @Test
+    @Tag("SETUP-8")
+    void aClosedProviderStaysClosedWhenItIsStoredAndComesBack() {
+        Provider restored = Provider.restore(
+                ProviderId.generate(),
+                "Kemas Home",
+                azman.id(),
+                new SignInSubject(SignInProvider.GOOGLE, "google-azman"),
+                List.of(new Helper(siti, HelperStatus.ACTIVE)),
+                new PayoutAccount(maybank, true),
+                true);
+
+        assertThat(restored.closed()).isTrue();
+        assertThat(restored.reservable()).isFalse();
+    }
+
+    @Test
     void aStoredProviderComesBackAsItWas() {
         ProviderId id = ProviderId.generate();
         SignInSubject subject = new SignInSubject(SignInProvider.APPLE, "apple-azman");
         List<Helper> team = List.of(new Helper(siti, HelperStatus.INACTIVE), new Helper(nurul, HelperStatus.ACTIVE));
 
-        Provider restored = Provider.restore(id, "Kemas Home", azman.id(), subject, team, new PayoutAccount(cimb, true));
+        Provider restored = Provider.restore(id, "Kemas Home", azman.id(), subject, team, new PayoutAccount(cimb, true), false);
 
         assertThat(restored.id()).isEqualTo(id);
         assertThat(restored.name()).isEqualTo("Kemas Home");

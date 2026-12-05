@@ -35,6 +35,11 @@ public record ReservationTerms(
         return hourlyRate.times(Math.multiplyExact(length.toMinutes(), helpers), 60);
     }
 
+    /** What the provider is paid when a customer cancels within 24 hours: one hour for every helper (CHANGE-5). */
+    public Money baseCancellationFee() {
+        return hoursFee(Duration.ofHours(1));
+    }
+
     /** Hours Fee plus the travel fee (RES-7). */
     public Money total(Duration length) {
         return hoursFee(length).plus(travelFee);
