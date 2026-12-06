@@ -7,6 +7,7 @@ import com.homa.chat.usecase.dto.ViewChatResponse;
 import com.homa.chat.usecase.port.in.ChatViewer;
 import com.homa.chat.usecase.port.out.ChatRepository;
 import com.homa.chat.usecase.port.out.CustomerDirectory;
+import com.homa.chat.usecase.port.out.MediaStore;
 import com.homa.chat.usecase.port.out.ProviderDirectory;
 import java.time.Clock;
 import java.util.List;
@@ -15,10 +16,17 @@ import java.util.List;
 public final class PartyViewChat implements ChatViewer {
 
     private final ChatLookup lookup;
+    private final MediaStore media;
     private final Clock clock;
 
-    public PartyViewChat(ChatRepository chats, CustomerDirectory customers, ProviderDirectory providers, Clock clock) {
+    public PartyViewChat(
+            ChatRepository chats,
+            CustomerDirectory customers,
+            ProviderDirectory providers,
+            MediaStore media,
+            Clock clock) {
         this.lookup = new ChatLookup(chats, customers, providers);
+        this.media = media;
         this.clock = clock;
     }
 
@@ -37,10 +45,10 @@ public final class PartyViewChat implements ChatViewer {
                 Chat.OFF_PLATFORM_REMINDER);
     }
 
-    private static List<ViewChatResponse.Line> lines(List<Message> messages) {
+    private List<ViewChatResponse.Line> lines(List<Message> messages) {
         return messages.stream()
                 .map(message -> new ViewChatResponse.Line(
-                        message.author().name(), message.text(), message.photo().orElse(null), message.sentAt()))
+                        message.author().name(), message.text(), message.photo().map(media::viewUrl).orElse(null), message.sentAt()))
                 .toList();
     }
 }

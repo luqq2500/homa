@@ -59,10 +59,12 @@ class PartyPostMessageTest {
         world.theCustomersSaturdayJobIsRequested();
         world.clockMovesTo(FRIDAY_18_00);
 
-        PostMessageResponse photo = says(ChatWorld.AZMAN, ChatWorld.RESERVATION, null, "chat/siti-and-nurul.jpg");
+        String key = world.uploadsAPhoto(ChatWorld.AZMAN, ChatWorld.RESERVATION);
+
+        PostMessageResponse photo = says(ChatWorld.AZMAN, ChatWorld.RESERVATION, null, key);
 
         assertThat(photo.author()).isEqualTo("PROVIDER");
-        assertThat(photo.photo()).isEqualTo("chat/siti-and-nurul.jpg");
+        assertThat(photo.photo()).isEqualTo("https://files.example/view/" + key);
         assertThat(photo.text()).isEmpty();
     }
 

@@ -30,6 +30,23 @@ class ChatRetentionTest {
     }
 
     @Test
+    void aChatListsEveryPhotoItsMessagesHold() {
+        Chat chat = reservationChatWithAMessage();
+        chat.post(Party.PROVIDER, "On our way", Optional.empty(), DURING_THE_JOB);
+        chat.post(Party.PROVIDER, "", Optional.of("photos/helpers"), DURING_THE_JOB);
+
+        assertThat(chat.photos()).containsExactly("photos/gate", "photos/helpers");
+    }
+
+    @Test
+    void aChatThatWasClearedHoldsNoPhotos() {
+        Chat chat = reservationChatWithAMessage();
+        chat.anonymise(TWELVE_MONTHS_LATER, false);
+
+        assertThat(chat.photos()).isEmpty();
+    }
+
+    @Test
     void nothingIsClearedBeforeTwelveMonthsAfterTheWindowEnds() {
         Chat chat = reservationChatWithAMessage();
 

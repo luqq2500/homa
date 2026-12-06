@@ -4,6 +4,7 @@ import com.homa.chat.domain.exception.ChatRuleViolation;
 import com.homa.chat.infra.security.SupportAccessDenied;
 import com.homa.chat.usecase.exception.ChatNotFound;
 import com.homa.chat.usecase.exception.CustomerNotRegistered;
+import com.homa.chat.usecase.exception.PhotoNotUploaded;
 import com.homa.chat.usecase.exception.ProviderNotFound;
 import com.homa.shared.persistence.ConcurrentChange;
 import org.springframework.http.HttpStatus;
@@ -27,8 +28,8 @@ public class ChatExceptionHandler {
         return reply(HttpStatus.FORBIDDEN, e.getMessage());
     }
 
-    @ExceptionHandler(ChatRuleViolation.class)
-    ResponseEntity<Problem> ruleViolated(ChatRuleViolation e) {
+    @ExceptionHandler({ChatRuleViolation.class, PhotoNotUploaded.class})
+    ResponseEntity<Problem> ruleViolated(RuntimeException e) {
         return reply(HttpStatus.UNPROCESSABLE_ENTITY, e.getMessage());
     }
 

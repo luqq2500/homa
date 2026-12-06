@@ -52,14 +52,15 @@ class SupportReadChatTest {
     @Tag("CHAT-4")
     void supportStillReadsTheChatAfterItTurnedReadOnly() {
         world.theCustomersSaturdayJobIsRequested();
-        world.post.post(new PostMessageRequest(ChatWorld.AISYAH, ChatWorld.RESERVATION, "Hello", "chat/door.jpg"));
+        String key = world.uploadsAPhoto(ChatWorld.AISYAH, ChatWorld.RESERVATION);
+        world.post.post(new PostMessageRequest(ChatWorld.AISYAH, ChatWorld.RESERVATION, "Hello", key));
         world.clockMovesTo(MONDAY_9_00);
 
         ReadChatEvidenceResponse evidence = support(ChatWorld.RESERVATION);
 
         assertThat(evidence.open()).isFalse();
         assertThat(evidence.messages()).hasSize(1);
-        assertThat(evidence.messages().get(0).photo()).isEqualTo("chat/door.jpg");
+        assertThat(evidence.messages().get(0).photo()).isEqualTo("https://files.example/view/" + key);
     }
 
     @Test

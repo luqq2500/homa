@@ -1,7 +1,12 @@
 package com.homa.app;
 
 import com.homa.chat.usecase.port.in.PersonalDataExporter;
+import com.homa.chat.infra.persistent.S3MediaStore;
+import com.homa.chat.usecase.PartyRequestChatPhotoUpload;
 import com.homa.chat.usecase.SupportExportChatData;
+import com.homa.chat.usecase.port.in.ChatPhotoUploader;
+import com.homa.chat.usecase.port.out.MediaStore;
+import com.homa.shared.media.S3Files;
 import com.homa.chat.infra.event.ChatEventListeners;
 import com.homa.chat.infra.persistent.JdbcChats;
 import com.homa.chat.infra.persistent.JdbcCustomerDirectory;
@@ -115,8 +120,25 @@ class ChatConfiguration implements WebMvcConfigurer {
             ChatRepository chats,
             CustomerDirectory customers,
             ProviderDirectory providers,
+            MediaStore media,
             Clock clock) {
-        return transaction.wrap(MessagePoster.class, new PartyPostMessage(chats, customers, providers, clock));
+        return transaction.wrap(MessagePoster.class, new PartyPostMessage(chats, customers, providers, media, clock));
+    }
+
+    @Bean
+    ChatPhotoUploader chatPhotoUploader(
+            TransactionalUsecases transaction,
+            ChatRepository chats,
+            CustomerDirectory customers,
+            ProviderDirectory providers,
+            MediaStore media) {
+        return transaction.wrap(
+                ChatPhotoUploader.class, new PartyRequestChatPhotoUpload(chats, customers, providers, media));
+    }
+
+    @Bean
+    MediaStore chatMediaStore(S3Files files) {
+        return new S3MediaStore(files);
     }
 
     @Bean
@@ -125,8 +147,9 @@ class ChatConfiguration implements WebMvcConfigurer {
             ChatRepository chats,
             CustomerDirectory customers,
             ProviderDirectory providers,
+            MediaStore media,
             Clock clock) {
-        return transaction.wrap(ChatViewer.class, new PartyViewChat(chats, customers, providers, clock));
+        return transaction.wrap(ChatViewer.class, new PartyViewChat(chats, customers, providers, media, clock));
     }
 
     @Bean
@@ -140,8 +163,9 @@ class ChatConfiguration implements WebMvcConfigurer {
     }
 
     @Bean
-    ChatEvidenceReader chatEvidenceReader(TransactionalUsecases transaction, ChatRepository chats, Clock clock) {
-        return transaction.wrap(ChatEvidenceReader.class, new SupportReadChat(chats, clock));
+    ChatEvidenceReader chatEvidenceReader(
+            TransactionalUsecases transaction, ChatRepository chats, MediaStore media, Clock clock) {
+        return transaction.wrap(ChatEvidenceReader.class, new SupportReadChat(chats, media, clock));
     }
 
     @Bean
@@ -184,15 +208,24 @@ class ChatConfiguration implements WebMvcConfigurer {
 
     @Bean
     CustomerDataErasedIEHandler chatCustomerDataErasedIEHandler(
-            TransactionalUsecases transaction, ChatRepository chats, CustomerDirectory customers, Clock clock) {
-        return transaction.wrap(CustomerDataErasedIEHandler.class, new HandleCustomerDataErasedIE(chats, customers, clock));
+            TransactionalUsecases transaction,
+            ChatRepository chats,
+            CustomerDirectory customers,
+            MediaStore media,
+            Clock clock) {
+        return transaction.wrap(
+                CustomerDataErasedIEHandler.class, new HandleCustomerDataErasedIE(chats, customers, media, clock));
     }
 
     @Bean
     ReservationDataAnonymiser chatReservationDataAnonymiser(
-            TransactionalUsecases transaction, ChatRepository chats, OpenReports openReports, Clock clock) {
+            TransactionalUsecases transaction,
+            ChatRepository chats,
+            OpenReports openReports,
+            MediaStore media,
+            Clock clock) {
         return transaction.wrap(
-                ReservationDataAnonymiser.class, new AnonymiseExpiredReservationData(chats, openReports, clock));
+                ReservationDataAnonymiser.class, new AnonymiseExpiredReservationData(chats, openReports, media, clock));
     }
 
     @Bean
@@ -225,8 +258,12 @@ class ChatConfiguration implements WebMvcConfigurer {
 
     @Bean
     ChatController chatController(
-            EnquiryStarter enquiryStarter, MessagePoster poster, ChatViewer viewer, ChatLister lister) {
-        return new ChatController(enquiryStarter, poster, viewer, lister);
+            EnquiryStarter enquiryStarter,
+            MessagePoster poster,
+            ChatViewer viewer,
+            ChatLister lister,
+            ChatPhotoUploader uploader) {
+        return new ChatController(enquiryStarter, poster, viewer, lister, uploader);
     }
 
     @Bean
@@ -241,7 +278,8 @@ class ChatConfiguration implements WebMvcConfigurer {
 
 
     @Bean
-    PersonalDataExporter chatPersonalDataExporter(TransactionalUsecases transaction, ChatRepository chats) {
-        return transaction.wrap(PersonalDataExporter.class, new SupportExportChatData(chats));
+    PersonalDataExporter chatPersonalDataExporter(
+            TransactionalUsecases transaction, ChatRepository chats, MediaStore media) {
+        return transaction.wrap(PersonalDataExporter.class, new SupportExportChatData(chats, media));
     }
 }

@@ -7,6 +7,7 @@ import com.homa.chat.usecase.dto.ExportPersonalDataRequest;
 import com.homa.chat.usecase.dto.ExportPersonalDataResponse;
 import com.homa.chat.usecase.port.in.PersonalDataExporter;
 import com.homa.chat.usecase.port.out.ChatRepository;
+import com.homa.chat.usecase.port.out.MediaStore;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -16,9 +17,11 @@ import java.util.Map;
 public final class SupportExportChatData implements PersonalDataExporter {
 
     private final ChatRepository chats;
+    private final MediaStore media;
 
-    public SupportExportChatData(ChatRepository chats) {
+    public SupportExportChatData(ChatRepository chats, MediaStore media) {
         this.chats = chats;
+        this.media = media;
     }
 
     @Override
@@ -30,7 +33,7 @@ public final class SupportExportChatData implements PersonalDataExporter {
         return new ExportPersonalDataResponse(Map.of("chats", held));
     }
 
-    private static Map<String, Object> describe(Chat chat) {
+    private Map<String, Object> describe(Chat chat) {
         Map<String, Object> described = new LinkedHashMap<>();
         described.put("chatId", chat.id().value());
         described.put("kind", chat.kind().name());
@@ -41,7 +44,7 @@ public final class SupportExportChatData implements PersonalDataExporter {
             Map<String, Object> said = new LinkedHashMap<>();
             said.put("author", message.author().name());
             said.put("text", message.text());
-            said.put("photo", message.photo().orElse(null));
+            said.put("photo", message.photo().map(media::viewUrl).orElse(null));
             said.put("sentAt", message.sentAt().toString());
             messages.add(said);
         }

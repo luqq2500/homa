@@ -35,7 +35,8 @@ class PartyViewChatTest {
         world.theCustomersSaturdayJobIsRequested();
         says(ChatWorld.AISYAH, "Hello Azman", null);
         world.clockMovesTo(FRIDAY_18_00);
-        says(ChatWorld.AZMAN, null, "chat/siti-and-nurul.jpg");
+        String key = world.uploadsAPhoto(ChatWorld.AZMAN, ChatWorld.RESERVATION);
+        says(ChatWorld.AZMAN, null, key);
 
         ViewChatResponse byAisyah = sees(ChatWorld.AISYAH, ChatWorld.RESERVATION);
         ViewChatResponse byAzman = sees(ChatWorld.AZMAN, ChatWorld.RESERVATION);
@@ -49,7 +50,7 @@ class PartyViewChatTest {
         assertThat(byAisyah.readOnlyFrom()).isEqualTo(ChatWorld.SUNDAY_14_00);
         assertThat(byAisyah.messages()).extracting(ViewChatResponse.Line::author).containsExactly("CUSTOMER", "PROVIDER");
         assertThat(byAisyah.messages()).extracting(ViewChatResponse.Line::text).containsExactly("Hello Azman", "");
-        assertThat(byAisyah.messages().get(1).photo()).isEqualTo("chat/siti-and-nurul.jpg");
+        assertThat(byAisyah.messages().get(1).photo()).isEqualTo("https://files.example/view/" + key);
         assertThat(byAisyah.messages().get(0).photo()).isNull();
         assertThat(byAisyah.messages().get(1).sentAt()).isEqualTo(FRIDAY_18_00);
     }

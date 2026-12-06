@@ -13,12 +13,13 @@ import org.junit.jupiter.api.Test;
 class SupportExportChatDataTest {
 
     private final ChatWorld world = new ChatWorld();
-    private final SupportExportChatData export = new SupportExportChatData(world.chats);
+    private final SupportExportChatData export = new SupportExportChatData(world.chats, world.media);
 
     @Test
     void aReservationChatIsExportedWithItsMessages() {
         world.theCustomersSaturdayJobIsRequested();
-        world.post.post(new PostMessageRequest(ChatWorld.AISYAH, ChatWorld.RESERVATION, "The gate code is 1234", "photos/gate"));
+        String photo = world.uploadsAPhoto(ChatWorld.AISYAH, ChatWorld.RESERVATION);
+        world.post.post(new PostMessageRequest(ChatWorld.AISYAH, ChatWorld.RESERVATION, "The gate code is 1234", photo));
 
         Map<String, Object> data = export.export(new ExportPersonalDataRequest("aisyah-1")).data();
 
@@ -34,7 +35,7 @@ class SupportExportChatDataTest {
         assertThat(list(chat.get("messages")).get(0))
                 .containsEntry("author", "CUSTOMER")
                 .containsEntry("text", "The gate code is 1234")
-                .containsEntry("photo", "photos/gate")
+                .containsEntry("photo", "https://files.example/view/" + photo)
                 .containsEntry("sentAt", world.clock.instant().toString());
     }
 

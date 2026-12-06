@@ -41,26 +41,37 @@ final class ChatWorld {
     final InMemoryCustomerDirectory customers = new InMemoryCustomerDirectory();
     final InMemoryProviderDirectory providers = new InMemoryProviderDirectory();
     final InMemoryOpenReports openReports = new InMemoryOpenReports();
+    final InMemoryMediaStore media = new InMemoryMediaStore();
 
     final CustomerStartEnquiry startEnquiry = new CustomerStartEnquiry(chats, customers, providers, clock);
-    final PartyPostMessage post = new PartyPostMessage(chats, customers, providers, clock);
-    final PartyViewChat view = new PartyViewChat(chats, customers, providers, clock);
+    final PartyPostMessage post = new PartyPostMessage(chats, customers, providers, media, clock);
+    final PartyRequestChatPhotoUpload photoUpload = new PartyRequestChatPhotoUpload(chats, customers, providers, media);
+    final PartyViewChat view = new PartyViewChat(chats, customers, providers, media, clock);
     final PartyListChats list = new PartyListChats(chats, customers, providers, clock);
-    final SupportReadChat evidence = new SupportReadChat(chats, clock);
+    final SupportReadChat evidence = new SupportReadChat(chats, media, clock);
     final HandleReservationRequestedIE reservationRequested = new HandleReservationRequestedIE(chats);
     final HandleReservationEndedIE reservationEnded = new HandleReservationEndedIE(chats);
     final HandleCustomerProfileChangedIE customerProfileChanged = new HandleCustomerProfileChangedIE(customers);
     final HandleProviderTermsChangedIE providerTermsChanged = new HandleProviderTermsChangedIE(providers);
-    final AnonymiseExpiredReservationData anonymise = new AnonymiseExpiredReservationData(chats, openReports, clock);
+    final AnonymiseExpiredReservationData anonymise = new AnonymiseExpiredReservationData(chats, openReports, media, clock);
     final HandleReportOpenedIE reportOpened = new HandleReportOpenedIE(openReports);
     final HandleReportResolvedIE reportResolved = new HandleReportResolvedIE(openReports);
-    final HandleCustomerDataErasedIE customerDataErased = new HandleCustomerDataErasedIE(chats, customers, clock);
+    final HandleCustomerDataErasedIE customerDataErased = new HandleCustomerDataErasedIE(chats, customers, media, clock);
 
     /** Aisyah and Mei are registered customers, and Kemas Home can be reserved and asked questions. */
     ChatWorld() {
         customerRegisters("aisyah-1", AISYAH);
         customerRegisters("mei-1", MEI);
         theProviderAnnounces(true, clock.instant());
+    }
+
+    /** A party asks for a place to upload a photo for the chat, and the photo arrives there. Gives the key to quote. */
+    String uploadsAPhoto(String account, String chatId) {
+        String key = photoUpload
+                .requestUpload(new com.homa.chat.usecase.dto.RequestChatPhotoUploadRequest(account, chatId, "image/jpeg", 200_000))
+                .key();
+        media.uploaded(key);
+        return key;
     }
 
     void customerRegisters(String customerId, String account) {

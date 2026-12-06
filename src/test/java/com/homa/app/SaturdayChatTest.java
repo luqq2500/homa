@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.homa.testsupport.Eventually;
 import com.homa.testsupport.RunningHoma;
 import com.homa.testsupport.RunningHoma.Response;
+import com.homa.testsupport.TestMedia;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -114,7 +115,8 @@ class SaturdayChatTest {
                 assertThat(viewedBy(app.aisyah(), reservationId).status()).isEqualTo(200));
         app.clock.moveTo(jobStart.minus(Duration.ofHours(16)));
 
-        Response photo = says(app.azman(), reservationId, "{\"photo\": \"chat/siti-and-nurul.jpg\"}");
+        String key = app.uploadsAPhoto("/chats/" + reservationId + "/photos", app.azman());
+        Response photo = says(app.azman(), reservationId, "{\"photo\": \"" + key + "\"}");
         app.clock.moveTo(HomaApp.jobEnd(saturday.plusDays(1), "10:00"));
         Response corner = says(app.aisyah(), reservationId, "{\"text\": \"You missed a corner by the fridge\"}");
 
@@ -134,7 +136,9 @@ class SaturdayChatTest {
         assertThat(onMonday.status()).isEqualTo(200);
         assertThat(onMonday.json().get("open").asBoolean()).isFalse();
         assertThat(onMonday.json().get("messages").size()).isEqualTo(2);
-        assertThat(onMonday.json().get("messages").get(0).get("photo").asString()).isEqualTo("chat/siti-and-nurul.jpg");
+        assertThat(onMonday.json().get("messages").get(0).get("photo").asString())
+                .contains("/" + TestMedia.BUCKET + "/" + key)
+                .contains("X-Amz-Signature");
         assertThat(onMonday.json().get("reminder").asString()).isEqualTo(REMINDER);
         assertThat(forSupport.status()).as(forSupport.body()).isEqualTo(200);
         assertThat(forSupport.json().get("messages").size()).isEqualTo(2);

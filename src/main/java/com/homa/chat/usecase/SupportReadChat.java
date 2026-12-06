@@ -8,6 +8,7 @@ import com.homa.chat.usecase.dto.ReadChatEvidenceResponse;
 import com.homa.chat.usecase.exception.ChatNotFound;
 import com.homa.chat.usecase.port.in.ChatEvidenceReader;
 import com.homa.chat.usecase.port.out.ChatRepository;
+import com.homa.chat.usecase.port.out.MediaStore;
 import java.time.Clock;
 import java.util.List;
 
@@ -18,10 +19,12 @@ import java.util.List;
 public final class SupportReadChat implements ChatEvidenceReader {
 
     private final ChatRepository chats;
+    private final MediaStore media;
     private final Clock clock;
 
-    public SupportReadChat(ChatRepository chats, Clock clock) {
+    public SupportReadChat(ChatRepository chats, MediaStore media, Clock clock) {
         this.chats = chats;
+        this.media = media;
         this.clock = clock;
     }
 
@@ -40,10 +43,10 @@ public final class SupportReadChat implements ChatEvidenceReader {
                 Chat.OFF_PLATFORM_REMINDER);
     }
 
-    private static List<ReadChatEvidenceResponse.Line> lines(List<Message> messages) {
+    private List<ReadChatEvidenceResponse.Line> lines(List<Message> messages) {
         return messages.stream()
                 .map(message -> new ReadChatEvidenceResponse.Line(
-                        message.author().name(), message.text(), message.photo().orElse(null), message.sentAt()))
+                        message.author().name(), message.text(), message.photo().map(media::viewUrl).orElse(null), message.sentAt()))
                 .toList();
     }
 }

@@ -137,6 +137,11 @@ public final class Chat {
         return true;
     }
 
+    /** Every photo the messages of this chat still hold. */
+    public List<String> photos() {
+        return messages.stream().flatMap(message -> message.photo().stream()).toList();
+    }
+
     /** An Enquiry is always open; a reservation chat is open until it is read-only (CHAT-2, CHAT-5). */
     public boolean isOpen(Instant now) {
         return readOnlyFrom == null || now.isBefore(readOnlyFrom);

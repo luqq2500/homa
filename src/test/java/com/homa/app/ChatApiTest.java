@@ -83,6 +83,53 @@ class ChatApiTest {
     }
 
     @Test
+    @Tag("CHAT-2")
+    void aPhotoGoesStraightToStorageAndBothSidesCanSeeItInTheChat() {
+        String chat = anEnquiry();
+        String key = app.uploadsAPhoto("/chats/" + chat + "/photos", app.aisyah());
+
+        Response sent = app.homa.post(
+                "/chats/" + chat + "/messages", app.aisyah(), "{\"text\": \"The gate\", \"photo\": \"" + key + "\"}");
+
+        assertThat(sent.status()).as(sent.body()).isEqualTo(201);
+        String seenByAzman = app.homa
+                .get("/chats/" + chat, app.azman())
+                .json()
+                .get("messages")
+                .get(0)
+                .get("photo")
+                .asString();
+        RunningHoma.Download photo = app.homa.download(seenByAzman);
+        assertThat(photo.status()).isEqualTo(200);
+        assertThat(photo.file()).hasSize(2048);
+    }
+
+    @Test
+    @Tag("CHAT-2")
+    void onlyThePartiesOfAChatAreGivenAPlaceToUploadAndAPhotoNeverSentIsRefused() {
+        String chat = anEnquiry();
+        String path = "/chats/" + chat + "/photos";
+        String body = "{\"contentType\": \"image/jpeg\", \"sizeBytes\": 2048}";
+
+        Response forCustomer = app.homa.post(path, app.aisyah(), body);
+
+        assertThat(forCustomer.status()).isEqualTo(201);
+        assertThat(app.homa.post(path, app.azman(), body).status()).isEqualTo(201);
+        assertThat(app.homa.post(path, app.farid(), body).status()).isEqualTo(404);
+        assertThat(app.homa.post(path, null, body).status()).isEqualTo(401);
+        assertThat(app.homa.post(path, app.aisyah(), "{\"contentType\": \"text/html\", \"sizeBytes\": 2048}").status())
+                .isEqualTo(400);
+        Response unsent = app.homa.post(
+                "/chats/" + chat + "/messages",
+                app.aisyah(),
+                "{\"photo\": \"" + forCustomer.json().get("key").asString() + "\"}");
+        assertThat(unsent.status()).isEqualTo(422);
+        assertThat(unsent.json().get("message").asString())
+                .isEqualTo("Upload the photo for this chat before sending it in a message");
+        assertThat(app.homa.get("/chats/" + chat, app.aisyah()).json().get("messages").size()).isZero();
+    }
+
+    @Test
     @Tag("CHAT-1")
     void aChatThatIsNotYoursReadsAsNotFoundWhetherYouReadItOrWriteInIt() {
         String chat = anEnquiry();

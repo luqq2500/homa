@@ -25,14 +25,18 @@ class AnonymiseExpiredReservationDataTest {
         return world.chats.find(new ChatId(ChatWorld.RESERVATION)).orElseThrow();
     }
 
+    private String photo;
+
     private void aMessageIsSentInTheReservationChat() {
         world.theCustomersSaturdayJobIsRequested();
-        world.post.post(new PostMessageRequest(ChatWorld.AISYAH, ChatWorld.RESERVATION, "The gate code is 1234", null));
+        photo = world.uploadsAPhoto(ChatWorld.AISYAH, ChatWorld.RESERVATION);
+        world.post.post(new PostMessageRequest(ChatWorld.AISYAH, ChatWorld.RESERVATION, "The gate code is 1234", photo));
     }
 
     private String anEnquiryWithAMessage() {
         String enquiry = world.startEnquiry.start(new StartEnquiryRequest(ChatWorld.AISYAH, ChatWorld.KEMAS_HOME)).chatId();
-        world.post.post(new PostMessageRequest(ChatWorld.AISYAH, enquiry, "Do you bring a ladder?", null));
+        photo = world.uploadsAPhoto(ChatWorld.AISYAH, enquiry);
+        world.post.post(new PostMessageRequest(ChatWorld.AISYAH, enquiry, "Do you bring a ladder?", photo));
         return enquiry;
     }
 
@@ -48,6 +52,7 @@ class AnonymiseExpiredReservationDataTest {
         assertThat(world.anonymise.anonymise()).isEqualTo(1);
 
         assertThat(reservationChat().messages()).isEmpty();
+        assertThat(world.media.has(photo)).isFalse();
     }
 
     @Test
@@ -57,6 +62,7 @@ class AnonymiseExpiredReservationDataTest {
 
         assertThat(world.anonymise.anonymise()).isZero();
         assertThat(reservationChat().messages()).hasSize(1);
+        assertThat(world.media.has(photo)).isTrue();
     }
 
     @Test
@@ -68,6 +74,7 @@ class AnonymiseExpiredReservationDataTest {
 
         assertThat(world.anonymise.anonymise()).isZero();
         assertThat(reservationChat().messages()).hasSize(1);
+        assertThat(world.media.has(photo)).isTrue();
 
         world.reportResolved.handle(
                 new ReportResolvedIE(UUID.randomUUID().toString(), world.clock.instant(), "report-1", ChatWorld.RESERVATION));
@@ -83,6 +90,7 @@ class AnonymiseExpiredReservationDataTest {
 
         assertThat(world.anonymise.anonymise()).isZero();
         assertThat(world.chats.find(new ChatId(enquiry)).orElseThrow().messages()).hasSize(1);
+        assertThat(world.media.has(photo)).isTrue();
     }
 
     @Test
@@ -92,6 +100,7 @@ class AnonymiseExpiredReservationDataTest {
         theCustomerIsDeleted();
 
         assertThat(world.chats.find(new ChatId(enquiry)).orElseThrow().messages()).isEmpty();
+        assertThat(world.media.has(photo)).isFalse();
         assertThat(world.customers.findByAccount(ChatWorld.AISYAH)).isEmpty();
         assertThat(world.customers.findByAccount(ChatWorld.MEI)).isPresent();
     }
@@ -103,6 +112,7 @@ class AnonymiseExpiredReservationDataTest {
         theCustomerIsDeleted();
 
         assertThat(reservationChat().messages()).hasSize(1);
+        assertThat(world.media.has(photo)).isTrue();
     }
 
     @Test
@@ -113,5 +123,6 @@ class AnonymiseExpiredReservationDataTest {
         theCustomerIsDeleted();
 
         assertThat(reservationChat().messages()).isEmpty();
+        assertThat(world.media.has(photo)).isFalse();
     }
 }
