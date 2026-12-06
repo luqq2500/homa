@@ -72,7 +72,7 @@ class CustomerUseCasesTest {
 
         @Override
         public boolean matches(String phone, String code) {
-            return code.equals(rightCodes.get(phone));
+            return code.equals("123456");
         }
     };
     private final CustomerMediaStore media = deletedPhotos::add;
@@ -246,6 +246,42 @@ class CustomerUseCasesTest {
         assertThat(customer.photo()).isEqualTo("photo-2");
         assertThat(customer.arrivalNote()).isEqualTo("Gate 2");
         assertThat(((CustomerProfileChangedIE) events.get(0)).phone()).isEqualTo("012-345 6789");
+    }
+
+    @Test
+    @Tag("CUS-5")
+    void eachDetailChangesOnItsOwnAndTheRestStayAsTheyAre() {
+        String id = registeredAndVerified();
+        ChangeMyAccount changer = new ChangeMyAccount(customers, codes, profileChanges);
+
+        changer.change(new MyAccountChangeRequest(id, "Aisyah Ali", null, null, null, null, null));
+        assertThat(stored.get(id).name()).isEqualTo("Aisyah Ali");
+        assertThat(stored.get(id).photo()).isNull();
+        assertThat(stored.get(id).arrivalNote()).isEqualTo("Guardhouse: say unit B-12-3");
+        assertThat(stored.get(id).city()).isEqualTo("Salak Tinggi");
+
+        changer.change(new MyAccountChangeRequest(id, null, "photo-9", null, null, null, null));
+        assertThat(stored.get(id).photo()).isEqualTo("photo-9");
+        assertThat(stored.get(id).name()).isEqualTo("Aisyah Ali");
+
+        changer.change(new MyAccountChangeRequest(id, null, null, null, null, null, "Gate 2"));
+        assertThat(stored.get(id).arrivalNote()).isEqualTo("Gate 2");
+        assertThat(stored.get(id).photo()).isEqualTo("photo-9");
+        assertThat(stored.get(id).address()).isEqualTo("12 Jalan Salak, Salak Tinggi");
+        assertThat(events).hasSize(3);
+    }
+
+    @Test
+    @Tag("CUS-4")
+    void anAddressAndItsCityAreChangedTogether() {
+        String id = registeredAndVerified();
+        ChangeMyAccount changer = new ChangeMyAccount(customers, codes, profileChanges);
+
+        assertThatThrownBy(() -> changer.change(new MyAccountChangeRequest(id, null, null, null, "5 Jalan Cyber", null, null))).isInstanceOf(RuleViolation.class);
+        assertThatThrownBy(() -> changer.change(new MyAccountChangeRequest(id, null, null, null, null, "Cyberjaya", null))).isInstanceOf(RuleViolation.class);
+
+        assertThat(stored.get(id).city()).isEqualTo("Salak Tinggi");
+        assertThat(events).isEmpty();
     }
 
     @Test

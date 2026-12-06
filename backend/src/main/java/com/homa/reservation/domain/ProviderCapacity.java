@@ -10,6 +10,8 @@ import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Supplier;
+import java.util.stream.Stream;
 
 /**
  * What a provider can take: its terms, its synced busy time and the helpers its reservations hold. A reservation fits
@@ -37,29 +39,50 @@ public record ProviderCapacity(ProviderTerms terms, List<TimeInterval> busyBlock
 
     /** The first rule a reservation of this job time and number of helpers would break, if any. */
     public Optional<Refusal> refusal(TimeInterval job, int helpers, Instant now, HomaValues values) {
-        if (!withinWorkingHours(job)) {
-            return Optional.of(new Refusal("RES-2", "The job time is outside the provider's working hours"));
-        }
-        if (busyBlocks.stream().anyMatch(job::overlaps)) {
-            return Optional.of(new Refusal("RES-2", "The job time overlaps the provider's synced events"));
-        }
-        if (job.start().isBefore(now.plus(terms.minimumNotice()))) {
-            return Optional.of(new Refusal("RES-3", "The notice is shorter than the provider's minimum of " + terms.minimumNotice()));
-        }
-        if (job.start().isAfter(now.plus(values.bookingHorizon()))) {
-            return Optional.of(new Refusal("RES-28", "A job starts at most " + values.bookingHorizon().toDays() + " days after the reservation is made"));
-        }
+        return Stream.<Supplier<Optional<Refusal>>>of(
+                        () -> workingHoursRefusal(job),
+                        () -> syncedEventsRefusal(job),
+                        () -> noticeRefusal(job, now),
+                        () -> horizonRefusal(job, now, values),
+                        () -> durationRefusal(job, values),
+                        () -> helpersRefusal(job, helpers))
+                .map(Supplier::get)
+                .flatMap(Optional::stream)
+                .findFirst();
+    }
+
+    private Optional<Refusal> workingHoursRefusal(TimeInterval job) {
+        return withinWorkingHours(job) ? Optional.empty() : Optional.of(new Refusal("RES-2", "The job time is outside the provider's working hours"));
+    }
+
+    private Optional<Refusal> syncedEventsRefusal(TimeInterval job) {
+        return busyBlocks.stream().anyMatch(job::overlaps) ? Optional.of(new Refusal("RES-2", "The job time overlaps the provider's synced events")) : Optional.empty();
+    }
+
+    private Optional<Refusal> noticeRefusal(TimeInterval job, Instant now) {
+        return job.start().isBefore(now.plus(terms.minimumNotice()))
+                ? Optional.of(new Refusal("RES-3", "The notice is shorter than the provider's minimum of " + terms.minimumNotice()))
+                : Optional.empty();
+    }
+
+    private Optional<Refusal> horizonRefusal(TimeInterval job, Instant now, HomaValues values) {
+        return job.start().isAfter(now.plus(values.bookingHorizon()))
+                ? Optional.of(new Refusal("RES-28", "A job starts at most " + values.bookingHorizon().toDays() + " days after the reservation is made"))
+                : Optional.empty();
+    }
+
+    private Optional<Refusal> durationRefusal(TimeInterval job, HomaValues values) {
         Duration duration = Duration.between(job.start(), job.end());
-        if (duration.compareTo(terms.minimumDuration()) < 0 || duration.toMillis() % values.durationStep().toMillis() != 0) {
-            return Optional.of(new Refusal("RES-4", "A reservation lasts at least " + terms.minimumDuration() + ", in steps of " + values.durationStep()));
-        }
+        boolean valid = duration.compareTo(terms.minimumDuration()) >= 0 && duration.toMillis() % values.durationStep().toMillis() == 0;
+        return valid ? Optional.empty() : Optional.of(new Refusal("RES-4", "A reservation lasts at least " + terms.minimumDuration() + ", in steps of " + values.durationStep()));
+    }
+
+    private Optional<Refusal> helpersRefusal(TimeInterval job, int helpers) {
         if (helpers < terms.minimumHelpers()) {
             return Optional.of(new Refusal("RES-5", "A reservation needs at least " + terms.minimumHelpers() + " helpers"));
         }
-        if (helpers > freeHelpers(job)) {
-            return Optional.of(new Refusal("RES-5", "Only " + freeHelpers(job) + " helpers are free for the whole job time"));
-        }
-        return Optional.empty();
+        int free = freeHelpers(job);
+        return helpers > free ? Optional.of(new Refusal("RES-5", "Only " + free + " helpers are free for the whole job time")) : Optional.empty();
     }
 
     public boolean canTake(TimeInterval job, int helpers, Instant now, HomaValues values) {

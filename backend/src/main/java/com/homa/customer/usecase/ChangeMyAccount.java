@@ -23,25 +23,37 @@ public final class ChangeMyAccount implements MyAccountChanger {
     @Override
     public MyAccountChangeResponse change(MyAccountChangeRequest request) {
         Customer customer = customers.findById(request.customerId()).orElseThrow(() -> new CustomerNotFound("There is no customer " + request.customerId()));
-        if (request.name() != null) {
-            customer = customer.changeName(request.name());
-        }
-        if (request.photoReference() != null) {
-            customer = customer.changePhoto(request.photoReference());
-        }
-        if (request.address() != null || request.city() != null) {
-            customer = customer.changeAddress(request.address(), request.city());
-        }
-        if (request.arrivalNote() != null) {
-            customer = customer.changeArrivalNote(request.arrivalNote());
-        }
-        boolean newPhone = request.phone() != null && !request.phone().equals(customer.verifiedPhone());
+        boolean newPhone = isNewPhone(customer, request);
+        Customer changed = withAddress(withDetails(customer, request), request);
         if (newPhone) {
-            customer = customer.changePhone(request.phone());
+            changed = changed.changePhone(request.phone());
             codes.send(request.phone());
         }
-        customers.save(customer);
-        profileChanges.publish(customer);
+        customers.save(changed);
+        profileChanges.publish(changed);
         return new MyAccountChangeResponse(newPhone);
+    }
+
+    private static boolean isNewPhone(Customer customer, MyAccountChangeRequest request) {
+        return request.phone() != null && !request.phone().equals(customer.verifiedPhone());
+    }
+
+    private static Customer withDetails(Customer customer, MyAccountChangeRequest request) {
+        Customer changed = customer;
+        if (request.name() != null) {
+            changed = changed.changeName(request.name());
+        }
+        if (request.photoReference() != null) {
+            changed = changed.changePhoto(request.photoReference());
+        }
+        if (request.arrivalNote() != null) {
+            changed = changed.changeArrivalNote(request.arrivalNote());
+        }
+        return changed;
+    }
+
+    /** The address and its city go together: one address (CUS-4). */
+    private static Customer withAddress(Customer customer, MyAccountChangeRequest request) {
+        return request.address() == null && request.city() == null ? customer : customer.changeAddress(request.address(), request.city());
     }
 }

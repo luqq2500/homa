@@ -141,7 +141,7 @@ Events carry primitives and kernel types only, plus `eventId` and `occurredAt`. 
 
 | Publisher | Event | Consumers | Why |
 | --- | --- | --- | --- |
-| Customer | `CustomerProfileChangedIE` | Reservation, Support | Address for checkout (RES-1, RES-8); name for the provider (RES-31); details for cases (SUP-4) |
+| Customer | `CustomerProfileChangedIE` | Reservation, Support | Address for checkout (RES-1, RES-8); name for the provider (RES-31); details and verified phone for Support's cases (SUP-4). Reservation never keeps the phone (RES-31). |
 | Customer | `CustomerDataRequestedIE` | Support | CUS-6: opens a data request case |
 | Customer | `CustomerDeletionRequestedIE` | Reservation | CUS-7: withdraw or cancel every open reservation under CNL-2 and CNL-4–6 |
 | Reservation | `CustomerReservationsClosedIE` | Customer | CUS-7: once none is open, Customer erases the account |
@@ -151,7 +151,7 @@ Events carry primitives and kernel types only, plus `eventId` and `occurredAt`. 
 | Provider | `PayoutAccountChangedIE` | Payment | PRV-9 |
 | Reservation | `CheckoutStartedIE` | Payment | RES-6, RES-24 snapshot |
 | Reservation | `CheckoutRejectedIE` | Payment | RES-10 refund |
-| Reservation | `ReservationRequestedIE` | Chat, Provider | CHAT-2, PRV-10 |
+| Reservation | `ReservationRequestedIE` (job time, Protection Window end, reserved at once) | Chat, Provider, Support | CHAT-2, PRV-10, RPT-1 |
 | Reservation | `ReservationEndedIE` (status, cause, MoneyOutcome, ended before start) | Payment, Chat, Provider, Support | CNL-2–10, RES-15, RES-16, RPT-6–13, CHAT-5 |
 | Reservation | `ReservationCompletedIE` | Payment, Rating | RES-23, RATE-1 |
 | Payment | `PaymentConfirmedIE` | Reservation | RES-7 |
@@ -387,7 +387,7 @@ Everything under *Not in the MVP* on the Features page stays out of the backend,
 
 ## 10. Founder decisions
 
-Decisions the build needed that the Features page didn't settle at first. The founder made them on 6 December 2026, and each one that sets a rule is now on the Features page. Two questions on the Provider Gallery (F13), added to the Features page later the same day, are still open. They follow the table, each with the default this plan builds until the founder answers.
+Decisions the build needed that the Features page didn't settle at first. The founder made them on 6 December 2026, and each one that sets a rule is now on the Features page. Questions the build raised are still open. They follow the table, each with the default this plan builds until the founder answers. Q1 and Q2 came with the Provider Gallery (F13), added to the Features page later the same day; Q3 to Q6 came from settling every context's domain, use cases and events.
 
 | # | Decision | On the Features page | Affects |
 | --- | --- | --- | --- |
@@ -408,6 +408,10 @@ Decisions the build needed that the Features page didn't settle at first. The fo
 | --- | --- | --- | --- |
 | Q1 | Where does a photo go when it's added or replaced? GAL-2 says the provider sets the order, and GAL-3 says a photo can be added or replaced. | A new photo goes last and the provider moves it. A replacing photo takes the place of the one it replaces. | GAL-2, GAL-3 · Slice 1 |
 | Q2 | Is the provider told when Support removes a photo (SUP-8)? The *Notifications* table has no entry for it. | No. No rule asks for a notification, so the plan builds none: the photo is gone from the gallery. | SUP-8 · Slice 7 |
+| Q3 | How does a customer recognise a provider? No rule gives a provider a name, a business name or a profile photo, yet every case calls it "Kemas Home". | Pages, results and reservations identify a provider by its ID until a rule says otherwise. | OFR-2, SRCH-4, RES-29 · Slices 1–3 |
+| Q4 | What are Homa's presets of jobs, tools and cities (OFR-1)? The Features page names three examples of each, not the list. | A `PresetCatalogue` port; Homa supplies the lists as configuration, and the code names none. | OFR-1 · Slice 1 |
+| Q5 | The *Rate to Homa* journey asks both sides to rate Homa after Completed, but the *Notifications* table has no such entry. | Both sides are asked, as the journey says. | RATE-1 · Slice 8 |
+| Q6 | A Reserved reservation whose job has ended but isn't marked Completed can't be cancelled (CNL-8), so deleting the customer's account (CUS-7) has nothing to cancel. | The deletion waits until the provider marks it Completed; nothing is skipped. | CUS-7, CNL-8 · Slice 8 |
 
 ## 11. Keeping this plan current
 
@@ -743,8 +747,7 @@ GAL-4 is a content rule that code can't check. It is proven where it's enforced:
 | `ReportAnswerer` | `otherSideAnswersOpenReport` | RPT-5 |
 | `CaseOpener` | `everyCaseIsEmailedToSupport` (report, failed refund, failed transfer, data request) | SUP-2 |
 | `OpenCasesViewer` | `listsOldestFirstWithTypeReservationAndAge` | SUP-3 |
-| `CaseViewer` | `showsReservationBothSidesChatMediaReportAndPayments` | SUP-4, CHAT-4 |
-| `CaseViewer` | `showsCompletionMediaAsEvidence` | RES-22 |
+| `CaseViewer` | `showsReservationBothSidesMediaReportAndPayments` (the chat is read in Chat, by `SupportChatReader`, CHAT-4) | SUP-4, RES-22 |
 | `ReportResolver` | `publishesReportResolvedWithOutcome` | SUP-5 |
 | `ReportResolver` | `resolvedCustomerReportOffersSuspend` | RPT-12 |
 | `ProviderSuspender` | `publishesProviderSuspended` | RPT-12, RPT-13, SUP-6 |

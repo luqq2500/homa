@@ -99,6 +99,12 @@ public record Offering(
             requireOnly("OFR-1", "jobs", jobs, presets.jobs());
             requireOnly("OFR-1", "tools", tools, presets.tools());
             requireOnly("OFR-1", "cities", cities, presets.cities());
+            requirePricesAndPolicy();
+            requireMinimums();
+            return new Offering(jobs, tools, cities, hourlyRate, travelFee, policy, minimumNotice, minimumHelpers, minimumDuration);
+        }
+
+        private void requirePricesAndPolicy() {
             if (hourlyRate == null || hourlyRate.sen() < 0) {
                 throw new RuleViolation("OFR-3", "A provider sets one hourly rate per helper");
             }
@@ -108,6 +114,9 @@ public record Offering(
             if (policy == null) {
                 throw new RuleViolation("OFR-5", "A provider chooses Instant or Request");
             }
+        }
+
+        private void requireMinimums() {
             if (minimumNotice.compareTo(policy.lowestMinimumNotice()) < 0) {
                 throw new RuleViolation("OFR-6", "The minimum notice for " + policy + " is at least " + policy.lowestMinimumNotice());
             }
@@ -120,7 +129,6 @@ public record Offering(
             if (minimumHelpers > activeHelpers) {
                 throw new RuleViolation("OFR-8", "The minimum helpers can't exceed the " + activeHelpers + " active helpers");
             }
-            return new Offering(jobs, tools, cities, hourlyRate, travelFee, policy, minimumNotice, minimumHelpers, minimumDuration);
         }
 
         private static void requireOnly(String rule, String what, Set<String> chosen, Set<String> allowed) {

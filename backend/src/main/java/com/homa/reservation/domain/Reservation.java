@@ -5,6 +5,7 @@ import com.homa.kernel.TimeInterval;
 import com.homa.reservation.domain.exception.RuleViolation;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * A customer's reservation of a provider's time. It is Requested when the payment is confirmed, Reserved when it is
@@ -176,12 +177,16 @@ public record Reservation(
 
     /** A reservation not yet marked Completed reminds the provider at the job end and 2 hours later (RES-21). */
     public boolean completionReminderDue(Instant now) {
-        if (status != Status.RESERVED) {
-            return false;
-        }
-        Instant end = jobTime().end();
-        Instant secondReminder = end.plus(checkout.values().completionReminderDelay());
-        return (completionRemindersSent == 0 && !now.isBefore(end)) || (completionRemindersSent == 1 && !now.isBefore(secondReminder));
+        return status == Status.RESERVED && nextReminderAt().map(dueAt -> !now.isBefore(dueAt)).orElse(false);
+    }
+
+    /** The first reminder is due at the job end, the second 2 hours later; there are no more (RES-21). */
+    private Optional<Instant> nextReminderAt() {
+        return switch (completionRemindersSent) {
+            case 0 -> Optional.of(jobTime().end());
+            case 1 -> Optional.of(jobTime().end().plus(checkout.values().completionReminderDelay()));
+            default -> Optional.empty();
+        };
     }
 
     public Reservation completionReminderSent() {
