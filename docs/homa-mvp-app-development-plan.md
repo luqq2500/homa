@@ -281,7 +281,7 @@ Backend and frontend each settle what they own, without infra, meet at the contr
 
 | Step | Backend | Frontend (`app/` or `console/`) |
 | --- | --- | --- |
-| **1. Settle** (in parallel, no infra) | Domain, then the use case ports and DTOs, then the use cases and IE handlers. Tests need no framework and use in-memory fakes of `port/out`. Gates: ArchUnit, PIT, CRAP, rule tags. | Once the slice's designs are agreed: components and their props, state hooks, and the loading, error, offline and empty states. Tests use fakes of the service interfaces, fixtures from the *Example setup*, queries by role, an axe check and the rule ID in the `describe` name. |
+| **1. Settle** (in parallel, no infra) | Domain, then the use case ports and DTOs, then the use cases and IE handlers. Tests need no framework and use in-memory fakes of `port/out`. Gates: ArchUnit, PIT, CRAP, rule tags. | Once the slice's designs are agreed: components and their props, the hooks that hold each screen's state and actions, and the loading, error, offline and empty states. Tests use fakes of the service interfaces, fixtures from the *Example setup*, queries by role, an axe check and the rule ID in the `describe` name. |
 | **2. Meet at the contract** | Thin controllers over `port/in` and its DTOs only, then `docs/openapi.yaml` regenerated. The contract test mocks `port/in`, so it needs no database. | `api:generate`. `tsc` flags every hook, prop and fake that disagrees with the API; fix those, and add a mapper only where the screen really needs another shape. Fixtures are retyped from the generated types, so a fake can't drift from the API. |
 | **3. Connect** (in parallel) | Infra: persistence with Testcontainers, security, event publisher and listeners, adapters for the outside services with WireMock, and the wiring in `app`. | The real services over `ApiClient`, the `platform/` adapters (camera, location, push, sign-in, payment sheet, identity check), and the wiring in `pages/`. |
 | **4. Exit** | The slice's Playwright journey, from the Features page's cases, on the test environment. | |
@@ -318,6 +318,19 @@ One engineer runs the tracks one after the other, backend first; two run them si
 | 6 | Chat | CHAT-1–5 | The ladder Enquiry stays open; the reservation chat opens on Monday and is read-only after Sunday 14:00; Support reads it in the case view |
 | 7 | Report and suspension | RPT-1–13, SUP-5, SUP-6, SUP-8 | Aisyah reports a Provider No Show at 10:10 and gets RM220 once Support confirms; a Customer No Show with live media pays Kemas Home RM70, with RM150 back to Aisyah; the payout waits on an open report; Aisyah reports Kemas Home for Safety & Misconduct, Support resolves the report and suspends Kemas Home on Thursday, and Saturday's reservation is cancelled with a full refund; Support lifts it on Friday and Kemas Home shows in search again straight away; Suspend isn't offered while the report is still open, or for a provider no customer has reported; Support removes a Kemas Home photo that shows a house number, and the provider's page no longer shows it. |
 | 8 | Rate and compliance | RATE-1–2, CUS-6, CUS-7, *Compliance list* | Both rate Homa after Completed; a data request made in the app opens a Support case and is answered; Aisyah deletes her account in the app, and her open reservation is cancelled under the usual rules first; anonymisation and identity purges run on schedule |
+
+What each track settles first, in step 1 of *How a slice is built*. The aggregates are those of §3.2 and the folders those of §4.2; the rules are the slice's rows above.
+
+| # | Backend settles (domain, ports and DTOs, use cases, IE) | Frontend settles (components, props, hooks) |
+| --- | --- | --- |
+| 1 | Provider: `Provider`, `Person`, `Team`, `Offering`, `Calendar`, `Gallery`; owner, helper, offering, calendar and gallery use cases; the Provider events | `provider/account`, `provider/offerings`, `provider/calendar`, `provider/gallery`, and the provider page preview |
+| 2 | Reservation: the provider read model, `ProviderCapacity` claims, the pricing and availability checks behind search, and the search query use case | `customer/search`: city, jobs, time, results and the provider page, with its gallery |
+| 3 | Customer: `Customer`. Reservation: `Checkout`, `Reservation` (accept, withdraw), `CustomerSchedule`. Payment: `Payment`. Provider: closing and the helper-hold events | `customer/account`, `customer/reservations`, `provider/reservations` (inbox, accept, decline) |
+| 4 | Reservation: completion. Payment: `Payout`, `Ledger`, Earnings queries. Support: `SupportUser`, `SupportCase` | `provider/reservations` (mark Completed), `provider/earnings`, and the Console's sign-in, case list and case view |
+| 5 | Reservation: cancellation with its costs. Payment: `Refund` | The cancel screens on both sides, and the failed refund case in the Console |
+| 6 | Chat: `Chat` | `chat/`, both sides, and the chat in the Console's case view |
+| 7 | Support: `Report`, `Suspension`, `ReportResolver`. Reservation and Provider: the outcomes and suspension handlers | `report/`, both sides, and the Console's report cases, Suspend, Lift and gallery photo removal |
+| 8 | Rating: `HomaRating`. Customer: data request and deletion. Scheduled anonymisation and purges | `rate-homa/`, `customer/account` (Request my data, Delete my account) |
 
 All 115 rules appear in exactly one slice.
 
