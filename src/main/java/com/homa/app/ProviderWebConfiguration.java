@@ -18,6 +18,7 @@ import com.homa.provider.usecase.port.in.ProviderCloser;
 import com.homa.provider.usecase.port.in.ProviderHelperJoiner;
 import com.homa.provider.usecase.port.in.PayoutAccountChanger;
 import com.homa.provider.usecase.port.in.ProfilePhotoReplacer;
+import com.homa.provider.usecase.port.in.ProfilePhotoUploader;
 import com.homa.provider.usecase.port.in.ProviderFinder;
 import com.homa.provider.usecase.port.in.ProviderOnboarder;
 import com.homa.provider.usecase.port.in.ProviderPageViewer;
@@ -76,8 +77,9 @@ class ProviderWebConfiguration implements WebMvcConfigurer {
             HelperDeactivator deactivator,
             HelperReactivator reactivator,
             HelperRemover remover,
-            ProfilePhotoReplacer photos) {
-        return new ProviderTeamController(adder, joiner, deactivator, reactivator, remover, photos);
+            ProfilePhotoReplacer photos,
+            ProfilePhotoUploader uploader) {
+        return new ProviderTeamController(adder, joiner, deactivator, reactivator, remover, photos, uploader);
     }
 
     @Bean

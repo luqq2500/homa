@@ -6,7 +6,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.homa.customer.usecase.dto.RegisterCustomerRequest;
 import com.homa.customer.usecase.dto.RegisterCustomerResponse;
+import com.homa.customer.usecase.dto.RequestProfilePhotoUploadRequest;
+import com.homa.customer.usecase.dto.RequestProfilePhotoUploadResponse;
 import com.homa.customer.usecase.exception.CustomerAlreadyRegistered;
+import com.homa.customer.usecase.exception.PhotoNotUploaded;
 import com.homa.customer.usecase.exception.TermsNotAgreed;
 import com.homa.ie.events.CustomerProfileChangedIE;
 import com.homa.testsupport.SettableClock;
@@ -19,12 +22,66 @@ class RegisterCustomerTest {
 
     private final InMemoryCustomers customers = new InMemoryCustomers();
     private final RecordingCustomerIEPublisher publisher = new RecordingCustomerIEPublisher();
+    private final InMemoryMediaStore media = new InMemoryMediaStore();
     private final SettableClock clock = SettableClock.atStart();
-    private final CustomerRegister register = new CustomerRegister(customers, publisher, clock, TERMS);
+    private final CustomerRegister register = new CustomerRegister(customers, publisher, media, clock, TERMS);
+    private final CustomerRequestProfilePhotoUpload upload = new CustomerRequestProfilePhotoUpload(media);
 
     private static RegisterCustomerRequest aisyah(String account) {
         return new RegisterCustomerRequest(
                 account, "Aisyah", "12 Jalan Salak 3", "Salak Tinggi", "Guardhouse: say unit B-12-3", null, TERMS);
+    }
+
+    private String anUploadedPhoto(String account) {
+        String key = upload.requestUpload(new RequestProfilePhotoUploadRequest(account, "image/jpeg", 200_000)).key();
+        media.uploaded(key);
+        return key;
+    }
+
+    @Test
+    @Tag("RES-1")
+    void aSignedInPersonIsGivenAPlaceToUploadAProfilePhotoBeforeRegistering() {
+        RequestProfilePhotoUploadResponse slot =
+                upload.requestUpload(new RequestProfilePhotoUploadRequest("GOOGLE:1", "image/png", 200_000));
+
+        assertThat(slot.key()).startsWith("customer/GOOGLE:1/");
+        assertThat(slot.uploadUrl()).endsWith(slot.key());
+        assertThat(slot.contentType()).isEqualTo("image/png");
+        assertThat(slot.expiresAt()).isEqualTo(InMemoryMediaStore.SLOT_EXPIRES);
+    }
+
+    @Test
+    @Tag("RES-1")
+    void aFileThatIsNotAPhotoIsRefused() {
+        assertThatIllegalArgumentException()
+                .isThrownBy(() -> upload.requestUpload(
+                        new RequestProfilePhotoUploadRequest("GOOGLE:1", "application/pdf", 200_000)))
+                .withMessage("A photo is a JPEG, PNG, WebP or HEIC image");
+    }
+
+    @Test
+    @Tag("RES-1")
+    void aPhotoThatWasNeverUploadedCannotBeUsedToRegister() {
+        String slotOnly = upload.requestUpload(new RequestProfilePhotoUploadRequest("GOOGLE:1", "image/jpeg", 200_000))
+                .key();
+
+        assertThatThrownBy(() -> register.register(new RegisterCustomerRequest(
+                        "GOOGLE:1", "Aisyah", "12 Jalan Salak 3", "Salak Tinggi", "Guardhouse", slotOnly, TERMS)))
+                .isInstanceOf(PhotoNotUploaded.class)
+                .hasMessage("Upload the profile photo before you register with it");
+        assertThat(customers.findByAccount("GOOGLE:1")).isEmpty();
+        assertThat(publisher.published()).isEmpty();
+    }
+
+    @Test
+    @Tag("RES-1")
+    void aPhotoUploadedForAnotherAccountCannotBeUsedToRegister() {
+        String someoneElses = anUploadedPhoto("GOOGLE:2");
+
+        assertThatThrownBy(() -> register.register(new RegisterCustomerRequest(
+                        "GOOGLE:1", "Aisyah", "12 Jalan Salak 3", "Salak Tinggi", "Guardhouse", someoneElses, TERMS)))
+                .isInstanceOf(PhotoNotUploaded.class);
+        assertThat(customers.findByAccount("GOOGLE:1")).isEmpty();
     }
 
     @Test
@@ -43,11 +100,12 @@ class RegisterCustomerTest {
     @Test
     @Tag("RES-1")
     void aProfilePhotoCanBeGivenButNeedNotBe() {
+        String photo = anUploadedPhoto("GOOGLE:1");
         register.register(new RegisterCustomerRequest(
-                "GOOGLE:1", "Aisyah", "12 Jalan Salak 3", "Salak Tinggi", "Guardhouse", "photos/aisyah", TERMS));
+                "GOOGLE:1", "Aisyah", "12 Jalan Salak 3", "Salak Tinggi", "Guardhouse", photo, TERMS));
         register.register(aisyah("GOOGLE:2"));
 
-        assertThat(customers.findByAccount("GOOGLE:1").orElseThrow().photo()).isPresent();
+        assertThat(customers.findByAccount("GOOGLE:1").orElseThrow().photo().orElseThrow().key()).isEqualTo(photo);
         assertThat(customers.findByAccount("GOOGLE:2").orElseThrow().photo()).isEmpty();
     }
 

@@ -288,13 +288,40 @@ class ProviderApiTest {
         app.openKemasHome();
         String azmanId = jdbc().sql("SELECT id FROM person").query(String.class).single();
 
+        String path = "/provider/team/" + azmanId + "/photo";
+        String second = app.uploadsAPhoto(path, app.azman());
+        String third = app.uploadsAPhoto(path, app.azman());
+
         app.faceMatches.set(false);
-        Response rejected = app.homa.put("/provider/team/" + azmanId + "/photo", app.azman(), "{\"photoKey\": \"photos/azman-2\"}");
+        Response rejected = app.homa.put(path, app.azman(), "{\"photoKey\": \"" + second + "\"}");
         app.faceMatches.set(true);
-        Response accepted = app.homa.put("/provider/team/" + azmanId + "/photo", app.azman(), "{\"photoKey\": \"photos/azman-3\"}");
+        Response accepted = app.homa.put(path, app.azman(), "{\"photoKey\": \"" + third + "\"}");
 
         assertThat(rejected.json().get("replaced").asBoolean()).isFalse();
         assertThat(accepted.json().get("replaced").asBoolean()).isTrue();
+        assertThat(jdbc().sql("SELECT photo_key FROM person").query(String.class).single()).isEqualTo(third);
+    }
+
+    @Test
+    @Tag("SETUP-4")
+    void aPhotoThatWasNeverUploadedOrIsNotAPhotoOrIsForSomeoneNotOnTheTeamIsRefused() {
+        app.openKemasHome();
+        String azmanId = jdbc().sql("SELECT id FROM person").query(String.class).single();
+        String path = "/provider/team/" + azmanId + "/photo";
+        Response slot = app.homa.post(path, app.azman(), "{\"contentType\": \"image/jpeg\", \"sizeBytes\": 2048}");
+
+        Response unsent = app.homa.put(path, app.azman(), "{\"photoKey\": \"" + slot.json().get("key").asString() + "\"}");
+        Response notAPhoto = app.homa.post(path, app.azman(), "{\"contentType\": \"application/pdf\", \"sizeBytes\": 2048}");
+        Response stranger = app.homa.post(
+                "/provider/team/nobody/photo", app.azman(), "{\"contentType\": \"image/jpeg\", \"sizeBytes\": 2048}");
+
+        assertThat(slot.status()).isEqualTo(201);
+        assertThat(unsent.status()).isEqualTo(422);
+        assertThat(unsent.json().get("message").asString())
+                .isEqualTo("Upload the new photo for this person before replacing the old one");
+        assertThat(notAPhoto.status()).isEqualTo(400);
+        assertThat(stranger.status()).isEqualTo(404);
+        assertThat(app.homa.post(path, null, "{}").status()).isEqualTo(401);
     }
 
     // Payout account

@@ -36,10 +36,18 @@ class PurgeDepartedIdentityDataTest {
         world.azmanOpensKemasHome();
         String departed = world.azmanAddsNurul();
         String stays = world.azmanAddsSiti();
+        String departedPhoto = world.theProviderUploadsAPhotoOf(departed);
+        world.photoReplacer.replace(new com.homa.provider.usecase.dto.ReplaceProfilePhotoRequest(
+                ProviderWorld.GOOGLE, ProviderWorld.AZMAN, departed, departedPhoto));
+        String staysPhoto = world.theProviderUploadsAPhotoOf(stays);
+        world.photoReplacer.replace(new com.homa.provider.usecase.dto.ReplaceProfilePhotoRequest(
+                ProviderWorld.GOOGLE, ProviderWorld.AZMAN, stays, staysPhoto));
         theProviderRemoves(departed);
         world.clockMovesTo(TWELVE_MONTHS_LATER);
 
         assertThat(world.purger.purge()).isEqualTo(1);
+        assertThat(world.media.has(departedPhoto)).isFalse();
+        assertThat(world.media.has(staysPhoto)).isTrue();
 
         Person purged = person(departed);
         assertThat(purged.isPurged()).isTrue();

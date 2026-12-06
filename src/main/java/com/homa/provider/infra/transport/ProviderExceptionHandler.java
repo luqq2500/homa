@@ -6,6 +6,7 @@ import com.homa.shared.gateway.GatewayFailure;
 import com.homa.provider.usecase.exception.CalendarUnavailable;
 import com.homa.provider.usecase.exception.OfferingNotSet;
 import com.homa.provider.usecase.exception.PersonNotFound;
+import com.homa.provider.usecase.exception.PhotoNotUploaded;
 import com.homa.provider.usecase.exception.ProviderAlreadyOpened;
 import com.homa.provider.usecase.exception.ProviderNotFound;
 import org.slf4j.Logger;
@@ -38,8 +39,8 @@ public class ProviderExceptionHandler {
         return reply(HttpStatus.CONFLICT, e.getMessage());
     }
 
-    @ExceptionHandler(ProviderRuleViolation.class)
-    ResponseEntity<Problem> ruleViolated(ProviderRuleViolation e) {
+    @ExceptionHandler({ProviderRuleViolation.class, PhotoNotUploaded.class})
+    ResponseEntity<Problem> ruleViolated(RuntimeException e) {
         return reply(HttpStatus.UNPROCESSABLE_ENTITY, e.getMessage());
     }
 

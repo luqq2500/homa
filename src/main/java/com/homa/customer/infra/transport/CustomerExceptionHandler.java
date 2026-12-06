@@ -3,6 +3,7 @@ package com.homa.customer.infra.transport;
 import com.homa.customer.infra.security.CustomerAccessDenied;
 import com.homa.customer.usecase.exception.CustomerAlreadyRegistered;
 import com.homa.customer.usecase.exception.CustomerNotFound;
+import com.homa.customer.usecase.exception.PhotoNotUploaded;
 import com.homa.customer.usecase.exception.TermsNotAgreed;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -30,8 +31,8 @@ public class CustomerExceptionHandler {
         return reply(HttpStatus.FORBIDDEN, e.getMessage());
     }
 
-    @ExceptionHandler(TermsNotAgreed.class)
-    ResponseEntity<Problem> termsNotAgreed(TermsNotAgreed e) {
+    @ExceptionHandler({TermsNotAgreed.class, PhotoNotUploaded.class})
+    ResponseEntity<Problem> termsNotAgreed(RuntimeException e) {
         return reply(HttpStatus.UNPROCESSABLE_ENTITY, e.getMessage());
     }
 

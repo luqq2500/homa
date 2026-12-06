@@ -2,7 +2,10 @@ package com.homa.customer.infra.transport.controller;
 
 import com.homa.customer.usecase.dto.RegisterCustomerRequest;
 import com.homa.customer.usecase.dto.RegisterCustomerResponse;
+import com.homa.customer.usecase.dto.RequestProfilePhotoUploadRequest;
+import com.homa.customer.usecase.dto.RequestProfilePhotoUploadResponse;
 import com.homa.customer.usecase.port.in.CustomerRegistrar;
+import com.homa.customer.usecase.port.in.ProfilePhotoUploader;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -18,10 +21,14 @@ public class CustomerController {
     public record RegisterBody(
             String name, String address, String city, String arrivalNote, String photoKey, String agreedTermsVersion) {}
 
-    private final CustomerRegistrar registrar;
+    public record PhotoUploadBody(String contentType, long sizeBytes) {}
 
-    public CustomerController(CustomerRegistrar registrar) {
+    private final CustomerRegistrar registrar;
+    private final ProfilePhotoUploader uploader;
+
+    public CustomerController(CustomerRegistrar registrar, ProfilePhotoUploader uploader) {
         this.registrar = registrar;
+        this.uploader = uploader;
     }
 
     @PostMapping
@@ -35,5 +42,13 @@ public class CustomerController {
                 body.arrivalNote(),
                 body.photoKey(),
                 body.agreedTermsVersion()));
+    }
+
+    @PostMapping("/photo")
+    @ResponseStatus(HttpStatus.CREATED)
+    public RequestProfilePhotoUploadResponse requestPhotoUpload(
+            SignedInCustomer signedIn, @RequestBody PhotoUploadBody body) {
+        return uploader.requestUpload(
+                new RequestProfilePhotoUploadRequest(signedIn.account(), body.contentType(), body.sizeBytes()));
     }
 }

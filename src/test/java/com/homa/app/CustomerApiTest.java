@@ -55,6 +55,42 @@ class CustomerApiTest {
 
     @Test
     @Tag("RES-1")
+    void aProfilePhotoGoesStraightToStorageAndIsKeptWithTheCustomer() {
+        String key = app.uploadsAPhoto("/customer/photo", app.aisyah());
+
+        Response registered = app.homa.post(
+                "/customer",
+                app.aisyah(),
+                HomaApp.aisyahRegisters().replace("\"name\": \"Aisyah\",", "\"name\": \"Aisyah\", \"photoKey\": \"" + key + "\","));
+
+        assertThat(registered.status()).as(registered.body()).isEqualTo(201);
+        assertThat(jdbc().sql("SELECT photo_key FROM customer").query(String.class).single()).isEqualTo(key);
+    }
+
+    @Test
+    @Tag("RES-1")
+    void aPhotoThatIsNotAPhotoOrWasNeverSentOrBelongsToSomeoneElseIsRefused() {
+        Response notAPhoto = app.homa.post(
+                "/customer/photo", app.aisyah(), "{\"contentType\": \"application/pdf\", \"sizeBytes\": 2048}");
+        String someoneElses = app.uploadsAPhoto("/customer/photo", app.farid());
+        Response slot = app.homa.post(
+                "/customer/photo", app.aisyah(), "{\"contentType\": \"image/jpeg\", \"sizeBytes\": 2048}");
+        String withPhoto = HomaApp.aisyahRegisters().replace("\"name\": \"Aisyah\",", "\"name\": \"Aisyah\", \"photoKey\": \"%s\",");
+
+        Response unsent = app.homa.post(
+                "/customer", app.aisyah(), withPhoto.formatted(slot.json().get("key").asString()));
+        Response taken = app.homa.post("/customer", app.aisyah(), withPhoto.formatted(someoneElses));
+
+        assertThat(notAPhoto.status()).isEqualTo(400);
+        assertThat(app.homa.post("/customer/photo", null, "{}").status()).isEqualTo(401);
+        assertThat(unsent.status()).isEqualTo(422);
+        assertThat(message(unsent)).isEqualTo("Upload the profile photo before you register with it");
+        assertThat(taken.status()).isEqualTo(422);
+        assertThat(jdbc().sql("SELECT count(*) FROM customer").query(Integer.class).single()).isZero();
+    }
+
+    @Test
+    @Tag("RES-1")
     @Tag("RES-2")
     void googleAndAppleTokensMapToTheCustomer() {
         app.homa.post("/customer", app.aisyah(), HomaApp.aisyahRegisters());

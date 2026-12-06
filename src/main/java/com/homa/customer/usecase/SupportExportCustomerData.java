@@ -7,6 +7,7 @@ import com.homa.customer.usecase.dto.ExportPersonalDataResponse;
 import com.homa.customer.usecase.exception.CustomerNotFound;
 import com.homa.customer.usecase.port.in.PersonalDataExporter;
 import com.homa.customer.usecase.port.out.CustomerRepository;
+import com.homa.customer.usecase.port.out.MediaStore;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -14,9 +15,11 @@ import java.util.Map;
 public final class SupportExportCustomerData implements PersonalDataExporter {
 
     private final CustomerRepository customers;
+    private final MediaStore media;
 
-    public SupportExportCustomerData(CustomerRepository customers) {
+    public SupportExportCustomerData(CustomerRepository customers, MediaStore media) {
         this.customers = customers;
+        this.media = media;
     }
 
     @Override
@@ -29,7 +32,7 @@ public final class SupportExportCustomerData implements PersonalDataExporter {
         profile.put("address", customer.address().address());
         profile.put("city", customer.address().city());
         profile.put("arrivalNote", customer.address().arrivalNote());
-        profile.put("photo", customer.photo().map(photo -> photo.key()).orElse(null));
+        profile.put("photo", customer.photo().map(photo -> media.viewUrl(photo.key())).orElse(null));
         profile.put("termsVersion", customer.terms().version());
         profile.put("termsAgreedAt", customer.terms().agreedAt().toString());
         return new ExportPersonalDataResponse(customer.id().value(), customer.account(), Map.of("profile", profile));

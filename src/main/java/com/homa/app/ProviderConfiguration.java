@@ -28,7 +28,12 @@ import com.homa.provider.usecase.ProviderOpenAccount;
 import com.homa.provider.usecase.ProviderReactivateHelper;
 import com.homa.provider.usecase.ProviderRemoveHelper;
 import com.homa.provider.usecase.ProviderSetWorkingHours;
+import com.homa.provider.infra.persistent.S3MediaStore;
 import com.homa.provider.usecase.PersonReplaceProfilePhoto;
+import com.homa.provider.usecase.PersonRequestProfilePhotoUpload;
+import com.homa.provider.usecase.port.in.ProfilePhotoUploader;
+import com.homa.provider.usecase.port.out.MediaStore;
+import com.homa.shared.media.S3Files;
 import com.homa.provider.usecase.PersonVerifier;
 import com.homa.provider.usecase.ProviderAnnouncer;
 import com.homa.provider.usecase.SignedInProviders;
@@ -243,8 +248,21 @@ class ProviderConfiguration {
             TransactionalUsecases transaction,
             SignedInProviders signedIn,
             PersonRepository persons,
-            IdentityVerificationService verification) {
-        return transaction.wrap(ProfilePhotoReplacer.class, new PersonReplaceProfilePhoto(signedIn, persons, verification));
+            IdentityVerificationService verification,
+            MediaStore media) {
+        return transaction.wrap(
+                ProfilePhotoReplacer.class, new PersonReplaceProfilePhoto(signedIn, persons, verification, media));
+    }
+
+    @Bean
+    ProfilePhotoUploader providerProfilePhotoUploader(
+            TransactionalUsecases transaction, SignedInProviders signedIn, MediaStore media) {
+        return transaction.wrap(ProfilePhotoUploader.class, new PersonRequestProfilePhotoUpload(signedIn, media));
+    }
+
+    @Bean
+    MediaStore providerMediaStore(S3Files files) {
+        return new S3MediaStore(files);
     }
 
     @Bean
@@ -394,8 +412,9 @@ class ProviderConfiguration {
     }
 
     @Bean
-    IdentityDataPurger identityDataPurger(TransactionalUsecases transaction, PersonRepository persons, Clock clock) {
-        return transaction.wrap(IdentityDataPurger.class, new PurgeDepartedIdentityData(persons, clock));
+    IdentityDataPurger identityDataPurger(
+            TransactionalUsecases transaction, PersonRepository persons, MediaStore media, Clock clock) {
+        return transaction.wrap(IdentityDataPurger.class, new PurgeDepartedIdentityData(persons, media, clock));
     }
 
     @Bean

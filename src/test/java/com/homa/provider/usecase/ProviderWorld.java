@@ -24,6 +24,7 @@ import com.homa.provider.usecase.port.in.ProviderCloser;
 import com.homa.provider.usecase.port.in.ProviderHelperJoiner;
 import com.homa.provider.usecase.port.in.PayoutAccountChanger;
 import com.homa.provider.usecase.port.in.ProfilePhotoReplacer;
+import com.homa.provider.usecase.port.in.ProfilePhotoUploader;
 import com.homa.provider.usecase.port.in.ProviderCalendarSyncer;
 import com.homa.provider.usecase.port.in.ProviderFinder;
 import com.homa.provider.usecase.port.in.ProviderOnboarder;
@@ -53,6 +54,7 @@ final class ProviderWorld {
     final FakeCalendarReader calendarReader = new FakeCalendarReader();
     final RecordingNotifier notifier = new RecordingNotifier();
     final RecordingPublisher events = new RecordingPublisher();
+    final InMemoryMediaStore media = new InMemoryMediaStore();
     final Presets presets = new Presets(
             Set.of("kitchen cleaning", "laundry folding", "bathroom cleaning", "deep cleaning"),
             Set.of("vacuum cleaner", "mop"),
@@ -68,7 +70,8 @@ final class ProviderWorld {
     final HelperDeactivator helperDeactivator = new ProviderDeactivateHelper(signedIn, providers, announcer);
     final HelperReactivator helperReactivator = new ProviderReactivateHelper(signedIn, providers, announcer);
     final HelperRemover helperRemover = new ProviderRemoveHelper(signedIn, providers, announcer, persons, clock);
-    final ProfilePhotoReplacer photoReplacer = new PersonReplaceProfilePhoto(signedIn, persons, verification);
+    final ProfilePhotoReplacer photoReplacer = new PersonReplaceProfilePhoto(signedIn, persons, verification, media);
+    final ProfilePhotoUploader photoUploader = new PersonRequestProfilePhotoUpload(signedIn, media);
     final OfferingEditor offeringEditor = new ProviderEditOffering(signedIn, offerings, () -> presets, announcer);
     final WorkingHoursSetter workingHoursSetter = new ProviderSetWorkingHours(signedIn, offerings, announcer);
     final CalendarConnector calendarConnector = new ProviderConnectCalendar(signedIn, calendarReader, calendars);
@@ -77,7 +80,7 @@ final class ProviderWorld {
     final PayoutAccountChanger payoutAccountChanger =
             new ProviderChangePayoutAccount(signedIn, persons, payoutVerifier, providers, notifier, announcer);
     final IdentityNumberRevealer identityNumberRevealer = new SupportRevealIdentityNumber(persons, clock);
-    final PurgeDepartedIdentityData purger = new PurgeDepartedIdentityData(persons, clock);
+    final PurgeDepartedIdentityData purger = new PurgeDepartedIdentityData(persons, media, clock);
     final ProviderCloser closer = new ProviderCloseAccount(signedIn, providers, openReservations, announcer, persons, clock);
     final HandleReservationRequestedIE reservationRequested = new HandleReservationRequestedIE(openReservations);
     final HandleReservationEndedIE reservationEnded = new HandleReservationEndedIE(openReservations);
@@ -137,5 +140,15 @@ final class ProviderWorld {
         azmanAddsSiti();
         offeringEditor.edit(kemasHomeOffering());
         return new ProviderId(opened.providerId());
+    }
+
+    /** The provider asks for a place to upload a new face photo for a person on the team, and the photo arrives there. */
+    String theProviderUploadsAPhotoOf(String personId) {
+        String key = photoUploader
+                .requestUpload(new com.homa.provider.usecase.dto.RequestProfilePhotoUploadRequest(
+                        GOOGLE, AZMAN, personId, "image/jpeg", 200_000))
+                .key();
+        media.uploaded(key);
+        return key;
     }
 }

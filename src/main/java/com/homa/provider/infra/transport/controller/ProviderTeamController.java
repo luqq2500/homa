@@ -7,6 +7,8 @@ import com.homa.provider.usecase.dto.JoinAsHelperRequest;
 import com.homa.provider.usecase.dto.ReactivateHelperRequest;
 import com.homa.provider.usecase.dto.RemoveHelperRequest;
 import com.homa.provider.usecase.dto.ReplaceProfilePhotoRequest;
+import com.homa.provider.usecase.dto.RequestProfilePhotoUploadRequest;
+import com.homa.provider.usecase.dto.RequestProfilePhotoUploadResponse;
 import com.homa.provider.usecase.dto.ReplaceProfilePhotoResponse;
 import com.homa.provider.usecase.port.in.HelperAdder;
 import com.homa.provider.usecase.port.in.HelperDeactivator;
@@ -14,6 +16,7 @@ import com.homa.provider.usecase.port.in.HelperReactivator;
 import com.homa.provider.usecase.port.in.HelperRemover;
 import com.homa.provider.usecase.port.in.ProviderHelperJoiner;
 import com.homa.provider.usecase.port.in.ProfilePhotoReplacer;
+import com.homa.provider.usecase.port.in.ProfilePhotoUploader;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -32,12 +35,15 @@ public class ProviderTeamController {
 
     public record PhotoBody(String photoKey) {}
 
+    public record PhotoUploadBody(String contentType, long sizeBytes) {}
+
     private final HelperAdder adder;
     private final ProviderHelperJoiner joiner;
     private final HelperDeactivator deactivator;
     private final HelperReactivator reactivator;
     private final HelperRemover remover;
     private final ProfilePhotoReplacer photos;
+    private final ProfilePhotoUploader uploader;
 
     public ProviderTeamController(
             HelperAdder adder,
@@ -45,13 +51,15 @@ public class ProviderTeamController {
             HelperDeactivator deactivator,
             HelperReactivator reactivator,
             HelperRemover remover,
-            ProfilePhotoReplacer photos) {
+            ProfilePhotoReplacer photos,
+            ProfilePhotoUploader uploader) {
         this.adder = adder;
         this.joiner = joiner;
         this.deactivator = deactivator;
         this.reactivator = reactivator;
         this.remover = remover;
         this.photos = photos;
+        this.uploader = uploader;
     }
 
     @PostMapping("/helpers")
@@ -82,6 +90,14 @@ public class ProviderTeamController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void remove(SignedInProvider provider, @PathVariable("personId") String personId) {
         remover.remove(new RemoveHelperRequest(provider.signInProvider(), provider.signInSubject(), personId));
+    }
+
+    @PostMapping("/{personId}/photo")
+    @ResponseStatus(HttpStatus.CREATED)
+    public RequestProfilePhotoUploadResponse requestPhotoUpload(
+            SignedInProvider provider, @PathVariable("personId") String personId, @RequestBody PhotoUploadBody body) {
+        return uploader.requestUpload(new RequestProfilePhotoUploadRequest(
+                provider.signInProvider(), provider.signInSubject(), personId, body.contentType(), body.sizeBytes()));
     }
 
     @PutMapping("/{personId}/photo")

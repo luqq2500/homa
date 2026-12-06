@@ -7,7 +7,12 @@ import com.homa.customer.infra.security.SignedInCustomerResolver;
 import com.homa.customer.infra.security.SignedInStaffResolver;
 import com.homa.customer.infra.transport.controller.CustomerSupportController;
 import com.homa.customer.infra.transport.controller.PrivacyNoticeController;
+import com.homa.customer.infra.persistent.S3MediaStore;
+import com.homa.customer.usecase.CustomerRequestProfilePhotoUpload;
 import com.homa.customer.usecase.SupportDeleteCustomerAccount;
+import com.homa.customer.usecase.port.in.ProfilePhotoUploader;
+import com.homa.customer.usecase.port.out.MediaStore;
+import com.homa.shared.media.S3Files;
 import com.homa.customer.usecase.SupportExportCustomerData;
 import com.homa.customer.usecase.VisitorReadPrivacyNotice;
 import com.homa.customer.usecase.port.in.CustomerAccountDeleter;
@@ -80,9 +85,21 @@ class CustomerConfiguration implements WebMvcConfigurer {
             TransactionalUsecases transaction,
             CustomerRepository customers,
             CustomerIEPublisher publisher,
+            MediaStore media,
             Clock clock,
             @Value("${homa.customer.terms-version}") String termsVersion) {
-        return transaction.wrap(CustomerRegistrar.class, new CustomerRegister(customers, publisher, clock, termsVersion));
+        return transaction.wrap(
+                CustomerRegistrar.class, new CustomerRegister(customers, publisher, media, clock, termsVersion));
+    }
+
+    @Bean
+    ProfilePhotoUploader customerProfilePhotoUploader(TransactionalUsecases transaction, MediaStore media) {
+        return transaction.wrap(ProfilePhotoUploader.class, new CustomerRequestProfilePhotoUpload(media));
+    }
+
+    @Bean
+    MediaStore customerMediaStore(S3Files files) {
+        return new S3MediaStore(files);
     }
 
     @Bean
@@ -97,13 +114,19 @@ class CustomerConfiguration implements WebMvcConfigurer {
 
     @Bean
     CustomerAccountDeleter customerAccountDeleter(
-            TransactionalUsecases transaction, CustomerRepository customers, CustomerIEPublisher publisher, Clock clock) {
-        return transaction.wrap(CustomerAccountDeleter.class, new SupportDeleteCustomerAccount(customers, publisher, clock));
+            TransactionalUsecases transaction,
+            CustomerRepository customers,
+            CustomerIEPublisher publisher,
+            MediaStore media,
+            Clock clock) {
+        return transaction.wrap(
+                CustomerAccountDeleter.class, new SupportDeleteCustomerAccount(customers, publisher, media, clock));
     }
 
     @Bean
-    PersonalDataExporter customerPersonalDataExporter(TransactionalUsecases transaction, CustomerRepository customers) {
-        return transaction.wrap(PersonalDataExporter.class, new SupportExportCustomerData(customers));
+    PersonalDataExporter customerPersonalDataExporter(
+            TransactionalUsecases transaction, CustomerRepository customers, MediaStore media) {
+        return transaction.wrap(PersonalDataExporter.class, new SupportExportCustomerData(customers, media));
     }
 
     @Bean
@@ -117,8 +140,8 @@ class CustomerConfiguration implements WebMvcConfigurer {
     }
 
     @Bean
-    CustomerController customerController(CustomerRegistrar registrar) {
-        return new CustomerController(registrar);
+    CustomerController customerController(CustomerRegistrar registrar, ProfilePhotoUploader uploader) {
+        return new CustomerController(registrar, uploader);
     }
 
     @Bean
