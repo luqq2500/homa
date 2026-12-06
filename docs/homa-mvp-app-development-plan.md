@@ -345,7 +345,7 @@ The Features page doesn't settle these, and the build needs them. Each has a pro
 
 | # | Question | Proposal | Blocks |
 | --- | --- | --- | --- |
-| Q1 | **Which report allows a suspension** (RPT-12): does "a report against it" mean any report a customer has made against the provider, or only one still open? | Any report a customer made on one of the provider's reservations, open or closed, so Support can still suspend after resolving it. | Slice 7 |
+| Q1 | **Which report allows a suspension** (RPT-12): does "a report against it" mean any report a customer has made against the provider, or only one still open? | **Answered by the founder (6 December 2026):** any report a customer made against the provider, open or closed. To be added to RPT-12 on the Features page. | Slice 7 |
 | Q2 | **How a data request reaches Support** (*Support cases*, SUP-2): there's no screen or rule for it | The customer emails Support, and Support opens the case in the Console | Slice 8 |
 | Q3 | **"The order they're confirmed"** (RES-10): the payment provider's confirmation time, or the order Homa records them? Confirmations can arrive out of order. | The order Homa records them | Slice 3 |
 | Q4 | **Completion media** (RES-19): at least one item? Must it be live media, or can it come from the photo library? | At least one item of live media | Slice 4 |
