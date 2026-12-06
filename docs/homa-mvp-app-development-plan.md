@@ -387,7 +387,7 @@ Everything under *Not in the MVP* on the Features page stays out of the backend,
 
 ## 10. Founder decisions
 
-Decisions the build needed that the Features page didn't settle at first. The founder made them on 6 December 2026, and each one that sets a rule is now on the Features page. Questions the build raised are still open. They follow the table, each with the default this plan builds until the founder answers. Q1 and Q2 came with the Provider Gallery (F13), added to the Features page later the same day; Q3 to Q6 came from settling every context's domain, use cases and events.
+Decisions the build needed that the Features page didn't settle at first. The founder made them on 6 December 2026, and each one that sets a rule is now on the Features page. Questions the build raised are still open. They follow the table, each with the default this plan builds until the founder answers. Q1 and Q2 came with the Provider Gallery (F13), added to the Features page later the same day; Q3 to Q6 came from settling every context's domain, use cases and events. Q1 and Q5 are answered and are now D11 and D12.
 
 | # | Decision | On the Features page | Affects |
 | --- | --- | --- | --- |
@@ -401,17 +401,17 @@ Decisions the build needed that the Features page didn't settle at first. The fo
 | D8 | Vendors: Stripe Connect (cards and FPX), innov8tif (identity), an SMS provider with Malaysian delivery, Firebase Cloud Messaging, Amazon SES and Capacitor. | — (engineering choice) | Phase 0 |
 | D9 | "Reservation Booking" keeps its name. "Booking" names only the action; the thing booked is always a Reservation. | F6 | Language gate |
 | D10 | Every time limit is half-open: at the cut-off instant it has already ended. Cancelling at Friday 10:00 costs RM50, and a report at Sunday 14:00 is refused. | *Until* definition, CNL-4 and RPT-1 cases | Slices 5, 7 |
+| D11 | A new gallery photo goes last, and the provider reorders. A replacing photo takes the place of the one it replaces. | — (GAL-2, GAL-3 leave the placement open) | Slice 1 |
+| D12 | After a reservation is Completed, both sides are asked to rate Homa, as the *Rate to Homa* journey says. The prompt is not a notification. | RATE-1, *Rate to Homa* journey | Slice 8 |
 
 ### Open questions
 
 | # | Question | Default until answered | Affects |
 | --- | --- | --- | --- |
-| Q1 | Where does a photo go when it's added or replaced? GAL-2 says the provider sets the order, and GAL-3 says a photo can be added or replaced. | A new photo goes last and the provider moves it. A replacing photo takes the place of the one it replaces. | GAL-2, GAL-3 · Slice 1 |
-| Q2 | Is the provider told when Support removes a photo (SUP-8)? The *Notifications* table has no entry for it. | No. No rule asks for a notification, so the plan builds none: the photo is gone from the gallery. | SUP-8 · Slice 7 |
-| Q3 | How does a customer recognise a provider? No rule gives a provider a name, a business name or a profile photo, yet every case calls it "Kemas Home". | Pages, results and reservations identify a provider by its ID until a rule says otherwise. | OFR-2, SRCH-4, RES-29 · Slices 1–3 |
+| Q2 | The founder says the Support feature states nothing about removing gallery photos, but the Features page still has SUP-8 (and GAL-4 points at Support). Is SUP-8 to be removed from the Features page? | The code keeps SUP-8 as the Features page states it, with no notification to the provider, until the page changes. | SUP-8 · Slice 7 |
+| Q3 | The founder decided a provider has its owner's verified, registered individual name and a provider account username, and a username need not be unique. No rule on the Features page says so yet (PRV-4 stores the owner's name only). Which rules go on the page, and where do pages, results and reservations show the username? | Pages, results and reservations identify a provider by its ID until the rules are on the Features page. | OFR-2, SRCH-4, RES-29 · Slices 1–3 |
 | Q4 | What are Homa's presets of jobs, tools and cities (OFR-1)? The Features page names three examples of each, not the list. | A `PresetCatalogue` port; Homa supplies the lists as configuration, and the code names none. | OFR-1 · Slice 1 |
-| Q5 | The *Rate to Homa* journey asks both sides to rate Homa after Completed, but the *Notifications* table has no such entry. | Both sides are asked, as the journey says. | RATE-1 · Slice 8 |
-| Q6 | A Reserved reservation whose job has ended but isn't marked Completed can't be cancelled (CNL-8), so deleting the customer's account (CUS-7) has nothing to cancel. | The deletion waits until the provider marks it Completed; nothing is skipped. | CUS-7, CNL-8 · Slice 8 |
+| Q6 | The founder pointed to the Features page, which doesn't settle it. CUS-7 withdraws or cancels reservations "that haven't ended", but a Reserved reservation whose job has ended and isn't marked Completed can't be cancelled (CNL-8). Does deleting the account wait for it, or go ahead and leave it to complete? | The deletion waits until the provider marks it Completed; nothing is skipped. | CUS-7, CNL-8 · Slice 8 |
 
 ## 11. Keeping this plan current
 
@@ -512,9 +512,9 @@ Every test below states one intent in the Features page's language, and carries 
 | `Gallery` | `refusesA16thPhoto` | GAL-1 |
 | `Gallery` | `showsPhotosInTheOrderTheProviderSet` | GAL-2 |
 | `Gallery` | `movesAPhotoToTheFront` | GAL-2 |
-| `Gallery` | `aNewPhotoGoesLastUntilTheProviderMovesIt` (Q1) | GAL-2 |
+| `Gallery` | `aNewPhotoGoesLastUntilTheProviderMovesIt` (D11) | GAL-2 |
 | `Gallery` | `removesAPhotoAndKeepsTheOrderOfTheRest` | GAL-3 |
-| `Gallery` | `replacesAPhotoInItsPlace` (Q1) | GAL-3 |
+| `Gallery` | `replacesAPhotoInItsPlace` (D11) | GAL-3 |
 | `Gallery` | `replacesAPhotoWhenFull` (15 photos stay 15) | GAL-1, GAL-3 |
 | `Gallery` | `refusesToRemoveOrMoveAPhotoThatIsNotInTheGallery` | GAL-3 |
 
@@ -540,7 +540,7 @@ Every test below states one intent in the Features page's language, and carries 
 | `GalleryPhotoAdder` | `storesThePhotoInMediaStoreAndAddsItToTheGallery` | GAL-1, GAL-3 |
 | `GalleryPhotoAdder` | `refusesA16thPhotoAndStoresNothing` | GAL-1 |
 | `GalleryPhotoAdder` | `addsWhileTheProviderIsSuspended` ("at any time") | GAL-3 |
-| `GalleryPhotoReplacer` | `storesTheNewPhotoTakesTheOldOnesPlaceAndDeletesTheOldFile` (Q1) | GAL-3 |
+| `GalleryPhotoReplacer` | `storesTheNewPhotoTakesTheOldOnesPlaceAndDeletesTheOldFile` (D11) | GAL-3 |
 | `GalleryPhotoRemover` | `removesThePhotoAndDeletesItsFile` | GAL-3 |
 | `GalleryPhotosOrderer` | `savesTheOrderTheProviderSet` | GAL-2 |
 | `SupportPhotoRemover` | `removesAPhotoFromAnyProvidersGallery` (a Kemas Home photo that shows a house number) | SUP-8, GAL-4 |
