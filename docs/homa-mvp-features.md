@@ -65,6 +65,7 @@ A feature or rule is **bullshit for the MVP** when it doesn't serve M1, M2 or M3
 | Term | Definition |
 | --- | --- |
 | **Homeowner** | A registered customer who makes reservations. |
+| **Address** | A homeowner's home address, including its city. |
 | **Provider** | A homecare provider on Homa, run by one owner. |
 | **Owner** | The identity-verified person who runs a provider and does everything in the app for it. |
 | **Helper** | An identity-verified person in a provider's team who does the jobs. Billed per hour. Helpers don't have Homa accounts. |
@@ -87,7 +88,7 @@ All cases use these people and numbers unless the case says otherwise. Names are
 
 |  |  |
 | --- | --- |
-| **Homeowner** | Aisyah, a working mother in Salak Tinggi. |
+| **Homeowner** | Aisyah, a working mother whose address is in Salak Tinggi. |
 | **Provider** | Kemas Home, run by its owner Azman, covering Salak Tinggi, Cyberjaya and Putrajaya. |
 | **Helpers** | Siti and Nurul. |
 | **Rate** | RM25 per helper per hour. |
@@ -149,7 +150,7 @@ Homa uses a **payment provider** for payments, refunds and payouts, and an **ide
 
 | ID | Rule | Serves | Case |
 | --- | --- | --- | --- |
-| RES-1 | A homeowner registers with a name, a home address with its city and an arrival note, and agrees to the Terms of Service. A profile photo is optional. | M1 | Aisyah enters her name, her Salak Tinggi address and "Guardhouse: say unit B-12-3". No phone number or ID is asked for. |
+| RES-1 | A homeowner registers with a name, an address (including its city) and an arrival note, and agrees to the Terms of Service. A profile photo is optional. | M1 | Aisyah enters her name, her address with the city Salak Tinggi, and "Guardhouse: say unit B-12-3". No phone number or ID is asked for. |
 | RES-2 | A homeowner signs in through Google or Apple. One Google or Apple account holds one homeowner account. | M1, M3 | Aisyah signs in with Google in one tap. |
 | RES-3 | A reservation has at least one of the provider's jobs, a date, a start time, hours, helpers and the homeowner's address. | M1 | Aisyah picks kitchen cleaning and laundry folding, Saturday 10:00, 4 hours, 2 helpers and her saved address. |
 | RES-4 | The job time falls within the provider's working hours and free time (OFFER-4, OFFER-8). | M1, M2 | With a job elsewhere 8:00–10:00 and a 30-minute buffer, Aisyah's earliest start is 10:30. |
