@@ -45,6 +45,7 @@ final class ReservationWorld {
     final InMemoryOpenReports openReports = new InMemoryOpenReports();
     final RecordingReservationIEPublisher publisher = new RecordingReservationIEPublisher();
     final RecordingReservationNotifier notifier = new RecordingReservationNotifier();
+    final InMemoryMediaStore media = new InMemoryMediaStore();
 
     final CustomerStartCheckout startCheckout = new CustomerStartCheckout(
             customerProfiles, providerTerms, providerSchedules, customerSchedules, checkouts, publisher, clock);
@@ -67,29 +68,48 @@ final class ReservationWorld {
     final ProviderCancelReservation providerCancel = new ProviderCancelReservation(
             reservations, customerProfiles, providerTerms, providerSchedules, customerSchedules, publisher, clock);
     final ProviderCompleteJob completeJob = new ProviderCompleteJob(
-            reservations, customerProfiles, providerTerms, providerSchedules, customerSchedules, publisher, notifier, clock);
+            reservations, customerProfiles, providerTerms, providerSchedules, customerSchedules, publisher, notifier, media, clock);
     final RemindProvidersToComplete remindToComplete =
             new RemindProvidersToComplete(reservations, providerTerms, notifier, clock);
-    final ViewReservation view = new ViewReservation(reservations, customerProfiles, providerTerms);
+    final ViewReservation view = new ViewReservation(reservations, customerProfiles, providerTerms, media);
     final HandleNoShowConfirmedIE noShowConfirmed =
             new HandleNoShowConfirmedIE(reservations, providerSchedules, customerSchedules, publisher, clock);
     final HandleProviderSuspendedIE providerSuspended =
             new HandleProviderSuspendedIE(reservations, providerSchedules, customerSchedules, publisher, clock);
-    final SupportReadCompletionPhotos completionPhotos = new SupportReadCompletionPhotos(reservations);
+    final SupportReadCompletionPhotos completionPhotos = new SupportReadCompletionPhotos(reservations, media);
     final HandleProviderTermsChangedIE providerTermsChanged =
             new HandleProviderTermsChangedIE(providerTerms, providerSchedules);
     final HandleProviderCalendarSyncedIE calendarSynced = new HandleProviderCalendarSyncedIE(providerSchedules);
     final HandleCustomerProfileChangedIE customerProfileChanged = new HandleCustomerProfileChangedIE(customerProfiles);
-    final AnonymiseExpiredReservationData anonymise = new AnonymiseExpiredReservationData(reservations, openReports, clock);
+    final AnonymiseExpiredReservationData anonymise = new AnonymiseExpiredReservationData(reservations, openReports, media, clock);
     final HandleReportOpenedIE reportOpened = new HandleReportOpenedIE(openReports);
     final HandleReportResolvedIE reportResolved = new HandleReportResolvedIE(openReports);
-    final HandleCustomerDataErasedIE customerDataErased = new HandleCustomerDataErasedIE(customerProfiles, reservations);
+    final HandleCustomerDataErasedIE customerDataErased = new HandleCustomerDataErasedIE(customerProfiles, reservations, media);
+    final ProviderRequestAfterPhotoUpload photoUpload =
+            new ProviderRequestAfterPhotoUpload(reservations, customerProfiles, providerTerms, media);
 
     /** Aisyah and Mei are registered, and Kemas Home takes Requests Monday to Saturday, 8:00 to 18:00. */
     ReservationWorld() {
         customerProfiles.save(Scenes.aisyah());
         customerProfiles.save(Scenes.mei());
         theProviderAnnounces(ProviderTermsBuilder.kemasHome());
+    }
+
+    /** The provider asks for a place to upload a photo of the job, and the photo arrives there. Gives the key to quote. */
+    String theProviderUploadsAPhoto(String reservationId) {
+        String key = photoUpload
+                .requestUpload(new com.homa.reservation.usecase.dto.RequestAfterPhotoUploadRequest(
+                        AZMAN, reservationId, "image/jpeg", 200_000))
+                .key();
+        media.uploaded(key);
+        return key;
+    }
+
+    /** The provider uploads a photo of the finished job and marks it Completed with it. Gives the key of the photo. */
+    String theProviderCompletesTheJob(String reservationId) {
+        String key = theProviderUploadsAPhoto(reservationId);
+        completeJob.complete(new com.homa.reservation.usecase.dto.CompleteJobRequest(AZMAN, reservationId, java.util.List.of(key)));
+        return key;
     }
 
     /** The terms Reservation knows of a provider, with the working hours of Monday to Saturday. */

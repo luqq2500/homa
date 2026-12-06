@@ -22,9 +22,11 @@ class AnonymiseExpiredReservationDataTest {
 
     private final ReservationWorld world = new ReservationWorld();
 
+    private String photo;
+
     private String completedJob() {
         String id = world.aisyahsJobIsReservedAndTheClockMovesToSaturday(14, 5);
-        world.completeJob.complete(new CompleteJobRequest(ReservationWorld.AZMAN, id, List.of("photos/kitchen-after")));
+        photo = world.theProviderCompletesTheJob(id);
         return id;
     }
 
@@ -42,6 +44,7 @@ class AnonymiseExpiredReservationDataTest {
         assertThat(cleared).isEqualTo(1);
         assertThat(world.reservation(id).isAnonymised()).isTrue();
         assertThat(world.reservation(id).afterPhotos()).isEmpty();
+        assertThat(world.media.has(photo)).isFalse();
         assertThat(world.reservation(id).total()).isEqualTo(Scenes.aisyahsCheckout().total());
     }
 
@@ -52,6 +55,7 @@ class AnonymiseExpiredReservationDataTest {
 
         assertThat(world.anonymise.anonymise()).isZero();
         assertThat(holdsAddress(id)).isTrue();
+        assertThat(world.media.has(photo)).isTrue();
     }
 
     @Test
@@ -62,11 +66,13 @@ class AnonymiseExpiredReservationDataTest {
 
         assertThat(world.anonymise.anonymise()).isZero();
         assertThat(holdsAddress(id)).isTrue();
+        assertThat(world.media.has(photo)).isTrue();
 
         world.reportResolved.handle(new ReportResolvedIE(UUID.randomUUID().toString(), world.clock.instant(), "report-1", id));
 
         assertThat(world.anonymise.anonymise()).isEqualTo(1);
         assertThat(holdsAddress(id)).isFalse();
+        assertThat(world.media.has(photo)).isFalse();
     }
 
     @Test
@@ -78,6 +84,7 @@ class AnonymiseExpiredReservationDataTest {
 
         assertThat(world.reservation(id).isAnonymised()).isTrue();
         assertThat(world.customerProfiles.find(Scenes.aisyah().id())).isEmpty();
+        assertThat(world.media.has(photo)).isFalse();
     }
 
     @Test
@@ -99,6 +106,7 @@ class AnonymiseExpiredReservationDataTest {
                 new CustomerDataErasedIE(UUID.randomUUID().toString(), world.clock.instant(), Scenes.mei().id().value()));
 
         assertThat(holdsAddress(id)).isTrue();
+        assertThat(world.media.has(photo)).isTrue();
         assertThat(world.customerProfiles.find(Scenes.aisyah().id())).isPresent();
         assertThat(new ReservationId(id)).isNotNull();
         assertThat(new CustomerId("x")).isNotNull();

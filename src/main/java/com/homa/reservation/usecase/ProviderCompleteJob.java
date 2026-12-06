@@ -11,6 +11,8 @@ import com.homa.reservation.usecase.port.out.CustomerScheduleRepository;
 import com.homa.reservation.usecase.port.out.ProviderScheduleRepository;
 import com.homa.reservation.usecase.port.out.ProviderTermsRepository;
 import com.homa.reservation.usecase.port.out.ReservationIEPublisher;
+import com.homa.reservation.usecase.exception.PhotoNotUploaded;
+import com.homa.reservation.usecase.port.out.MediaStore;
 import com.homa.reservation.usecase.port.out.ReservationNotifier;
 import com.homa.reservation.usecase.port.out.ReservationRepository;
 import java.time.Clock;
@@ -27,6 +29,7 @@ public final class ProviderCompleteJob implements JobCompleter {
     private final CustomerProfileRepository customers;
     private final ReservationEnding ending;
     private final ReservationNotifier notifier;
+    private final MediaStore media;
     private final Clock clock;
 
     public ProviderCompleteJob(
@@ -37,11 +40,13 @@ public final class ProviderCompleteJob implements JobCompleter {
             CustomerScheduleRepository customerSchedules,
             ReservationIEPublisher publisher,
             ReservationNotifier notifier,
+            MediaStore media,
             Clock clock) {
         this.lookup = new ReservationLookup(reservations, customers, providers);
         this.customers = customers;
         this.ending = new ReservationEnding(reservations, providerSchedules, customerSchedules, publisher, clock);
         this.notifier = notifier;
+        this.media = media;
         this.clock = clock;
     }
 
@@ -49,12 +54,22 @@ public final class ProviderCompleteJob implements JobCompleter {
     public CompleteJobResponse complete(CompleteJobRequest request) {
         Reservation reservation = lookup.ofProvider(request.account(), request.reservationId());
         MoneyOutcome outcome = reservation.complete(clock.instant(), request.afterPhotos());
+        requireUploaded(reservation);
         Optional<String> customerAccount =
                 customers.find(reservation.checkout().customerId()).map(CustomerProfile::account);
         ending.settleCompleted(reservation, outcome, customerAccount.orElse(null), request.account());
         customerAccount.ifPresent(account -> notifier.jobCompleted(
-                account, reservation.id().value(), reservation.afterPhotos().get(0)));
+                account, reservation.id().value(), media.viewUrl(reservation.afterPhotos().get(0))));
         return new CompleteJobResponse(
                 reservation.status().label(), reservation.protectionWindow().end());
+    }
+
+    /** Every photo quoted must be a file uploaded for this reservation, not a key made up or taken from another one. */
+    private void requireUploaded(Reservation reservation) {
+        for (String photo : reservation.afterPhotos()) {
+            if (!media.holds(reservation.id().value(), photo)) {
+                throw new PhotoNotUploaded("Upload the after-photo for this reservation before marking the job Completed");
+            }
+        }
     }
 }

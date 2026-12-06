@@ -65,7 +65,7 @@ class HandleSupportEventsTest {
     @Tag("REPORT-7")
     void aJobMarkedCompletedBecomesCancelledWhenAProviderNoShowIsConfirmed() {
         String reservationId = world.aisyahsJobIsReservedAndTheClockMovesToSaturday(14, 0);
-        world.completeJob.complete(new CompleteJobRequest(ReservationWorld.AZMAN, reservationId, List.of("photos/kitchen-after")));
+        world.theProviderCompletesTheJob(reservationId);
         world.clockMovesTo(Scenes.saturdayAt(14, 0).plusSeconds(20 * 3600));
 
         supportConfirms(reservationId, "PROVIDER");
@@ -96,7 +96,7 @@ class HandleSupportEventsTest {
     @Tag("REPORT-8")
     void aCustomerNoShowCannotBeConfirmedOnACompletedReservation() {
         String reservationId = world.aisyahsJobIsReservedAndTheClockMovesToSaturday(14, 0);
-        world.completeJob.complete(new CompleteJobRequest(ReservationWorld.AZMAN, reservationId, List.of("photos/kitchen-after")));
+        world.theProviderCompletesTheJob(reservationId);
 
         assertThatThrownBy(() -> supportConfirms(reservationId, "CUSTOMER")).isInstanceOf(ReservationRuleViolation.class);
         assertThat(world.reservation(reservationId).status()).isEqualTo(ReservationStatus.COMPLETED);
@@ -127,7 +127,7 @@ class HandleSupportEventsTest {
         String requested = world.startsACheckout(Scenes.mei(), ReservationWorld.KEMAS_HOME, 15, 2, 2).checkoutId();
         world.paymentIsConfirmed(requested);
         world.clockMovesTo(Scenes.saturdayAt(9, 0));
-        world.completeJob.complete(new CompleteJobRequest(ReservationWorld.AZMAN, completed, List.of("photos/after")));
+        world.theProviderCompletesTheJob(completed);
         world.clockMovesTo(Scenes.saturdayAt(11, 0));
 
         supportSuspendsKemasHome();
@@ -159,14 +159,14 @@ class HandleSupportEventsTest {
     @Tag("HANDLE-5")
     void supportReadsTheAfterPhotosOfACompletedJob() {
         String reservationId = world.aisyahsJobIsReservedAndTheClockMovesToSaturday(14, 0);
-        world.completeJob.complete(new CompleteJobRequest(ReservationWorld.AZMAN, reservationId, List.of("photos/kitchen-after")));
+        String photo = world.theProviderCompletesTheJob(reservationId);
 
         ReadCompletionPhotosResponse read =
                 world.completionPhotos.read(new ReadCompletionPhotosRequest(reservationId));
 
         assertThat(read.reservationId()).isEqualTo(reservationId);
         assertThat(read.status()).isEqualTo("Completed");
-        assertThat(read.afterPhotos()).containsExactly("photos/kitchen-after");
+        assertThat(read.afterPhotos()).containsExactly("https://files.example/view/" + photo);
         assertThatThrownBy(() -> world.completionPhotos.read(new ReadCompletionPhotosRequest("reservation-9")))
                 .isInstanceOf(ReservationNotFound.class);
     }

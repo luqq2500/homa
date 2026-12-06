@@ -70,10 +70,7 @@ class ComplianceApiTest {
                         .status())
                 .isEqualTo(201));
         app.clock.moveTo(jobEnd);
-        app.homa.post(
-                "/reservations/" + reservationId + "/complete",
-                app.azman(),
-                "{\"afterPhotos\": [\"photos/kitchen-after.jpg\"]}");
+        app.azmanCompletesTheJob(reservationId);
         Eventually.within(Duration.ofSeconds(10), () -> assertThat(app.homa
                         .post("/reservations/" + reservationId + "/homa-rating", app.aisyah(),
                                 "{\"stars\": 4, \"comment\": \"Easy to reserve\"}")

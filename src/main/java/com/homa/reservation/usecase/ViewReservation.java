@@ -6,6 +6,7 @@ import com.homa.reservation.usecase.dto.ViewReservationRequest;
 import com.homa.reservation.usecase.dto.ViewReservationResponse;
 import com.homa.reservation.usecase.port.in.ReservationViewer;
 import com.homa.reservation.usecase.port.out.CustomerProfileRepository;
+import com.homa.reservation.usecase.port.out.MediaStore;
 import com.homa.reservation.usecase.port.out.ProviderTermsRepository;
 import com.homa.reservation.usecase.port.out.ReservationRepository;
 
@@ -13,10 +14,15 @@ import com.homa.reservation.usecase.port.out.ReservationRepository;
 public final class ViewReservation implements ReservationViewer {
 
     private final ReservationLookup lookup;
+    private final MediaStore media;
 
     public ViewReservation(
-            ReservationRepository reservations, CustomerProfileRepository customers, ProviderTermsRepository providers) {
+            ReservationRepository reservations,
+            CustomerProfileRepository customers,
+            ProviderTermsRepository providers,
+            MediaStore media) {
         this.lookup = new ReservationLookup(reservations, customers, providers);
+        this.media = media;
     }
 
     @Override
@@ -38,6 +44,6 @@ public final class ViewReservation implements ReservationViewer {
                 reservation.total().sen(),
                 reservation.requestedAt(),
                 reservation.acceptanceDeadline().orElse(null),
-                reservation.afterPhotos());
+                reservation.afterPhotos().stream().map(media::viewUrl).toList());
     }
 }

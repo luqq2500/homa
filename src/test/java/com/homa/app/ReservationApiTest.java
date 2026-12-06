@@ -2,6 +2,7 @@ package com.homa.app;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.homa.testsupport.RunningHoma;
 import com.homa.testsupport.RunningHoma.Response;
 import java.time.LocalDate;
 import org.junit.jupiter.api.AfterAll;
@@ -308,6 +309,82 @@ class ReservationApiTest {
         assertThat(message(app.homa.post(path, app.azman(), "{}")))
                 .isEqualTo("Add at least one after-photo to complete the job");
         assertThat(app.homa.post(path, app.azman(), "not json").status()).isEqualTo(400);
+        assertThat(app.homa.get("/reservations/" + reservationId, app.aisyah()).json().get("status").asString())
+                .isEqualTo("Reserved");
+    }
+
+    private String aJobThatHasEnded() {
+        String reservationId = aReservedReservation();
+        app.clock.moveTo(HomaApp.jobEnd(saturday, "12:00"));
+        return reservationId;
+    }
+
+    @Test
+    @Tag("HANDLE-3")
+    void theProviderUploadsTheAfterPhotoStraightToStorageAndTheCustomerCanSeeIt() {
+        String reservationId = aJobThatHasEnded();
+
+        Response completed = app.azmanCompletesTheJob(reservationId);
+
+        assertThat(completed.status()).as(completed.body()).isEqualTo(200);
+        String viewUrl = app.homa
+                .get("/reservations/" + reservationId, app.aisyah())
+                .json()
+                .get("afterPhotos")
+                .get(0)
+                .asString();
+        RunningHoma.Download photo = app.homa.download(viewUrl);
+        assertThat(photo.status()).isEqualTo(200);
+        assertThat(photo.file()).hasSize(2048);
+    }
+
+    @Test
+    @Tag("HANDLE-3")
+    void onlyTheProviderOfTheReservationIsGivenAPlaceToUpload() {
+        String reservationId = aReservedReservation();
+        String path = "/reservations/" + reservationId + "/after-photos";
+        String body = "{\"contentType\": \"image/jpeg\", \"sizeBytes\": 2048}";
+
+        assertThat(app.homa.post(path, app.azman(), body).status()).isEqualTo(201);
+        assertThat(app.homa.post(path, app.aisyah(), body).status()).isEqualTo(404);
+        assertThat(app.homa.post(path, app.zainab(), body).status()).isEqualTo(404);
+        assertThat(app.homa.post(path, ANYONE, body).status()).isEqualTo(401);
+    }
+
+    @Test
+    @Tag("HANDLE-3")
+    void aFileThatIsNotAPhotoOrIsTooLargeIsRefusedBeforeAnythingIsUploaded() {
+        String reservationId = aReservedReservation();
+        String path = "/reservations/" + reservationId + "/after-photos";
+
+        Response pdf = app.homa.post(path, app.azman(), "{\"contentType\": \"application/pdf\", \"sizeBytes\": 2048}");
+        Response huge = app.homa.post(path, app.azman(), "{\"contentType\": \"image/png\", \"sizeBytes\": 52428800}");
+
+        assertThat(pdf.status()).isEqualTo(400);
+        assertThat(message(pdf)).isEqualTo("A photo is a JPEG, PNG, WebP or HEIC image");
+        assertThat(huge.status()).isEqualTo(400);
+        assertThat(message(huge)).isEqualTo("A photo is at most 10 MB");
+    }
+
+    @Test
+    @Tag("HANDLE-3")
+    void aJobCannotBeCompletedWithAPhotoThatWasNeverUploaded() {
+        String reservationId = aJobThatHasEnded();
+        Response slot = app.homa.post(
+                "/reservations/" + reservationId + "/after-photos",
+                app.azman(),
+                "{\"contentType\": \"image/jpeg\", \"sizeBytes\": 2048}");
+
+        Response refused = app.homa.post(
+                "/reservations/" + reservationId + "/complete",
+                app.azman(),
+                "{\"afterPhotos\": [\"" + slot.json().get("key").asString() + "\"]}");
+        Response made = app.homa.post(
+                "/reservations/" + reservationId + "/complete", app.azman(), "{\"afterPhotos\": [\"photos/made-up.jpg\"]}");
+
+        assertThat(refused.status()).isEqualTo(422);
+        assertThat(message(refused)).isEqualTo("Upload the after-photo for this reservation before marking the job Completed");
+        assertThat(made.status()).isEqualTo(422);
         assertThat(app.homa.get("/reservations/" + reservationId, app.aisyah()).json().get("status").asString())
                 .isEqualTo("Reserved");
     }

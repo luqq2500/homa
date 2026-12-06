@@ -12,6 +12,9 @@ import com.homa.reservation.usecase.dto.ViewReservationRequest;
 import com.homa.reservation.usecase.dto.ViewReservationResponse;
 import com.homa.reservation.usecase.dto.WithdrawReservationRequest;
 import com.homa.reservation.usecase.dto.WithdrawReservationResponse;
+import com.homa.reservation.usecase.dto.RequestAfterPhotoUploadRequest;
+import com.homa.reservation.usecase.dto.RequestAfterPhotoUploadResponse;
+import com.homa.reservation.usecase.port.in.AfterPhotoUploader;
 import com.homa.reservation.usecase.port.in.CheckoutStarter;
 import com.homa.reservation.usecase.port.in.JobCompleter;
 import com.homa.reservation.usecase.port.in.ReservationAcceptor;
@@ -41,12 +44,15 @@ public class ReservationController {
 
     public record CompletionBody(List<String> afterPhotos) {}
 
+    public record PhotoUploadBody(String contentType, long sizeBytes) {}
+
     private final CheckoutStarter checkoutStarter;
     private final ReservationViewer viewer;
     private final ReservationAcceptor acceptor;
     private final ReservationDecliner decliner;
     private final ReservationWithdrawer withdrawer;
     private final JobCompleter completer;
+    private final AfterPhotoUploader uploader;
 
     public ReservationController(
             CheckoutStarter checkoutStarter,
@@ -54,13 +60,15 @@ public class ReservationController {
             ReservationAcceptor acceptor,
             ReservationDecliner decliner,
             ReservationWithdrawer withdrawer,
-            JobCompleter completer) {
+            JobCompleter completer,
+            AfterPhotoUploader uploader) {
         this.checkoutStarter = checkoutStarter;
         this.viewer = viewer;
         this.acceptor = acceptor;
         this.decliner = decliner;
         this.withdrawer = withdrawer;
         this.completer = completer;
+        this.uploader = uploader;
     }
 
     @PostMapping("/checkouts")
@@ -94,6 +102,14 @@ public class ReservationController {
     @PostMapping("/{reservationId}/withdraw")
     public WithdrawReservationResponse withdraw(SignedInUser user, @PathVariable("reservationId") String reservationId) {
         return withdrawer.withdraw(new WithdrawReservationRequest(user.account(), reservationId));
+    }
+
+    @PostMapping("/{reservationId}/after-photos")
+    @ResponseStatus(HttpStatus.CREATED)
+    public RequestAfterPhotoUploadResponse requestPhotoUpload(
+            SignedInUser user, @PathVariable("reservationId") String reservationId, @RequestBody PhotoUploadBody body) {
+        return uploader.requestUpload(
+                new RequestAfterPhotoUploadRequest(user.account(), reservationId, body.contentType(), body.sizeBytes()));
     }
 
     @PostMapping("/{reservationId}/complete")

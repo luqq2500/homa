@@ -4,6 +4,7 @@ import com.homa.reservation.domain.exception.CannotReserve;
 import com.homa.reservation.domain.exception.ReservationRuleViolation;
 import com.homa.reservation.infra.security.SupportAccessDenied;
 import com.homa.reservation.usecase.exception.CustomerNotRegistered;
+import com.homa.reservation.usecase.exception.PhotoNotUploaded;
 import com.homa.reservation.usecase.exception.ProviderNotFound;
 import com.homa.reservation.usecase.exception.ReservationNotFound;
 import com.homa.shared.persistence.ConcurrentChange;
@@ -34,8 +35,8 @@ public class ReservationExceptionHandler {
         return reply(HttpStatus.CONFLICT, e.getMessage());
     }
 
-    @ExceptionHandler(ReservationRuleViolation.class)
-    ResponseEntity<Problem> ruleViolated(ReservationRuleViolation e) {
+    @ExceptionHandler({ReservationRuleViolation.class, PhotoNotUploaded.class})
+    ResponseEntity<Problem> ruleViolated(RuntimeException e) {
         return reply(HttpStatus.UNPROCESSABLE_ENTITY, e.getMessage());
     }
 

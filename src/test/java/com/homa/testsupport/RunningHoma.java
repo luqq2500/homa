@@ -73,7 +73,12 @@ public final class RunningHoma implements AutoCloseable {
                         "--homa.gateway.payments.url=" + payments.url(),
                         "--homa.gateway.payments.api-key=payments-key",
                         "--homa.gateway.calendar.url=" + calendar.url(),
-                        "--homa.gateway.calendar.api-key=calendar-key");
+                        "--homa.gateway.calendar.api-key=calendar-key",
+                        "--homa.media.bucket=" + TestMedia.BUCKET,
+                        "--homa.media.region=" + TestMedia.REGION,
+                        "--homa.media.endpoint=" + TestMedia.endpoint(),
+                        "--homa.media.access-key=" + TestMedia.ACCESS_KEY,
+                        "--homa.media.secret-key=" + TestMedia.SECRET_KEY);
         return new RunningHoma(application, port);
     }
 
@@ -135,6 +140,41 @@ public final class RunningHoma implements AutoCloseable {
     /** A POST that carries one more header, such as the signature the payment gateway puts on a confirmation. */
     public Response post(String path, String header, String headerValue, String json) {
         return send("POST", path, null, json, header, headerValue);
+    }
+
+    /**
+     * What a phone does with the place it was given for a photo: sends the file straight to storage, not through the
+     * application. Gives the status storage answered with.
+     */
+    public int upload(String uploadUrl, String contentType, byte[] file) {
+        HttpRequest request = HttpRequest.newBuilder(URI.create(uploadUrl))
+                .header("Content-Type", contentType)
+                .PUT(HttpRequest.BodyPublishers.ofByteArray(file))
+                .build();
+        try {
+            return http.send(request, HttpResponse.BodyHandlers.discarding()).statusCode();
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** What a link to a photo gives back: the status and the file, with no sign-in, because the link itself is the permission. */
+    public record Download(int status, byte[] file) {}
+
+    public Download download(String viewUrl) {
+        try {
+            HttpResponse<byte[]> response = http.send(
+                    HttpRequest.newBuilder(URI.create(viewUrl)).GET().build(), HttpResponse.BodyHandlers.ofByteArray());
+            return new Download(response.statusCode(), response.body());
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(e);
+        }
     }
 
     private Response send(String method, String path, String token, String json) {

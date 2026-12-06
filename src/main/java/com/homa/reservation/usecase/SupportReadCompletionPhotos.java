@@ -6,6 +6,7 @@ import com.homa.reservation.usecase.dto.ReadCompletionPhotosRequest;
 import com.homa.reservation.usecase.dto.ReadCompletionPhotosResponse;
 import com.homa.reservation.usecase.exception.ReservationNotFound;
 import com.homa.reservation.usecase.port.in.CompletionPhotoReader;
+import com.homa.reservation.usecase.port.out.MediaStore;
 import com.homa.reservation.usecase.port.out.ReservationRepository;
 
 /**
@@ -15,9 +16,11 @@ import com.homa.reservation.usecase.port.out.ReservationRepository;
 public final class SupportReadCompletionPhotos implements CompletionPhotoReader {
 
     private final ReservationRepository reservations;
+    private final MediaStore media;
 
-    public SupportReadCompletionPhotos(ReservationRepository reservations) {
+    public SupportReadCompletionPhotos(ReservationRepository reservations, MediaStore media) {
         this.reservations = reservations;
+        this.media = media;
     }
 
     @Override
@@ -25,6 +28,8 @@ public final class SupportReadCompletionPhotos implements CompletionPhotoReader 
         Reservation reservation = reservations.find(new ReservationId(request.reservationId()))
                 .orElseThrow(() -> new ReservationNotFound("There is no reservation " + request.reservationId()));
         return new ReadCompletionPhotosResponse(
-                reservation.id().value(), reservation.status().label(), reservation.afterPhotos());
+                reservation.id().value(),
+                reservation.status().label(),
+                reservation.afterPhotos().stream().map(media::viewUrl).toList());
     }
 }

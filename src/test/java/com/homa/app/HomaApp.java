@@ -153,6 +153,29 @@ final class HomaApp implements AutoCloseable {
                  "minutes": %d, "helpers": 1}""".formatted(providerId, date, start, minutes);
     }
 
+    /** Azman asks where to upload an after-photo of the job and sends one there. Gives the key to quote when completing. */
+    String azmanUploadsAnAfterPhoto(String reservationId) {
+        byte[] photo = new byte[2048];
+        Response slot = homa.post(
+                "/reservations/" + reservationId + "/after-photos",
+                azman(),
+                "{\"contentType\": \"image/jpeg\", \"sizeBytes\": " + photo.length + "}");
+        if (slot.status() != 201) {
+            throw new IllegalStateException("No place to upload: " + slot.status() + " " + slot.body());
+        }
+        int stored = homa.upload(slot.json().get("uploadUrl").asString(), "image/jpeg", photo);
+        if (stored != 200) {
+            throw new IllegalStateException("The photo was not stored: " + stored);
+        }
+        return slot.json().get("key").asString();
+    }
+
+    /** Azman uploads an after-photo and marks the job Completed with it. */
+    Response azmanCompletesTheJob(String reservationId) {
+        String key = azmanUploadsAnAfterPhoto(reservationId);
+        return homa.post("/reservations/" + reservationId + "/complete", azman(), "{\"afterPhotos\": [\"" + key + "\"]}");
+    }
+
     /** The payment gateway tells Homa that {@code paymentReference} paid {@code checkoutId}, signed the way it signs. */
     Response paymentIsConfirmed(String paymentReference, String checkoutId) {
         String body = """

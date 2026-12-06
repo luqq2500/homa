@@ -22,7 +22,12 @@ import com.homa.reservation.usecase.CustomerStartCheckout;
 import com.homa.reservation.usecase.CustomerWithdrawReservation;
 import com.homa.reservation.usecase.ExpireUnansweredRequests;
 import com.homa.reservation.usecase.ProviderAcceptReservation;
+import com.homa.reservation.infra.persistent.S3MediaStore;
 import com.homa.reservation.usecase.ProviderCompleteJob;
+import com.homa.reservation.usecase.ProviderRequestAfterPhotoUpload;
+import com.homa.reservation.usecase.port.in.AfterPhotoUploader;
+import com.homa.reservation.usecase.port.out.MediaStore;
+import com.homa.shared.media.S3Files;
 import com.homa.reservation.usecase.ProviderDeclineReservation;
 import com.homa.reservation.usecase.RemindProvidersToComplete;
 import com.homa.reservation.usecase.ViewReservation;
@@ -302,6 +307,7 @@ class ReservationConfiguration implements WebMvcConfigurer {
             CustomerScheduleRepository customerSchedules,
             ReservationIEPublisher publisher,
             ReservationNotifier notifier,
+            MediaStore media,
             Clock clock) {
         return transaction.wrap(
                 JobCompleter.class,
@@ -313,7 +319,24 @@ class ReservationConfiguration implements WebMvcConfigurer {
                         customerSchedules,
                         publisher,
                         notifier,
+                        media,
                         clock));
+    }
+
+    @Bean
+    AfterPhotoUploader afterPhotoUploader(
+            TransactionalUsecases transaction,
+            ReservationRepository reservations,
+            CustomerProfileRepository customers,
+            ProviderTermsRepository providers,
+            MediaStore media) {
+        return transaction.wrap(
+                AfterPhotoUploader.class, new ProviderRequestAfterPhotoUpload(reservations, customers, providers, media));
+    }
+
+    @Bean
+    MediaStore reservationMediaStore(S3Files files) {
+        return new S3MediaStore(files);
     }
 
     @Bean
@@ -332,13 +355,15 @@ class ReservationConfiguration implements WebMvcConfigurer {
             TransactionalUsecases transaction,
             ReservationRepository reservations,
             CustomerProfileRepository customers,
-            ProviderTermsRepository providers) {
-        return transaction.wrap(ReservationViewer.class, new ViewReservation(reservations, customers, providers));
+            ProviderTermsRepository providers,
+            MediaStore media) {
+        return transaction.wrap(ReservationViewer.class, new ViewReservation(reservations, customers, providers, media));
     }
 
     @Bean
-    CompletionPhotoReader completionPhotoReader(TransactionalUsecases transaction, ReservationRepository reservations) {
-        return transaction.wrap(CompletionPhotoReader.class, new SupportReadCompletionPhotos(reservations));
+    CompletionPhotoReader completionPhotoReader(
+            TransactionalUsecases transaction, ReservationRepository reservations, MediaStore media) {
+        return transaction.wrap(CompletionPhotoReader.class, new SupportReadCompletionPhotos(reservations, media));
     }
 
     // Events Reservation consumes
@@ -430,15 +455,24 @@ class ReservationConfiguration implements WebMvcConfigurer {
 
     @Bean
     CustomerDataErasedIEHandler reservationCustomerDataErasedIEHandler(
-            TransactionalUsecases transaction, CustomerProfileRepository customers, ReservationRepository reservations) {
-        return transaction.wrap(CustomerDataErasedIEHandler.class, new HandleCustomerDataErasedIE(customers, reservations));
+            TransactionalUsecases transaction,
+            CustomerProfileRepository customers,
+            ReservationRepository reservations,
+            MediaStore media) {
+        return transaction.wrap(
+                CustomerDataErasedIEHandler.class, new HandleCustomerDataErasedIE(customers, reservations, media));
     }
 
     @Bean
     ReservationDataAnonymiser reservationDataAnonymiser(
-            TransactionalUsecases transaction, ReservationRepository reservations, OpenReports openReports, Clock clock) {
+            TransactionalUsecases transaction,
+            ReservationRepository reservations,
+            OpenReports openReports,
+            MediaStore media,
+            Clock clock) {
         return transaction.wrap(
-                ReservationDataAnonymiser.class, new AnonymiseExpiredReservationData(reservations, openReports, clock));
+                ReservationDataAnonymiser.class,
+                new AnonymiseExpiredReservationData(reservations, openReports, media, clock));
     }
 
     @Bean
@@ -480,8 +514,9 @@ class ReservationConfiguration implements WebMvcConfigurer {
             ReservationAcceptor acceptor,
             ReservationDecliner decliner,
             ReservationWithdrawer withdrawer,
-            JobCompleter completer) {
-        return new ReservationController(checkoutStarter, viewer, acceptor, decliner, withdrawer, completer);
+            JobCompleter completer,
+            AfterPhotoUploader uploader) {
+        return new ReservationController(checkoutStarter, viewer, acceptor, decliner, withdrawer, completer, uploader);
     }
 
     @Bean

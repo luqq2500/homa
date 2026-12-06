@@ -60,8 +60,7 @@ class RemindProvidersToCompleteTest {
     void noReminderOnceCompletedOrEnded() {
         String reservationId = world.aisyahsJobIsReservedAndTheClockMovesToSaturday(14, 0);
         world.remindToComplete.remind();
-        world.completeJob.complete(
-                new CompleteJobRequest(ReservationWorld.AZMAN, reservationId, List.of("photos/kitchen-after")));
+        world.theProviderCompletesTheJob(reservationId);
         clockMovesTo(16, 0);
 
         assertThat(world.remindToComplete.remind()).isZero();

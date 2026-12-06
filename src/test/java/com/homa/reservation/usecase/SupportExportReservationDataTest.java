@@ -36,7 +36,7 @@ class SupportExportReservationDataTest {
     @Test
     void eachReservationOfTheCustomerIsExportedWithWhatItHoldsAboutThem() {
         String id = world.aisyahsJobIsReservedAndTheClockMovesToSaturday(14, 5);
-        world.completeJob.complete(new CompleteJobRequest(ReservationWorld.AZMAN, id, List.of("photos/kitchen-after")));
+        String photo = world.theProviderCompletesTheJob(id);
 
         Map<String, Object> data = export.export(new ExportPersonalDataRequest(aisyahId())).data();
 
@@ -50,7 +50,7 @@ class SupportExportReservationDataTest {
                 .containsEntry("address", "12 Jalan Salak 3")
                 .containsEntry("city", "Salak Tinggi")
                 .containsEntry("arrivalNote", "Guardhouse: say unit B-12-3")
-                .containsEntry("afterPhotos", List.of("photos/kitchen-after"))
+                .containsEntry("afterPhotos", List.of(photo))
                 .containsEntry("totalSen", Scenes.aisyahsCheckout().total().sen());
     }
 

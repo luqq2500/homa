@@ -6,6 +6,7 @@ import com.homa.payment.usecase.port.in.PayoutReleaser;
 import com.homa.reservation.usecase.port.in.CompletionReminder;
 import com.homa.testsupport.Eventually;
 import com.homa.testsupport.RunningHoma.Response;
+import com.homa.testsupport.TestMedia;
 import com.homa.testsupport.StubGateway.Received;
 import java.time.Duration;
 import java.time.Instant;
@@ -88,10 +89,7 @@ class JobDoneAndPaidTest {
         assertThat(app.homa.bean(CompletionReminder.class).remind()).isZero();
 
         // Azman completes the job with an after-photo, and the Protection Window starts to run.
-        Response completed = app.homa.post(
-                "/reservations/" + reservationId + "/complete",
-                app.azman(),
-                "{\"afterPhotos\": [\"photos/kitchen-after.jpg\"]}");
+        Response completed = app.azmanCompletesTheJob(reservationId);
         assertThat(completed.status()).as(completed.body()).isEqualTo(200);
         assertThat(completed.json().get("status").asString()).isEqualTo("Completed");
         assertThat(Instant.parse(completed.json().get("protectionWindowEnd").asString())).isEqualTo(protectionWindowEnd);
@@ -117,7 +115,9 @@ class JobDoneAndPaidTest {
         assertThat(app.refundsOf("card-" + reservationId)).isZero();
         JsonNode seen = app.homa.get("/reservations/" + reservationId, app.aisyah()).json();
         assertThat(seen.get("status").asString()).isEqualTo("Completed");
-        assertThat(seen.get("afterPhotos").get(0).asString()).isEqualTo("photos/kitchen-after.jpg");
+        assertThat(seen.get("afterPhotos").get(0).asString())
+                .contains("/" + TestMedia.BUCKET + "/reservation/" + reservationId + "/")
+                .contains("X-Amz-Signature");
 
         app.clock.reset();
     }

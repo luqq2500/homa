@@ -6,6 +6,7 @@ import com.homa.payment.usecase.port.in.PayoutReleaser;
 import com.homa.testsupport.Eventually;
 import com.homa.testsupport.RunningHoma;
 import com.homa.testsupport.RunningHoma.Response;
+import com.homa.testsupport.TestMedia;
 import com.homa.testsupport.StubGateway.Received;
 import java.time.Duration;
 import java.time.Instant;
@@ -84,10 +85,7 @@ class ReportAndSuspensionTest {
 
     private void azmanCompletesTheJob(String reservationId) {
         app.clock.moveTo(jobEnd);
-        Response completed = app.homa.post(
-                "/reservations/" + reservationId + "/complete",
-                app.azman(),
-                "{\"afterPhotos\": [\"photos/kitchen-after.jpg\"]}");
+        Response completed = app.azmanCompletesTheJob(reservationId);
         assertThat(completed.status()).as(completed.body()).isEqualTo(200);
         Eventually.within(Duration.ofSeconds(10), () -> assertThat(
                         jdbc().sql("SELECT status FROM payout").query(String.class).list())
@@ -268,7 +266,9 @@ class ReportAndSuspensionTest {
         Response photos = app.homa.get("/support/reservations/" + reservationId + "/completion-photos", support);
 
         assertThat(photos.status()).as(photos.body()).isEqualTo(200);
-        assertThat(photos.json().get("afterPhotos").get(0).asString()).isEqualTo("photos/kitchen-after.jpg");
+        assertThat(photos.json().get("afterPhotos").get(0).asString())
+                .contains("/" + TestMedia.BUCKET + "/reservation/" + reservationId + "/")
+                .contains("X-Amz-Signature");
         assertThat(app.homa.get("/support/reservations/" + reservationId + "/completion-photos", app.aisyah()).status())
                 .isEqualTo(403);
         assertThat(app.homa.get("/support/reservations/nothing/completion-photos", support).status()).isEqualTo(404);

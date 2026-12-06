@@ -62,11 +62,7 @@ class RateHomaTest {
 
     private void theJobIsMarkedCompleted() {
         app.clock.moveTo(jobEnd);
-        assertThat(app.homa
-                        .post("/reservations/" + reservationId + "/complete", app.azman(),
-                                "{\"afterPhotos\": [\"photos/kitchen-after.jpg\"]}")
-                        .status())
-                .isEqualTo(200);
+        assertThat(app.azmanCompletesTheJob(reservationId).status()).isEqualTo(200);
     }
 
     private Response rate(String token, int stars, String comment) {
