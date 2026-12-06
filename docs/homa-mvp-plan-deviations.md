@@ -82,8 +82,8 @@ reservable from that event, so a second handler would duplicate it.
 
 | Difference | Why |
 | --- | --- |
-| **No `deploy/aws`.** The app runs as one Spring Boot deployable. Lambda, API Gateway, RDS and EventBridge are not set up. | No slice in the build table produces deployment code. Every slice's exit check runs against the app and a Postgres in Testcontainers. Moving to AWS changes only `app/` and `deploy/`, as the plan says. |
-| **Scheduled work runs on Spring `@Scheduled`, not EventBridge.** | Each schedule is an `infra/transport/messaging` class that calls an ordinary use case port, as the plan requires. On AWS, an EventBridge rule replaces the timer and the port stays the same. |
+| **No `deploy/aws`.** The app runs as one Spring Boot deployable. Lambda, API Gateway and RDS are not set up. | No slice in the build table produces deployment code. Every slice's exit check runs against the app and a Postgres in Testcontainers. Moving to AWS changes only `app/` and `deploy/`, as the plan says. |
+| **Scheduled work runs on Spring `@Scheduled`. There is no EventBridge.** This is a decision, not a gap: the plan's EventBridge schedules are not needed. | Each schedule is an `infra/transport/messaging` class that calls an ordinary use case port, as the plan requires. The timers live inside the app, so scheduled work needs no AWS service of its own. It does need a process that stays running, so a deployment that scales to zero between requests would not run them. |
 | **Outside services are faked in tests by `StubGateway`, a small local HTTP server, not WireMock.** | WireMock is not in the offline Maven repository the build runs from. `StubGateway` does what the tests need: it answers each path as the test says and records what it was sent, over real HTTP. |
 
 ## 6. Plan tests built at a different layer
