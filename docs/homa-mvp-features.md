@@ -1,6 +1,6 @@
 # 🏠 Homa MVP Features
 
-> Source: [Homa MVP Features](https://app.notion.com/p/42d8436ade40812297fee81db079b576) in Notion, fetched 6 December 2026 (last edited 10:40). Notion is the source of truth; this file is a copy.
+> Source: [Homa MVP Features](https://app.notion.com/p/42d8436ade40812297fee81db079b576) in Notion, fetched 6 December 2026 (last edited 10:52). Notion is the source of truth; this file is a copy.
 
 Homa is a marketplace that helps busy customers get their homecare chores done by local providers. This page is the single source for what the MVP does: its principles, its features, and the journey and rules of each feature.
 
@@ -123,7 +123,7 @@ Each case opens in the Support Console (F12), and Homa emails it to Support at h
 | Case | What Support does | Rules |
 | --- | --- | --- |
 | A report is opened | Checks the evidence and resolves it | RPT-5, RPT-9, RPT-11 |
-| A report is opened against a provider | Decides on suspension | RPT-12, RPT-13 |
+| A provider has an open report, or a resolved one against it | Decides on suspension | RPT-12, RPT-13 |
 | A refund fails | Retries it in the payment provider's console | CNL-9 |
 | A transfer fails twice | Retries it in the payment provider's console | RES-27 |
 | A customer asks to see, correct or delete their data | Handles it | Compliance list |
@@ -429,7 +429,7 @@ Every notification, in one place.
 | RPT-9 | Support confirms a Customer No Show from the provider's report, made after the job start, with live media taken at the address. | M2 | At 10:10 Azman reports with Siti's photo of the door. Support confirms. |
 | RPT-10 | For a Customer No Show, the reservation becomes Cancelled, and the customer pays the provider the Base Cancellation Fee + the travel fee. | M2 | Aisyah pays RM70 and gets RM150 back. |
 | RPT-11 | Other reports are resolved by Support case by case. Homa doesn't pay for property damage; Support helps the customer and provider settle it. | M1, M3 | Support helps Aisyah and Azman agree on the vase. |
-| RPT-12 | Support can suspend a provider only when there's a report against it. Support can lift it at any time, and the provider can be reserved again at once. | M1 | Aisyah reports Kemas Home for Safety & Misconduct, and Support suspends it on Thursday. Azman explains on Friday, Support lifts it, and Kemas Home shows in search again straight away. |
+| RPT-12 | Support can suspend a provider only when it has an open report, or a resolved report that went against it. Support can lift it at any time, and the provider can be reserved again at once. | M1 | Aisyah reports Kemas Home for Safety & Misconduct, and Support suspends it on Thursday. Azman explains on Friday, Support lifts it, and Kemas Home shows in search again straight away. |
 | RPT-13 | When a provider is suspended, its reservations that haven't started are cancelled with a full refund. A job in progress stops, and the customer is refunded in full. | M1 | Kemas Home is suspended on Thursday. Aisyah's Saturday reservation is cancelled and she gets RM220 back. |
 
 ### F10 · Rate to Homa
@@ -555,17 +555,17 @@ These failed the bullshit test for now. Each comes back as a new version of this
 | Supervisors | Helpers only | Providers run larger teams |
 | Check-in period and roster deadline | Everything is measured from the job start | Late arrivals or roster disputes become common |
 | Showing helpers before arrival | Providers already share this in chat | Customers ask for it in the app |
-| Provider blocking a customer | Request providers can decline | Providers report repeat problem customers |
+| Provider blocking a customer | Request providers can decline; any provider can report a customer | Providers report repeat problem customers |
 | Separate helper accounts | The owner does everything in the app | Teams grow beyond what one owner can manage |
 | One provider at a time for helpers | Hard to enforce without helper accounts | Helper accounts return |
 | Cancellation tiers and grace period | One 24-hour policy is simpler | Providers ask for stricter or looser policies |
-| Provider fines, compensation, debt and rejoining | Suspension after repeated cases is enough | Provider cancellations hurt customers often |
-| Detailed last-minute and no-show fees | One fee is simpler | Providers lose real money on short cancellations |
+| Provider fines, compensation and debt | Suspension after a report is enough | Provider cancellations hurt customers often |
+| Detailed last-minute and no-show fees | Two simple fees are enough | Providers lose real money on short cancellations |
 | Chargeback rules | Support handles them case by case | Chargebacks become frequent |
 | Smaller roster offers and helpers leaving mid-job | Rare at MVP scale; Support handles it | Partial teams happen often |
 | Customer and provider ratings | Homa rating teaches us more at this stage | There are enough providers that customers need help choosing |
 | Insurance Covered tag | Not needed to test the idea | Customers ask about insurance |
-| Proof-of-work media, minimum rate and maximum hours | Settings providers won't miss yet | Providers ask for them |
+| Minimum rate and maximum hours | Settings providers won't miss yet | Providers ask for them |
 | Detailed external service rules | How it's built, not a feature rule | — |
 | Data retention schedule | Handled through the compliance list | Homa needs a full data policy |
 | Customer account deactivation and data deletion in the app | Handled as Support requests | Requests become frequent |
