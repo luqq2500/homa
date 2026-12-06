@@ -1,8 +1,8 @@
-# Homa MVP Development Plan
+# Homa MVP App Development Plan
 
 How we build the whole Homa MVP: backend, homeowner app, provider app and Support console, from an empty repo to the first live reservations.
 
-**Status:** Final · 6 December 2026 · Changes when the Features page changes.
+**Status:** Final · 6 December 2026 · Changes when the Features page changes. Notion: [Homa MVP App Development Plan](https://app.notion.com/p/42e8436ade40818dbb5efb74292cbbaf).
 
 **Built on:**
 
@@ -235,7 +235,7 @@ The founder settled each one on 6 December 2026, and the Features page (still v1
 | R3 | A provider below its own minimum helpers (G2) | **TEAM-5**: a helper can be deactivated or removed only if the active helpers stay at or above the minimum (OFFER-9). **OFFER-10**: the minimum helpers can be set only up to the active helpers. Together they mean a live provider can always be reserved. |
 | R4 | Customer No Show after Completed (G3) | No new rule. REPORT-7 is the only rule that moves a Completed reservation to Cancelled, and only for a Provider No Show. So a Customer No Show can't be confirmed once the job is Completed. The backend test `endedReservationsAreFinal()` already pins this. |
 | R5 | A failed refund (G4) | **CHANGE-9**: a refund is sent once; if it fails, Support handles it manually. |
-| R6 | Sign-in to send an Enquiry | Confirmed by the founder: an Enquiry needs a sign-in. No new rule; the F3 journey now shows the step. CHAT-1 lets only a homeowner start a chat, and a homeowner is registered (Definitions), so an Enquiry needs a sign-in. |
+| R6 | Sign-in to send an Enquiry | Confirmed by the founder: an Enquiry needs a sign-in. No new rule: CHAT-1 lets only a homeowner start a chat, and a homeowner is registered (Definitions). The F3 journey now shows the step. |
 
 ## 9. Not in this plan
 
