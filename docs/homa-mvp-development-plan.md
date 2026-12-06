@@ -64,7 +64,17 @@ The [Backend Development Plan](https://app.notion.com/p/42c8436ade4081168c5cf721
 - 16 integration events, sent through a transactional outbox, with idempotent handlers
 - about 45 use cases, each with one `port/in` interface, one implementation and its own DTOs
 - 8 build slices (0–7), each built domain → usecase → infra, with a test per rule tagged with its rule ID
-- quality gates: ArchUnit, CRAP < 6, PIT (domain ≥ 90%, usecase ≥ 80%, ratcheted), Testcontainers and WireMock, and a build step that checks every one of the 81 rule IDs has a tagged test
+- quality gates: ArchUnit, CRAP < 6, PIT (domain ≥ 90%, usecase ≥ 80%, ratcheted), Testcontainers and WireMock, and a build step that checks every one of the 84 rule IDs has a tagged test
+
+The backend plan was written against 81 rules. Since then, FIND-1 and RES-3 have changed and three rules have been added. Each goes to the context that owns its invariant:
+
+| Rule | Owner | Where it's enforced |
+| --- | --- | --- |
+| FIND-1 (search by a chosen city) | Provider | `HomeownerFindProviders` requires a city |
+| RES-3 (address in a covered city) | Reservation | A Checkout invariant, replacing the old FIND-1 coverage check |
+| CHANGE-8 (no cancelling after the job end) | Reservation | `Reservation.cancelByHomeowner(now)` refuses from the job end |
+| CHANGE-9 (refund sent once, then Support) | Payment | A failed refund goes to NeedsSupport, with no retry |
+| TEAM-5 (active helpers stay at or above the minimum) | Provider | `Provider` refuses a deactivation or removal that would drop below the OFFER-9 minimum |
 
 This plan adds three things on the backend side:
 
@@ -191,7 +201,7 @@ Slices 5 (Chat) and 7 (Rate Homa) depend only on events from slice 2 and slice 3
 
 | Gate | Backend | Frontend |
 | --- | --- | --- |
-| Rules | All 81 rule IDs tagged in tests (build step) | Rule IDs in `describe` names for every screen that shows a rule's outcome |
+| Rules | All 84 rule IDs tagged in tests (build step) | Rule IDs in `describe` names for every screen that shows a rule's outcome |
 | Architecture | ArchUnit allowlist | Lint rules: no deep imports across `index.ts`, no `features/` import from globals, no vendor SDK outside `platform/` |
 | Contract | `openapi.yaml` matches the controllers | `types/api.ts` matches `openapi.yaml`; `tsc` clean |
 | Tests | PIT and CRAP as in the backend plan | Vitest for each component, hook and mapper with logic; one Playwright journey per slice |
