@@ -41,6 +41,14 @@ public record Team(List<Member> members) {
         return add(owner);
     }
 
+    /** A member's person changed, for example a new face photo was verified (PRV-3). */
+    public Team update(Person person) {
+        int index = indexOf(person.id());
+        List<Member> next = new ArrayList<>(members);
+        next.set(index, new Member(person, members.get(index).status()));
+        return new Team(next);
+    }
+
     public int activeHelpers() {
         return (int) members.stream().filter(m -> m.status() == Status.ACTIVE).count();
     }

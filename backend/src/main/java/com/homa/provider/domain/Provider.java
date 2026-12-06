@@ -13,6 +13,11 @@ public record Provider(String id, String subject, Person owner, PayoutAccount pa
         return new Provider(id, subject, owner, null, false, false);
     }
 
+    /** The owner's person changed, for example a new face photo was verified (PRV-3). */
+    public Provider withOwner(Person newOwner) {
+        return new Provider(id, subject, newOwner, payoutAccount, suspended, closed);
+    }
+
     /** A changed payout account waits to be verified; payouts wait with it (PRV-9). */
     public Provider changePayoutAccount(String accountReference) {
         return new Provider(id, subject, owner, new PayoutAccount(accountReference, false), suspended, closed);

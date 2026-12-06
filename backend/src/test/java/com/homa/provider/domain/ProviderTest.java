@@ -145,4 +145,17 @@ class ProviderTest {
         assertThat(provider.suspend().changePayoutAccount("x").suspended()).isTrue();
         assertThat(provider.suspend().payoutAccountChecked("bank-1", true).suspended()).isTrue();
     }
+
+    @Test
+    @Tag("PRV-3")
+    void theOwnersPersonCanBeUpdated() {
+        Provider provider = kemasHomeWithVerifiedPayout().suspend();
+
+        Provider updated = provider.withOwner(provider.owner().withPendingPhoto("new-face"));
+
+        assertThat(updated.owner().pendingPhotoId()).isEqualTo("new-face");
+        assertThat(updated.payoutAccount()).isEqualTo(provider.payoutAccount());
+        assertThat(updated.suspended()).isTrue();
+        assertThat(updated.closed()).isFalse();
+    }
 }

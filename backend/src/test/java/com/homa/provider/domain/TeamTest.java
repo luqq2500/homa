@@ -121,4 +121,17 @@ class TeamTest {
         assertThat(team.members()).extracting(m -> m.person().id()).containsExactly("p-siti", "p-nurul");
         assertThat(team.members()).extracting(Team.Member::status).containsExactly(Team.Status.INACTIVE, Team.Status.ACTIVE);
     }
+
+    @Test
+    @Tag("PRV-3")
+    void aMembersPersonCanBeUpdatedWithoutChangingTheirStatus() {
+        Team team = sitiAndNurul().deactivate("p-nurul", 1);
+
+        Team updated = team.update(ProviderFixtures.nurul().withPendingPhoto("new-face"));
+
+        assertThat(updated.members().get(1).person().pendingPhotoId()).isEqualTo("new-face");
+        assertThat(updated.members().get(1).status()).isEqualTo(Team.Status.INACTIVE);
+        assertThat(updated.members().get(0)).isEqualTo(team.members().get(0));
+        assertRefused("PRV-13", () -> team.update(Person.helper("p-other", ProviderFixtures.sitiIdentity(), true, ProviderFixtures.TODAY)));
+    }
 }
