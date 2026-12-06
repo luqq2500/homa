@@ -8,6 +8,9 @@
     { "id": 4, "name": "Change or cancel",          "done": true,  "rules": ["CHANGE-4..7", "HANDLE-2", "SETUP-8"] },
     { "id": 5, "name": "Chat",                      "done": true,  "rules": ["CHAT-1..5"] },
     { "id": 6, "name": "Report and suspension",     "done": true,  "rules": ["REPORT-1..11", "HANDLE-5"] },
-    { "id": 7, "name": "Rate Homa and compliance",  "done": true , "rules": ["RATE-1..2"] }
+    { "id": 7, "name": "Rate Homa and compliance",  "done": true , "rules": ["RATE-1..2"] },
+    { "id": 8, "name": "Photos in S3 (audit F-01)", "done": true,  "rules": [] },
+    { "id": 9, "name": "Real vendor adapters (audit F-02)", "done": false, "rules": [] },
+    { "id": 10, "name": "AWS deployment (audit F-03)", "done": false, "rules": [] }
   ]
 }

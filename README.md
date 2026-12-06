@@ -24,6 +24,7 @@ src/main/java/com/homa/
   kernel/                    Money, TimeInterval (JDK only)
   ie/port/                   IntegrationEvent: every event's ID and time (events themselves come with the contexts)
   shared/outbox/             the outbox, in-process delivery after the commit, and the processed-message store
+  shared/media/              S3Files: upload and view links for photos, and checking and removing files (S3)
   shared/push/               PushSender: tells a person something on their phone (logs only, until a service is chosen)
   provider/                  the Provider context (slice 1): domain, usecase and infra, with its own ie/events
   customer/                  the Customer context (slice 2): a customer's profile, home address, photo and terms acceptance
@@ -234,3 +235,6 @@ domain.
 | 5 | Chat: Enquiry and reservation chats, read-only rules, Support reads chats as evidence | Done |
 | 6 | Report and suspension: either party reports, Support resolves, confirms a no-show or suspends a provider; a report holds the payout, a no-show refunds, a suspension refunds and cancels | Done |
 | 7 | Rate Homa and compliance: both parties rate Homa; data request export, delete on request, retention jobs, privacy notice and the Ledger | Done |
+| 8 | Photos in S3 (audit finding F-01): upload links, view links, only uploaded photos can be quoted, files deleted on retention and on deletion | Done |
+| 9 | Real vendor adapters (audit finding F-02): Stripe Connect, Innov8tif, Google Calendar | Planned |
+| 10 | AWS deployment (audit finding F-03): SAM template, Lambda, API Gateway, RDS, EventBridge | Planned |

@@ -279,7 +279,7 @@ Recorded on 6 December 2026, after the audit was read. The findings register abo
 
 | Finding | Decision |
 | --- | --- |
-| F-01, F-02, F-03 | To be resolved first, as slices 8 (media storage), 9 (vendor adapters) and 10 (AWS deployment) |
+| F-01, F-02, F-03 | To be resolved first, as slices 8 (media storage), 9 (vendor adapters) and 10 (AWS deployment). **F-01 is resolved** (slice 8): every context keeps its photos in S3 through its own `MediaStore`, with upload slots, uploaded-only quoting, view links, and deletion on retention, erasure and replacement. The vendor-held face photo from identity verification is not yet copied into S3; that comes with F-02 |
 | F-04 | A provider's and a helper's data can be exported, **including their actual identity number**. Each export is audited, as a reveal of the number is (SETUP-6) |
 | F-05 | Suggestions requested. Until a push vendor is chosen, notifications are logged by kind only, with no message text and no account |
 | F-06 | Accepted as it is: a provider's or helper's consent keeps its time but not a notice version |

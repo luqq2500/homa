@@ -6,6 +6,7 @@ import com.homa.shared.outbox.OutboxStore;
 import com.homa.testsupport.Eventually;
 import com.homa.testsupport.PostgresTestDatabase;
 import com.homa.testsupport.SampleCreatedIE;
+import com.homa.testsupport.TestMedia;
 import java.io.IOException;
 import java.net.ServerSocket;
 import java.net.URI;
@@ -57,7 +58,12 @@ class HomaApplicationTest {
                         "--homa.provider.identity-number-key=MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
                         "--homa.customer.terms-version=2026-12",
                         "--homa.outbox.relay-delay=PT0.1S",
-                        "--homa.outbox.grace=PT0S");
+                        "--homa.outbox.grace=PT0S",
+                        "--homa.media.bucket=" + TestMedia.BUCKET,
+                        "--homa.media.region=" + TestMedia.REGION,
+                        "--homa.media.endpoint=" + TestMedia.endpoint(),
+                        "--homa.media.access-key=" + TestMedia.ACCESS_KEY,
+                        "--homa.media.secret-key=" + TestMedia.SECRET_KEY);
     }
 
     @AfterEach
