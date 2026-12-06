@@ -8,8 +8,8 @@ How we build the whole Homa MVP: backend, homeowner app, provider app and Suppor
 
 | Source | What it owns |
 | --- | --- |
-| [Homa MVP Features](homa-mvp-features.md) v1.0 ([Notion](https://app.notion.com/p/42d8436ade40812297fee81db079b576)) | Every rule (84) and journey. Code follows it. |
-| [Homa MVP Backend Development Plan](https://app.notion.com/p/42c8436ade4081168c5cf7217fd91a32) (Final, Notion) | Contexts, aggregates, events, use cases, backend tests per rule. This plan doesn't repeat it. |
+| [Homa MVP Features](homa-mvp-features.md) v1.0 ([Notion](https://app.notion.com/p/42d8436ade40812297fee81db079b576)) | Every rule (85) and journey. Code follows it. |
+| [Homa MVP Backend Development Plan](https://app.notion.com/p/42c8436ade4081168c5cf7217fd91a32) (Final, Notion) | Contexts, aggregates, events, use cases, backend tests per rule. This plan builds on it without repeating it. Where the two differ (rule count, new rules, vendors), this plan is current. |
 | [Homa MVP User Journey 101](https://app.notion.com/p/42e8436ade4081f1bc89d1715837322a) (Draft, Notion) | Screens, what each person needs to see, what to test first. |
 
 This plan adds what those three pages don't cover: the monorepo, the frontend, the API contract, the order that backend and screens ship in, and how we launch.
@@ -58,15 +58,15 @@ The Notion backend plan shows `pom.xml` at the repo root. Here it moves under `b
 
 ## 3. Backend
 
-The [Backend Development Plan](https://app.notion.com/p/42c8436ade4081168c5cf7217fd91a32) is final and is followed as written:
+The [Backend Development Plan](https://app.notion.com/p/42c8436ade4081168c5cf7217fd91a32) is followed for everything below, with the changes listed in this section and in §8:
 
 - 7 bounded contexts (Reservation core; Provider, Payment, Support, Chat, Homeowner, Feedback), with decisions D1–D11
 - 16 integration events, sent through a transactional outbox, with idempotent handlers
 - about 45 use cases, each with one `port/in` interface, one implementation and its own DTOs
 - 8 build slices (0–7), each built domain → usecase → infra, with a test per rule tagged with its rule ID
-- quality gates: ArchUnit, CRAP < 6, PIT (domain ≥ 90%, usecase ≥ 80%, ratcheted), Testcontainers and WireMock, and a build step that checks every one of the 84 rule IDs has a tagged test
+- quality gates: ArchUnit, CRAP < 6, PIT (domain ≥ 90%, usecase ≥ 80%, ratcheted), Testcontainers and WireMock, and a build step that checks every one of the 85 rule IDs has a tagged test
 
-The backend plan was written against 81 rules. Since then, FIND-1 and RES-3 have changed and three rules have been added. Each goes to the context that owns its invariant:
+The backend plan was written against 81 rules. Since then, FIND-1 and RES-3 have changed and four rules have been added. Each goes to the context that owns its invariant:
 
 | Rule | Owner | Where it's enforced |
 | --- | --- | --- |
@@ -75,6 +75,7 @@ The backend plan was written against 81 rules. Since then, FIND-1 and RES-3 have
 | CHANGE-8 (no cancelling after the job end) | Reservation | `Reservation.cancelByHomeowner(now)` refuses from the job end |
 | CHANGE-9 (refund sent once, then Support) | Payment | A failed refund goes to NeedsSupport, with no retry |
 | TEAM-5 (active helpers stay at or above the minimum) | Provider | `Provider` refuses a deactivation or removal that would drop below the OFFER-9 minimum |
+| OFFER-10 (minimum helpers up to the active helpers) | Provider | `Offering` refuses a minimum above the active helper count, which `Provider` supplies |
 
 This plan adds three things on the backend side:
 
@@ -201,7 +202,7 @@ Slices 5 (Chat) and 7 (Rate Homa) depend only on events from slice 2 and slice 3
 
 | Gate | Backend | Frontend |
 | --- | --- | --- |
-| Rules | All 84 rule IDs tagged in tests (build step) | Rule IDs in `describe` names for every screen that shows a rule's outcome |
+| Rules | All 85 rule IDs tagged in tests (build step) | Rule IDs in `describe` names for every screen that shows a rule's outcome |
 | Architecture | ArchUnit allowlist | Lint rules: no deep imports across `index.ts`, no `features/` import from globals, no vendor SDK outside `platform/` |
 | Contract | `openapi.yaml` matches the controllers | `types/api.ts` matches `openapi.yaml`; `tsc` clean |
 | Tests | PIT and CRAP as in the backend plan | Vitest for each component, hook and mapper with logic; one Playwright journey per slice |
@@ -231,7 +232,7 @@ The founder settled each one on 6 December 2026, and the Features page (still v1
 | --- | --- | --- |
 | R1 | City before sign-in | **FIND-1**: a homeowner must choose a city to search. **RES-3**: the reservation's address must be in a city the provider covers. |
 | R2 | Cancelling after the job end (G1) | **CHANGE-8**: a homeowner can't cancel after the job end; problems go through a report. |
-| R3 | A provider below its own minimum helpers (G2) | **TEAM-5**: a helper can be deactivated or removed only if the active helpers stay at or above the minimum (OFFER-9). |
+| R3 | A provider below its own minimum helpers (G2) | **TEAM-5**: a helper can be deactivated or removed only if the active helpers stay at or above the minimum (OFFER-9). **OFFER-10**: the minimum helpers can be set only up to the active helpers. Together they mean a live provider can always be reserved. |
 | R4 | Customer No Show after Completed (G3) | No new rule. REPORT-7 is the only rule that moves a Completed reservation to Cancelled, and only for a Provider No Show. So a Customer No Show can't be confirmed once the job is Completed. The backend test `endedReservationsAreFinal()` already pins this. |
 | R5 | A failed refund (G4) | **CHANGE-9**: a refund is sent once; if it fails, Support handles it manually. |
 | R6 | Sign-in to send an Enquiry | Confirmed by the founder: an Enquiry needs a sign-in. No new rule; the F3 journey now shows the step. CHAT-1 lets only a homeowner start a chat, and a homeowner is registered (Definitions), so an Enquiry needs a sign-in. |

@@ -348,6 +348,7 @@ Homa uses a **payment provider** for payments, refunds and payouts, and an **ide
 | OFFER-7 | A provider sets a minimum notice: by default 2 hours, and at least 1 hour for Instant or 2 hours for Request. | M1, M2 | Kemas Home keeps 2 hours. An Instant provider sets 1 hour. |
 | OFFER-8 | A provider sets a buffer between jobs: by default 30 minutes. | M2 | Kemas Home keeps 30 minutes. |
 | OFFER-9 | A provider sets a minimum number of helpers and a minimum duration for its reservations: by default 1 helper and 1 hour. The minimum duration can't be less than 1 hour. | M2 | A provider that only takes deep-cleaning jobs sets at least 2 helpers and 3 hours. Aisyah can't reserve it for 1 helper or 2 hours. |
+| OFFER-10 | A provider can set its minimum helpers only up to its number of active helpers. | M1 | With Siti and Nurul active, Kemas Home can set a minimum of 1 or 2 helpers, not 3. |
 
 ### F11 · Handle my reservations
 
