@@ -132,7 +132,7 @@ app/src/
 | Capability | How | Interface |
 | --- | --- | --- |
 | Pay a checkout | Stripe payment sheet (native) or Payment Element (web), using a client secret from `HomeownerPayCheckout`. Confirmation arrives through the backend webhook, never from the client (RES-8). | `PaymentSheet` |
-| Owner and helper verification | The identity vendor's hosted or SDK flow, opened from the owner's phone. The result arrives at the backend from the vendor. | `IdentityCheck` |
+| Owner and helper verification | innov8tif's eKYC flow (MyKad/MyPR scan and face photo), opened from the owner's phone. The result arrives at the backend from the vendor. | `IdentityCheck` |
 | Push | Capacitor push on native, Web Push on web | `PushService` |
 | Sign-in | Google and Apple native sign-in, or web OAuth. The app sends the ID token, and the backend verifies it (D2). | `SignInService` |
 | After-photos, report media | Camera or file picker, then an upload to a pre-signed S3 URL from the API | `CameraService` |
@@ -161,7 +161,7 @@ Each slice ships end to end: backend first, then the regenerated contract, then 
 - **Backend:** slice 0 as in the backend plan (kernel, outbox and relay, ArchUnit, PIT, CRAP, rule-tag check, health endpoint), plus the springdoc contract check.
 - **Frontend:** Next.js static export, Capacitor shell, generated API types, `ApiClient` with the app-version header, design tokens, shared state components, `TokenStore` and `SignInService` interfaces.
 - **Infra:** `deploy/aws` for a test and a production environment (Lambda, API Gateway, RDS, EventBridge, S3, and CloudFront for the web build). Build once, promote the same artifact.
-- **Decisions:** choose the identity vendor, set up FCM and Stripe (cards and FPX) test accounts, and update the `uiux-discipline` skill to Features v1.0 (§8).
+- **Decisions:** set up innov8tif, FCM and Stripe (cards and FPX) test accounts, and update the `uiux-discipline` skill to Features v1.0 (§8).
 - **Design:** UI/UX for slices 1–2 screens, starting with the Discover → Pay → Wait prototype test with 5 homeowners (Journey §11).
 - **Exit:** both pipelines green on empty contexts; the web build is deployed and calls `/health`.
 
@@ -209,7 +209,7 @@ Slices 5 (Chat) and 7 (Rate Homa) depend only on events from slice 2 and slice 3
 | 3 | **Store shell: Capacitor** around the Next.js static export | One codebase for web and both stores (§4) |
 | 4 | **Push: Firebase Cloud Messaging** for Android and web, with APNs through FCM for iOS, behind `PushService` and the backend `Notifier` ports | Needed by slice 2; one vendor for every target |
 | 5 | **Payment methods: cards and FPX** through Stripe. Each refund screen shows the expected arrival time for its method. | Journey Q6; both are supported by Stripe in Malaysia |
-| 6 | **Identity vendor: chosen in Phase 0**, between Kenal and Persona. It must run a MyKad/MyPR check and face photo on the owner's phone, record the helper's own privacy consent, and keep document images on its side (SETUP-5, TEAM-1). | Backend plan; blocks slice 1 |
+| 6 | **Identity verification: innov8tif**, behind the backend's `IdentityVerificationService` port and the app's `IdentityCheck` interface. Its flow runs the MyKad/MyPR check and face photo on the owner's phone. Phase 0 confirms that it records the helper's own privacy consent and keeps document images on its side (SETUP-5, TEAM-1, Compliance). | Founder decision, 6 December 2026; blocks slice 1 |
 | 7 | **Existing code on `main` is reference only.** This branch starts empty, and code is rebuilt slice by slice under the new language. | Backend plan |
 | 8 | **The `uiux-discipline` skill is updated to Features v1.0 in Phase 0**, before any screen is designed. It still describes a 15% homeowner service fee, foreign helpers and check-in. | Journey Q7 |
 
