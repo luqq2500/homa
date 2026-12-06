@@ -310,7 +310,7 @@ Chat (slice 6) and Rate (slice 8) depend only on slice 3, so they can run in par
 
 | Gate | Backend | `app/` and `console/` |
 | --- | --- | --- |
-| Rules | Every one of the 110 rule IDs appears in at least one `@Tag`, and no tag names an unknown ID (build step) | Rule ID in the `describe` name of every screen test that shows a rule's outcome |
+| Rules | No `@Tag` names an unknown ID: a tag is a rule ID on the Features page, or `Until` or `Compliance` for the sections of those names (build step, always on). Every one of the 110 rule IDs appears in at least one `@Tag`: the build lists the rules still without a test, and fails on them with `-Dhoma.rules.requireAll=true`, which CI switches on once slice 8 is done | Rule ID in the `describe` name of every screen test that shows a rule's outcome |
 | Where a rule is proven | In the aggregate that enforces it, with no framework; use case tests prove only orchestration. The full list of domain and use case tests is §12, and each slice starts by writing its tests from there. | — |
 | Architecture | ArchUnit: domain imports only `kernel`; no context imports another; controllers use only `port/in` and DTOs | Lint: no deep imports past `index.ts`, no `features/` import from globals, no vendor SDK outside `platform/` |
 | Mutation and complexity | PIT: kernel and domain ≥ 90%, use cases ≥ 80%, ratcheted; CRAP < 6 | — |
@@ -378,8 +378,14 @@ Every test below states one intent in the Features page's language, and carries 
 | --- | --- |
 | `moneyRoundsEachLineOnceToNearestSenHalfUp` (7.94375 → RM7.94) | RES-26 |
 | `moneyRoundsHalfSenUp` (RM0.005 → RM0.01) | RES-26 |
+| `moneyRoundsBelowHalfSenDown` (RM0.004 → RM0.00) | RES-26 |
+| `moneyKeepsWholeSenAsTheyAre` (RM220 → 22,000 sen) | RES-26 |
 | `timeIntervalExcludesItsEnd` (a limit until Friday 10:00 has ended at 10:00 exactly) | *Until* |
+| `timeIntervalIncludesItsStart` | *Until* |
 | `timeIntervalsTouchingAtOneInstantDoNotOverlap` | *Until*, CAL-3 |
+| `timeIntervalsSharingAnyTimeOverlap` (Aisyah's 10:00–14:30 and Mei's 11:00–13:00) | CAL-3 |
+| `timeIntervalsApartDoNotOverlap` | CAL-3 |
+| `timeIntervalMustStartBeforeItEnds` | — |
 
 ### 12.2 Customer
 

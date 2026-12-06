@@ -1,0 +1,13 @@
+# Backend
+backend/target/
+
+# Frontend
+node_modules/
+.next/
+out/
+
+# Editors and OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
