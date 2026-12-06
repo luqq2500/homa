@@ -1,6 +1,6 @@
 # 🏠 Homa MVP Features
 
-> Source: [Homa MVP Features](https://app.notion.com/p/42d8436ade40812297fee81db079b576) in Notion, fetched 6 December 2026 (last edited 12:05). Notion is the source of truth; this file is a copy.
+> Source: [Homa MVP Features](https://app.notion.com/p/42d8436ade40812297fee81db079b576) in Notion, fetched 6 December 2026 (last edited 12:05; unchanged at finalisation). Notion is the source of truth; this file is a copy.
 
 Homa is a marketplace that helps busy customers get their homecare chores done by local providers. This page is the single source for what the MVP does: its principles, its features, and the journey and rules of each feature.
 

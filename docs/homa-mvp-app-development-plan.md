@@ -2,9 +2,9 @@
 
 How we build the Homa MVP end to end: backend, the customer and provider app, and the Support Console, from an empty repo to the first live reservations.
 
-**Status:** Draft for the founder · 6 December 2026
+**Status:** Final · 6 December 2026
 
-**Built only on:** [Homa MVP Features](https://app.notion.com/p/42d8436ade40812297fee81db079b576) v1.0, as fetched on 6 December 2026 (repo copy: [`docs/homa-mvp-features.md`](homa-mvp-features.md)). It has 12 features and 110 rules. Every product decision here traces to a rule ID. Where the page doesn't settle something the build needs, it's listed in §10 as a question, not decided here.
+**Built only on:** [Homa MVP Features](https://app.notion.com/p/42d8436ade40812297fee81db079b576) v1.0, as last edited at 12:05 on 6 December 2026 (repo copy: [`docs/homa-mvp-features.md`](homa-mvp-features.md)). It has 12 features and 110 rules. Every product decision here traces to a rule ID. The decisions the build needed beyond the page are in §10, and each one that sets a rule is now on the page.
 
 Engineering conventions (monorepo, Java + Spring backend, Next.js frontend, layering, tests and quality gates) come from Homa's engineering skills, not from any product document.
 
@@ -76,6 +76,7 @@ How the split rules divide:
 - **Search** sits in Reservation, because "could take that reservation" (SRCH-3) is RES-2–5 and CAL-3, which Reservation owns. Reservation keeps a read model of each provider's terms and calendar, built from Provider's events.
 - **Helper holds** (CAL-3) live in Reservation. Provider owns the calendar inputs (working hours, buffer, synced events, active helpers); Reservation owns what is held.
 - **No-shows and suspensions:** Support confirms no-shows (RPT-5, RPT-9) and decides suspensions (RPT-12). Reservation applies the outcome: the refund or fee, and the move to Cancelled (RPT-6, RPT-7, RPT-10, RPT-13).
+- **Account deletion:** Customer owns CUS-7 and erases the account last. Reservation withdraws or cancels the open reservations first, with the usual money outcomes (CNL-2, CNL-4–6), so a deletion never skips a fee.
 - **Payment confirmation:** Payment records the confirmation and holds the money (RES-7). Reservation then creates the Requested reservation.
 
 Sign-in isn't a context. Google and Apple tokens are verified in `infra/security` and mapped to a Customer, an Owner or a Support user. Notifications aren't a context either. Each context has a `Notifier` port, and the shared adapters in `shared/notify` deliver push, SMS and email.
@@ -110,7 +111,7 @@ Each aggregate enforces its own rules. A rule listed against an aggregate is tes
   - no edits (CNL-1)
 - What the provider sees of the customer: name and city from Requested; full address and arrival note from Reserved; never the phone number (RES-31). Every provider-facing reservation response is shaped by status.
 - `MoneyOutcome`: the customer's refund and the provider's earning, which always add up to the Total (*Money outcomes*).
-- `ProviderCapacity` (one per provider): working hours, synced blocks, buffer, active helpers and the holds of every Requested or Reserved reservation. `claim(helpers, interval)` succeeds only if the helpers held at every moment stay within the active helpers (CAL-3, RES-5). Claims are applied in the order payments are confirmed (RES-10; see Q3). Holds already made survive a deactivation (PRV-16).
+- `ProviderCapacity` (one per provider): working hours, synced blocks, buffer, active helpers and the holds of every Requested or Reserved reservation. `claim(helpers, interval)` succeeds only if the helpers held at every moment stay within the active helpers (CAL-3, RES-5). Claims are applied in the order payments are confirmed (RES-10, D3). Holds already made survive a deactivation (PRV-16).
 - `CustomerSchedule`: no two overlapping Requested or Reserved reservations for one customer (RES-9).
 
 **Payment**
@@ -137,7 +138,11 @@ Events carry primitives and kernel types only, plus `eventId` and `occurredAt`. 
 
 | Publisher | Event | Consumers | Why |
 | --- | --- | --- | --- |
-| Customer | `CustomerProfileChangedIE` | Reservation, Support | Address for checkout (RES-1, RES-8); details for cases (SUP-4) |
+| Customer | `CustomerProfileChangedIE` | Reservation, Support | Address for checkout (RES-1, RES-8); name for the provider (RES-31); details for cases (SUP-4) |
+| Customer | `CustomerDataRequestedIE` | Support | CUS-6: opens a data request case |
+| Customer | `CustomerDeletionRequestedIE` | Reservation | CUS-7: withdraw or cancel every open reservation under CNL-2 and CNL-4–6 |
+| Reservation | `CustomerReservationsClosedIE` | Customer | CUS-7: once none is open, Customer erases the account |
+| Customer | `CustomerDeletedIE` | Reservation, Chat, Support | CUS-7: anonymise that customer's personal data; payment records stay (*Compliance list*) |
 | Provider | `ProviderTermsChangedIE` (reservable, cities, jobs, tools, rate, travel fee, policy, minimums, working hours, buffer, active helpers) | Reservation | SRCH-1–4, RES-1–6, CAL-3, PRV-16 |
 | Provider | `ProviderCalendarSyncedIE` | Reservation | CAL-1, CAL-4, RES-2 |
 | Provider | `PayoutAccountChangedIE` | Payment | PRV-9 |
@@ -172,11 +177,11 @@ Every service sits behind a `port/out` in the context that needs it, with its ad
 
 | Service | Needed for | Port | Vendor |
 | --- | --- | --- | --- |
-| Payment provider | Payments by card and FPX, holding, refunds, payouts, payout account checks | `PaymentGateway`, `RefundSender`, `PayoutTransferer`, `PayoutAccountVerifier` | Stripe Connect (Q8) |
+| Payment provider | Payments by card and FPX, holding, refunds, payouts, payout account checks | `PaymentGateway`, `RefundSender`, `PayoutTransferer`, `PayoutAccountVerifier` | Stripe Connect (D8) |
 | Identity verification service | MyKad/MyPR checks and face photos for owners and helpers | `IdentityVerificationService` | innov8tif (founder's choice) |
-| SMS | One-time codes (CUS-3) | `PhoneVerifier` | An SMS provider with Malaysian delivery (Q8) |
-| Push | The *Notifications* table | `Notifier` per context | Firebase Cloud Messaging (Q8) |
-| Email | Support case emails (SUP-2) | `SupportMailer` | Amazon SES (Q8) |
+| SMS | One-time codes (CUS-3) | `PhoneVerifier` | An SMS provider with Malaysian delivery (D8) |
+| Push | The *Notifications* table | `Notifier` per context | Firebase Cloud Messaging (D8) |
+| Email | Support case emails (SUP-2) | `SupportMailer` | Amazon SES (D8) |
 | External calendars | CAL-1 sync | `ExternalCalendarReader` | Google Calendar API, and iCal links (CAL-1) |
 | Google, Apple | Sign-in (CUS-2, PRV-2, SUP-1) | `SignInTokenVerifier` | — |
 | Object storage | Completion, report and live media; profile photos | `MediaStore` | S3 |
@@ -194,7 +199,7 @@ Each value on the Features page's *Homa-set values* table is defined once, under
 | Choice | Decision | Why |
 | --- | --- | --- |
 | Framework | Next.js + TypeScript with **static export**, in both `app/` and `console/` | The store build must be static output with client-side fetching |
-| Store shell | A native shell around `app/`'s static export (Capacitor, Q8) | One codebase for web, iOS and Android |
+| Store shell | A native shell around `app/`'s static export (Capacitor, D8) | One codebase for web, iOS and Android |
 | Languages | Bahasa Malaysia and English from the first screen, with every string in message files | *App* |
 | Server state | TanStack Query over a typed fetch client | Loading, error, retry and cache in one place |
 | API types | Generated from `docs/openapi.yaml` | Never hand-edited |
@@ -209,7 +214,7 @@ app/src/
 ├── pages/                    routes and composition root; wires platform/ into services/
 ├── features/
 │   ├── customer/
-│   │   ├── account/          F1: sign-in, register, phone code, My account
+│   │   ├── account/          F1: sign-in, register, phone code, My account, Request my data, Delete my account
 │   │   ├── search/           F5: city, jobs, time, results, provider page
 │   │   └── reservations/     F6, F8: reserve and pay, My reservations, withdraw, cancel with its cost
 │   ├── provider/
@@ -238,7 +243,7 @@ A small web app for F12. Sign-in is with Google, and only allow-listed Support u
 - **Live media is captured in the app.** The camera and location come through `CameraService` and `LocationService`, never from the photo library. Time and location are attached at capture (*Live media*).
 - **Vendor SDKs** (payment, identity, push, SMS) live only in `platform/`, behind `services/` interfaces.
 - Every data screen has loading, error, offline and empty states.
-- **Language:** the Features page's names in code and UI: Customer, Provider, Owner, Helper, Reservation, its statuses, Protection Window. Never "pros". "Booking" names only the action of booking a reservation; the thing booked is always a "Reservation" (Q9).
+- **Language:** the Features page's names in code and UI: Customer, Provider, Owner, Helper, Reservation, its statuses, Protection Window. Never "pros". "Booking" names only the action of booking a reservation; the thing booked is always a "Reservation" (D9).
 
 ---
 
@@ -340,19 +345,23 @@ Everything under *Not in the MVP* on the Features page stays out of the backend,
 
 ---
 
-## 10. Questions for the founder
+## 10. Founder decisions
 
-The Features page didn't settle these, and the build needs them. The founder answered all of them on 6 December 2026, and every answer that changes a rule is now on the Features page (CUS-6, CUS-7, RES-10, RES-19, RES-31, CAL-1, the *Until* definition, and the CNL-4, RPT-1 and RPT-8 cases).
+Decisions the build needed that the Features page didn't settle at first. The founder made them on 6 December 2026, and each one that sets a rule is now on the Features page. Nothing in this plan is left open.
 
-| # | Question | Proposal | Blocks |
+| # | Decision | On the Features page | Affects |
 | --- | --- | --- | --- |
-| Q1 | ~~**Which report allows a suspension** (RPT-12)~~ | **Settled on the Features page (11:08):** a customer's report on the provider, once Support has resolved it. | — |
-| Q2 | **How a data request reaches Support** (*Support cases*, SUP-2) | **Answered, now CUS-6:** the customer requests their data in the app (My account), which opens a data request case in the Console. | Slice 8 |
-| Q3 | **"The order they're confirmed"** (RES-10) | **Answered, now in RES-10:** the order Homa records the confirmations. | Slice 3 |
-| Q4 | **Completion media** (RES-19) | **Answered, now in RES-19:** at least one item of live media. | Slice 4 |
-| Q5 | **What the provider sees about the customer**, and from when | **Answered, now RES-31:** name and city from Requested; full address and arrival note from Reserved; never the phone number. RPT-8's case now says "the door or the chat". | Slice 3 |
-| Q6 | **Which external calendars** can be synced (CAL-1) | **Answered, now in CAL-1:** Google Calendar, or any calendar with an iCal link. | Slice 1 |
-| Q7 | **Sign-in and account deletion** | **Answered:** sign-in stays Google or Apple (CUS-2, PRV-2). A customer deletes their account in the app at once; open reservations are withdrawn or cancelled under the usual rules first, and payment records are kept (CUS-7). | Slice 8 |
-| Q8 | **Vendors** | **Answered:** Stripe Connect (cards and FPX), an SMS provider with Malaysian delivery, Firebase Cloud Messaging, Amazon SES and Capacitor. innov8tif for identity. | Phase 0 |
-| Q9 | **The word "booking"** | **Answered:** keep "Reservation Booking". "Booking" names the action of booking a reservation; the thing itself is always a Reservation. | — |
-| Q10 | **Exact cut-off instants** | **Answered, now the *Until* definition:** every window is half-open: the cut-off instant belongs to what comes after it. Cancelling at Friday 10:00 costs RM50, and a report at Sunday 14:00 is refused. | Slices 5, 7 |
+| D1 | Support can suspend a provider only after a customer's report on it is resolved, whatever the outcome. Lifting works at any time and takes effect at once. | RPT-12, *Support cases* | Slice 7 |
+| D2 | A customer requests their personal data in the app; the request opens a Support case. | CUS-6 | Slice 8 |
+| D3 | Payments for the same provider time count in the order Homa records their confirmations. | RES-10 | Slice 3 |
+| D4 | Completion needs at least one item of live media. | RES-19 | Slice 4 |
+| D5 | The provider sees the customer's name and city from Requested, the full address and arrival note from Reserved, and never the phone number. | RES-31, RPT-8 case | Slice 3 |
+| D6 | Providers sync Google Calendar, or any calendar with an iCal link. | CAL-1 | Slice 1 |
+| D7 | Sign-in stays Google or Apple. A customer deletes their account in the app at once; open reservations are withdrawn or cancelled under the usual rules first, and payment records are kept. | CUS-2, PRV-2, CUS-7 | Slice 8, launch |
+| D8 | Vendors: Stripe Connect (cards and FPX), innov8tif (identity), an SMS provider with Malaysian delivery, Firebase Cloud Messaging, Amazon SES and Capacitor. | — (engineering choice) | Phase 0 |
+| D9 | "Reservation Booking" keeps its name. "Booking" names only the action; the thing booked is always a Reservation. | F6 | Language gate |
+| D10 | Every time limit is half-open: at the cut-off instant it has already ended. Cancelling at Friday 10:00 costs RM50, and a report at Sunday 14:00 is refused. | *Until* definition, CNL-4 and RPT-1 cases | Slices 5, 7 |
+
+## 11. Keeping this plan current
+
+This plan follows the Features page. When a rule changes there, update the repo copy (`docs/homa-mvp-features.md`) and this plan in the same change: the owning context in §3.1, the slice in §6, and any decision above. The rule-tag check in §7 then shows every test that has to change.
