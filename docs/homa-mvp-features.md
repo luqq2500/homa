@@ -1,6 +1,6 @@
 # 🏠 Homa MVP Features
 
-> Source: [Homa MVP Features](https://app.notion.com/p/42d8436ade40812297fee81db079b576) in Notion, fetched 6 December 2026 (last edited 11:08). Notion is the source of truth; this file is a copy.
+> Source: [Homa MVP Features](https://app.notion.com/p/42d8436ade40812297fee81db079b576) in Notion, fetched 6 December 2026 (last edited 12:05). Notion is the source of truth; this file is a copy.
 
 Homa is a marketplace that helps busy customers get their homecare chores done by local providers. This page is the single source for what the MVP does: its principles, its features, and the journey and rules of each feature.
 
@@ -79,6 +79,7 @@ A feature or rule is **bullshit for the MVP** when it doesn't serve M1, M2 or M3
 | **Enquiry** | A chat a customer starts with a provider before reserving. |
 | **Job time** | The period of the reservation, from job start to job end. |
 | **Notice** | The time from making the reservation to the job start. |
+| **Until** | Up to, but not at, that time. A time limit has ended at its cut-off: free cancellation until Friday 10:00 has ended at 10:00 exactly. |
 | **Protection Window** | From the job start until 24 hours after the job end. |
 | **Hours Fee** | Hourly rate × hours × helpers. |
 | **Total** | Hours Fee + travel fee. |
@@ -126,7 +127,7 @@ Each case opens in the Support Console (F12), and Homa emails it to Support at h
 | A customer's report on a provider is resolved | Decides on suspension | RPT-12, RPT-13 |
 | A refund fails | Retries it in the payment provider's console | CNL-9 |
 | A transfer fails twice | Retries it in the payment provider's console | RES-27 |
-| A customer asks to see, correct or delete their data | Handles it | Compliance list |
+| A customer requests their data in the app, or asks to correct it | Handles it within 21 days | CUS-6, Compliance list |
 
 ### Notifications
 
@@ -138,7 +139,7 @@ Every notification, in one place.
 | A reservation is Reserved | Customer | RES-12, RES-13 |
 | A reservation is Declined or Expired, with the refund | Customer | RES-15, RES-16 |
 | A payment is refunded because another payment came first | Customer | RES-10, RES-11 |
-| The customer withdraws or cancels | Provider | CNL-2, CNL-4 to CNL-6 |
+| The customer withdraws or cancels, including when they delete their account | Provider | CNL-2, CNL-4 to CNL-6, CUS-7 |
 | The provider cancels, with the refund | Customer | CNL-10 |
 | A reservation is Completed, with its completion media | Customer | RES-20 |
 | A reservation isn't marked Completed yet | Provider | RES-21 |
@@ -184,6 +185,7 @@ Every notification, in one place.
 4. She verifies her phone number with a one-time code.
 5. She's taken back to where she was. Next time, she signs in with one tap.
 6. Later, she changes her details in My account.
+7. In My account, she can also request a copy of her data or delete her account.
 
 | ID | Rule | Serves | Case |
 | --- | --- | --- | --- |
@@ -192,6 +194,8 @@ Every notification, in one place.
 | CUS-3 | A customer's phone number is verified with a one-time code whenever it's added or changed. | M1 | Aisyah enters the code sent by SMS to 012-345 6789. When she changes her number, the old one stays until the new one is verified. |
 | CUS-4 | A customer has one address. | M3 | To reserve cleaning for her sister's home in Cyberjaya, Aisyah's sister uses her own account. |
 | CUS-5 | A customer can change their name, photo, phone number, address and arrival note in My account (CUS-3, RES-8). | M1 | Aisyah moves to Cyberjaya on Thursday and changes her address. Her Saturday reservation still goes to Salak Tinggi. |
+| CUS-6 | A customer can request their personal data in the app. The request opens a Support case. | M1 | Aisyah taps Request my data on Monday. A case opens, and Support sends her data the following Monday. |
+| CUS-7 | A customer can delete their account in the app. Their reservations that haven't ended are withdrawn or cancelled first, under CNL-2 and CNL-4 to CNL-6. Payment records are kept. | M1 | Aisyah deletes her account on Friday 22:00. Her Saturday reservation is cancelled: she pays RM50 and gets RM170 back, and then her account is deleted. |
 
 ### F2 · Provider Account
 
@@ -273,7 +277,7 @@ Every notification, in one place.
 
 | ID | Rule | Serves | Case |
 | --- | --- | --- | --- |
-| CAL-1 | A provider sets its working days and hours, and can sync its external calendars. Synced events make that time unavailable. | M1, M2 | Kemas Home works Monday–Saturday 8:00–18:00. A synced Tuesday 14:00–16:00 appointment blocks that time. |
+| CAL-1 | A provider sets its working days and hours, and can sync its Google Calendar or any calendar with an iCal link. Synced events make that time unavailable. | M1, M2 | Kemas Home works Monday–Saturday 8:00–18:00. A synced Tuesday 14:00–16:00 appointment blocks that time. |
 | CAL-2 | A provider sets a buffer between jobs: by default 30 minutes. | M2 | Kemas Home keeps 30 minutes. |
 | CAL-3 | A Requested or Reserved reservation holds its number of helpers from the job start until the job end plus buffer. A provider can take reservations that overlap, as long as the helpers they hold at any moment don't exceed its active helpers. | M1, M2 | Aisyah's 2-helper reservation holds both of Kemas Home's helpers on Saturday 10:00–14:30, so no one else can reserve it then. If she'd reserved 1 helper, Mei could reserve the other for 11:00–13:00. A decline or expiry frees the helpers. |
 | CAL-4 | If calendar sync fails, Homa uses the last synced calendar and tells the provider. A clash it causes is the provider's to resolve. | M2 | A new private appointment doesn't sync, and Aisyah reserves that time. Kemas Home declines; an Instant provider would cancel (CNL-10). |
@@ -328,7 +332,7 @@ Every notification, in one place.
 | RES-7 | When the payment provider confirms payment, the reservation is Requested and Homa holds the payment. | M1, M2 | Aisyah pays RM220 by FPX on Monday 20:00. Her reservation is Requested and Homa holds the RM220. |
 | RES-8 | A reservation keeps the provider's terms, Homa's values and the customer's address shown at checkout (P3). | M1 | Aisyah starts checkout at 19:58 at RM25 an hour. Kemas Home raises its rate to RM30 at 19:59. She pays at 20:00, and her reservation stays RM220. |
 | RES-9 | A customer can't have two Requested or Reserved reservations whose job times overlap. | M1 | Aisyah can't also reserve another provider for Saturday 12:00. |
-| RES-10 | When several customers pay for the same provider time and there aren't enough free helpers for all of them, payments count in the order they're confirmed. A payment that no longer fits is refunded in full. | M1 | Aisyah and Mei both pay for 2 helpers on Saturday 10:00. Aisyah's payment confirms at 20:01 and Mei's at 20:02. Mei gets RM220 back straight away. |
+| RES-10 | When several customers pay for the same provider time and there aren't enough free helpers for all of them, payments count in the order Homa records their confirmations. A payment that no longer fits is refunded in full. | M1 | Aisyah and Mei both pay for 2 helpers on Saturday 10:00. Aisyah's payment confirms at 20:01 and Mei's at 20:02. Mei gets RM220 back straight away. |
 | RES-11 | When one checkout is paid twice, the first confirmed payment counts and the other is refunded in full. | M1 | Aisyah's card retry confirms at 20:04 and her bank payment at 20:06. The 20:06 payment is refunded. |
 | RES-12 | **Instant:** a reservation is Reserved as soon as it's Requested. | M1 | With an Instant provider, Aisyah's reservation is Reserved the moment she pays. |
 | RES-13 | **Request:** a reservation is Reserved when the provider accepts it by the acceptance deadline. | M2 | Kemas Home accepts on Monday 22:00, and Aisyah's reservation is Reserved. |
@@ -337,7 +341,7 @@ Every notification, in one place.
 | RES-16 | A provider can decline a Requested reservation. The customer is refunded in full. | M2 | Kemas Home declines because two helpers are on leave. Aisyah gets RM220 back. |
 | RES-17 | The provider sends the number of helpers in the reservation, who arrive by the job start. | M1 | Siti and Nurul arrive at 9:55 and start at 10:00. |
 | RES-18 | The customer pays for the hours in the reservation, even if the team finishes early. | M2 | The team finishes at 13:30. Aisyah pays for 4 hours. |
-| RES-19 | The provider marks the reservation Completed after the job end, with completion media. No customer confirmation is needed. | M2 | At 14:00 Azman uploads a photo of the kitchen and marks the reservation Completed. |
+| RES-19 | The provider marks the reservation Completed after the job end, with at least one item of live media as completion media. No customer confirmation is needed. | M2 | At 14:00 Azman uploads a photo of the kitchen and marks the reservation Completed. |
 | RES-20 | The customer is told when the reservation is Completed, with the completion media. | M1 | Aisyah gets a notification at 14:01 with a photo of her kitchen. |
 | RES-21 | A reservation not yet marked Completed triggers reminders to the provider at the job end and 2 hours later. | M2 | Kemas Home is reminded at 14:00 and 16:00, marks it on Monday, and is paid after that (RES-23). |
 | RES-22 | Completion media is evidence for reports. | M1 | Support checks the completion media when Aisyah reports the bathroom wasn't cleaned. |
@@ -349,6 +353,7 @@ Every notification, in one place.
 | RES-28 | A job starts no more than 30 days after the reservation is made. | M1, M3 | Reserving on 1 December, Aisyah can pick a job start up to 31 December. |
 | RES-29 | A customer sees their reservations in My reservations, upcoming first, each with its status, provider, job time and total. | M1 | Aisyah sees her Saturday reservation as Requested on Monday, and as Reserved after Kemas Home accepts. |
 | RES-30 | A provider sees its Requested reservations in a request inbox, soonest acceptance deadline first. | M2 | Azman sees Aisyah's request at the top, marked "Accept by Tuesday 20:00". |
+| RES-31 | A provider sees the customer's name and city from Requested, and the full address and arrival note from Reserved. It never sees the customer's phone number; they talk in the reservation's chat. | M1 | On Monday 20:00 Azman sees "Aisyah, Salak Tinggi". After he accepts, he sees her address and "Guardhouse: say unit B-12-3". He never sees 012-345 6789. |
 
 ### F7 · Chat
 
@@ -393,7 +398,7 @@ Every notification, in one place.
 | CNL-1 | Reservations can't be edited (P2). | M3 | Aisyah wants 3 hours instead of 4. She withdraws and reserves 3 hours (RM170) as a new reservation. |
 | CNL-2 | A customer can withdraw a Requested reservation for free. It becomes Withdrawn and the payment is refunded in full. | M1 | Aisyah withdraws on Monday 21:00 and gets RM220 back. |
 | CNL-3 | When a withdrawal and an acceptance happen together, the first one recorded wins. | M1 | Kemas Home accepts at 21:02:10 and Aisyah withdraws at 21:02:12. The reservation is Reserved, and she can still cancel for free (CNL-4). |
-| CNL-4 | A customer can cancel a Reserved reservation for free until 24 hours before the job start. | M1 | Aisyah cancels on Wednesday and gets RM220 back. |
+| CNL-4 | A customer can cancel a Reserved reservation for free until 24 hours before the job start. | M1 | Aisyah cancels on Wednesday and gets RM220 back. At Friday 10:00 exactly, cancelling is no longer free (CNL-5). |
 | CNL-5 | A customer who cancels within 24 hours of the job start pays the provider the Base Cancellation Fee. | M2 | Aisyah cancels on Friday 22:00, pays RM50 and gets RM170 back. |
 | CNL-6 | A customer who cancels after the job start pays the provider the Base Cancellation Fee + the travel fee. | M2 | Aisyah stops the job at 10:30, pays 50 + 20 = RM70 and gets RM150 back. |
 | CNL-7 | A refund is sent as soon as it's decided. | M1 | Aisyah's RM170 refund is sent at Friday 22:00, when she cancels. |
@@ -418,14 +423,14 @@ Every notification, in one place.
 
 | ID | Rule | Serves | Case |
 | --- | --- | --- | --- |
-| RPT-1 | Reports can be made during the Protection Window. | M1 | Aisyah can report from Saturday 10:00 to Sunday 14:00. |
+| RPT-1 | Reports can be made during the Protection Window. | M1 | Aisyah can report from Saturday 10:00 until Sunday 14:00. A report at Sunday 14:00 exactly is too late. |
 | RPT-2 | Report categories: Provider No Show (customer), Customer No Show (provider), and Property Damage, Safety & Misconduct and Other (both). | M1 | Aisyah reports a cracked vase as Property Damage. |
 | RPT-3 | A report has one category and a description. Media is optional. | M1 | Aisyah writes "Vase cracked during cleaning" and adds a photo. |
 | RPT-4 | **Provider No Show:** the team doesn't arrive by the job start, or leaves before the job end without the provider cancelling. | M1 | No one arrives by 10:00, or the team leaves at 12:00. Both are a Provider No Show. |
 | RPT-5 | Support confirms a Provider No Show from the customer's report, made after the job start. The provider can answer with live media taken at the address. | M1 | Aisyah reports at 10:10. Kemas Home has no arrival photo, so Support confirms. |
 | RPT-6 | For a Provider No Show, the customer is refunded in full. | M1 | Aisyah gets RM220 back. |
 | RPT-7 | A Provider No Show reported in the Protection Window can be confirmed even after the reservation was marked Completed. The reservation becomes Cancelled. | M1 | Kemas Home never came but marked the reservation Completed. Aisyah reports on Sunday, and Support confirms: she gets RM220 back. |
-| RPT-8 | **Customer No Show:** the team arrives by the job start but can't get in to do the job. | M2 | Siti and Nurul arrive at 9:55, and no one answers the door or the phone. |
+| RPT-8 | **Customer No Show:** the team arrives by the job start but can't get in to do the job. | M2 | Siti and Nurul arrive at 9:55, and no one answers the door or the chat. |
 | RPT-9 | Support confirms a Customer No Show from the provider's report, made after the job start, with live media taken at the address. | M2 | At 10:10 Azman reports with Siti's photo of the door. Support confirms. |
 | RPT-10 | For a Customer No Show, the reservation becomes Cancelled, and the customer pays the provider the Base Cancellation Fee + the travel fee. | M2 | Aisyah pays RM70 and gets RM150 back. |
 | RPT-11 | Other reports are resolved by Support case by case. Homa doesn't pay for property damage; Support helps the customer and provider settle it. | M1, M3 | Support helps Aisyah and Azman agree on the vase. |
@@ -568,7 +573,6 @@ These failed the bullshit test for now. Each comes back as a new version of this
 | Minimum rate and maximum hours | Settings providers won't miss yet | Providers ask for them |
 | Detailed external service rules | How it's built, not a feature rule | — |
 | Data retention schedule | Handled through the compliance list | Homa needs a full data policy |
-| Customer account deactivation and data deletion in the app | Handled as Support requests | Requests become frequent |
 
 ## Compliance list
 
