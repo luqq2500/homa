@@ -74,8 +74,9 @@ class PartyReportTest {
     @Test
     @Tag("REPORT-2")
     void theProviderIsKnownByItsAccountWhenItFilesAReport() {
+        String photo = world.uploadsAPhoto(PROVIDER, RESERVATION);
         FileReportResponse response = world.fileReport.file(new FileReportRequest(
-                PROVIDER, RESERVATION, "CUSTOMER_NO_SHOW", "Nobody answered", "photos/door.jpg", 2.9, 101.7));
+                PROVIDER, RESERVATION, "CUSTOMER_NO_SHOW", "Nobody answered", photo, 2.9, 101.7));
 
         Report stored = world.reports.find(new ReportId(response.reportId())).orElseThrow();
         assertThat(stored.filer().name()).isEqualTo("PROVIDER");
@@ -106,11 +107,12 @@ class PartyReportTest {
     @Test
     @Tag("REPORT-3")
     void aPhotoWithoutALocationIsKeptAsItIs() {
+        String photo = world.uploadsAPhoto(CUSTOMER, RESERVATION);
         FileReportResponse response = world.fileReport.file(
-                new FileReportRequest(CUSTOMER, RESERVATION, "OTHER", "Vase cracked", "photos/vase.jpg", null, null));
+                new FileReportRequest(CUSTOMER, RESERVATION, "OTHER", "Vase cracked", photo, null, null));
 
         var media = world.reports.find(new ReportId(response.reportId())).orElseThrow().media().orElseThrow();
-        assertThat(media.photo()).isEqualTo("photos/vase.jpg");
+        assertThat(media.photo()).isEqualTo(photo);
         assertThat(media.location()).isEmpty();
     }
 
@@ -136,8 +138,10 @@ class PartyReportTest {
     void theOtherSideAnswersAReport() {
         FileReportResponse filed = world.theCustomerReportsTheProviderDidNotCome();
 
+        String photo = world.uploadsAPhoto(PROVIDER, RESERVATION);
+
         var answered = world.answerReport.answer(new AnswerReportRequest(
-                PROVIDER, filed.reportId(), "We were at the door at 9:55", "photos/door.jpg", 2.9, 101.7));
+                PROVIDER, filed.reportId(), "We were at the door at 9:55", photo, 2.9, 101.7));
 
         assertThat(answered.answers()).isEqualTo(1);
         Report stored = world.reports.find(new ReportId(filed.reportId())).orElseThrow();

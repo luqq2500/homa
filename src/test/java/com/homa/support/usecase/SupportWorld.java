@@ -5,6 +5,7 @@ import com.homa.ie.events.ReservationRequestedIE;
 import com.homa.kernel.Money;
 import com.homa.support.usecase.dto.FileReportRequest;
 import com.homa.support.usecase.dto.FileReportResponse;
+import com.homa.support.usecase.dto.RequestReportPhotoUploadRequest;
 import com.homa.support.usecase.ie.HandleCustomerDataErasedIE;
 import com.homa.support.usecase.ie.HandleReservationEndedIE;
 import com.homa.support.usecase.ie.HandleReservationRequestedIE;
@@ -36,9 +37,11 @@ final class SupportWorld {
     final InMemorySuspensions suspensions = new InMemorySuspensions();
     final InMemoryIncidents incidents = new InMemoryIncidents();
     final RecordingSupportIEPublisher publisher = new RecordingSupportIEPublisher();
+    final InMemoryMediaStore media = new InMemoryMediaStore();
 
-    final PartyFileReport fileReport = new PartyFileReport(facts, reports, publisher, clock);
-    final PartyAnswerReport answerReport = new PartyAnswerReport(reports, facts, clock);
+    final PartyFileReport fileReport = new PartyFileReport(facts, reports, publisher, media, clock);
+    final PartyRequestReportPhotoUpload photoUpload = new PartyRequestReportPhotoUpload(facts, media);
+    final PartyAnswerReport answerReport = new PartyAnswerReport(reports, facts, media, clock);
     final SupportResolveReport resolveReport = new SupportResolveReport(reports, publisher, clock);
     final SupportConfirmNoShow confirmNoShow = new SupportConfirmNoShow(reports, facts, incidents, publisher, clock);
     final SupportSuspendProvider suspendProvider = new SupportSuspendProvider(facts, suspensions, publisher, clock);
@@ -46,8 +49,8 @@ final class SupportWorld {
     final SupportReviewProvider reviewProvider = new SupportReviewProvider(facts, incidents, suspensions);
     final HandleReservationRequestedIE reservationRequested = new HandleReservationRequestedIE(facts);
     final HandleReservationEndedIE reservationEnded = new HandleReservationEndedIE(facts, incidents);
-    final AnonymiseExpiredReservationData anonymise = new AnonymiseExpiredReservationData(reports, facts, clock);
-    final HandleCustomerDataErasedIE customerDataErased = new HandleCustomerDataErasedIE(facts, reports);
+    final AnonymiseExpiredReservationData anonymise = new AnonymiseExpiredReservationData(reports, facts, media, clock);
+    final HandleCustomerDataErasedIE customerDataErased = new HandleCustomerDataErasedIE(facts, reports, media);
 
     /** The customer's Saturday job is Requested, so Support knows it. */
     void theSaturdayJobIsRequested() {
@@ -87,6 +90,15 @@ final class SupportWorld {
     FileReportResponse theCustomerReportsTheProviderDidNotCome() {
         return fileReport.file(new FileReportRequest(
                 CUSTOMER, RESERVATION, "PROVIDER_NO_SHOW", "Nobody came", null, null, null));
+    }
+
+    /** A party asks for a place to upload a photo for the reservation, and the photo arrives there. Gives the key to quote. */
+    String uploadsAPhoto(String account, String reservationId) {
+        String key = photoUpload
+                .requestUpload(new RequestReportPhotoUploadRequest(account, reservationId, "image/jpeg", 200_000))
+                .key();
+        media.uploaded(key);
+        return key;
     }
 
     void clockMovesTo(Instant instant) {

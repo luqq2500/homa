@@ -1,7 +1,12 @@
 package com.homa.app;
 
 import com.homa.support.usecase.port.in.PersonalDataExporter;
+import com.homa.shared.media.S3Files;
+import com.homa.support.infra.persistent.S3MediaStore;
+import com.homa.support.usecase.PartyRequestReportPhotoUpload;
 import com.homa.support.usecase.SupportExportReportData;
+import com.homa.support.usecase.port.in.ReportPhotoUploader;
+import com.homa.support.usecase.port.out.MediaStore;
 import com.homa.shared.outbox.OutboxPublisher;
 import com.homa.shared.outbox.ProcessedMessageStore;
 import com.homa.shared.security.SignInTokenVerifier;
@@ -114,14 +119,30 @@ class SupportConfiguration implements WebMvcConfigurer {
             ReservationFactsRepository facts,
             ReportRepository reports,
             SupportIEPublisher publisher,
+            MediaStore media,
             Clock clock) {
-        return transaction.wrap(ReportFiler.class, new PartyFileReport(facts, reports, publisher, clock));
+        return transaction.wrap(ReportFiler.class, new PartyFileReport(facts, reports, publisher, media, clock));
+    }
+
+    @Bean
+    ReportPhotoUploader reportPhotoUploader(
+            TransactionalUsecases transaction, ReservationFactsRepository facts, MediaStore media) {
+        return transaction.wrap(ReportPhotoUploader.class, new PartyRequestReportPhotoUpload(facts, media));
+    }
+
+    @Bean
+    MediaStore supportMediaStore(S3Files files) {
+        return new S3MediaStore(files);
     }
 
     @Bean
     ReportAnswerer reportAnswerer(
-            TransactionalUsecases transaction, ReportRepository reports, ReservationFactsRepository facts, Clock clock) {
-        return transaction.wrap(ReportAnswerer.class, new PartyAnswerReport(reports, facts, clock));
+            TransactionalUsecases transaction,
+            ReportRepository reports,
+            ReservationFactsRepository facts,
+            MediaStore media,
+            Clock clock) {
+        return transaction.wrap(ReportAnswerer.class, new PartyAnswerReport(reports, facts, media, clock));
     }
 
     @Bean
@@ -183,15 +204,23 @@ class SupportConfiguration implements WebMvcConfigurer {
 
     @Bean
     CustomerDataErasedIEHandler supportCustomerDataErasedIEHandler(
-            TransactionalUsecases transaction, ReservationFactsRepository facts, ReportRepository reports) {
-        return transaction.wrap(CustomerDataErasedIEHandler.class, new HandleCustomerDataErasedIE(facts, reports));
+            TransactionalUsecases transaction,
+            ReservationFactsRepository facts,
+            ReportRepository reports,
+            MediaStore media) {
+        return transaction.wrap(
+                CustomerDataErasedIEHandler.class, new HandleCustomerDataErasedIE(facts, reports, media));
     }
 
     @Bean
     ReservationDataAnonymiser supportReservationDataAnonymiser(
-            TransactionalUsecases transaction, ReportRepository reports, ReservationFactsRepository facts, Clock clock) {
+            TransactionalUsecases transaction,
+            ReportRepository reports,
+            ReservationFactsRepository facts,
+            MediaStore media,
+            Clock clock) {
         return transaction.wrap(
-                ReservationDataAnonymiser.class, new AnonymiseExpiredReservationData(reports, facts, clock));
+                ReservationDataAnonymiser.class, new AnonymiseExpiredReservationData(reports, facts, media, clock));
     }
 
     @Bean
@@ -211,8 +240,8 @@ class SupportConfiguration implements WebMvcConfigurer {
     // Delivery
 
     @Bean
-    ReportController reportController(ReportFiler filer, ReportAnswerer answerer) {
-        return new ReportController(filer, answerer);
+    ReportController reportController(ReportFiler filer, ReportAnswerer answerer, ReportPhotoUploader uploader) {
+        return new ReportController(filer, answerer, uploader);
     }
 
     @Bean
@@ -233,7 +262,10 @@ class SupportConfiguration implements WebMvcConfigurer {
 
     @Bean
     PersonalDataExporter supportPersonalDataExporter(
-            TransactionalUsecases transaction, ReservationFactsRepository facts, ReportRepository reports) {
-        return transaction.wrap(PersonalDataExporter.class, new SupportExportReportData(facts, reports));
+            TransactionalUsecases transaction,
+            ReservationFactsRepository facts,
+            ReportRepository reports,
+            MediaStore media) {
+        return transaction.wrap(PersonalDataExporter.class, new SupportExportReportData(facts, reports, media));
     }
 }

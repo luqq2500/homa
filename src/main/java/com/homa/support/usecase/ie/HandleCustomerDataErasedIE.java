@@ -5,8 +5,10 @@ import com.homa.support.domain.CustomerId;
 import com.homa.support.domain.Report;
 import com.homa.support.domain.ReservationFacts;
 import com.homa.support.usecase.port.in.CustomerDataErasedIEHandler;
+import com.homa.support.usecase.port.out.MediaStore;
 import com.homa.support.usecase.port.out.ReportRepository;
 import com.homa.support.usecase.port.out.ReservationFactsRepository;
+import java.util.List;
 
 /**
  * A customer's account was deleted: the account they signed in with is forgotten on every reservation of theirs, and
@@ -17,10 +19,13 @@ public final class HandleCustomerDataErasedIE implements CustomerDataErasedIEHan
 
     private final ReservationFactsRepository reservations;
     private final ReportRepository reports;
+    private final MediaStore media;
 
-    public HandleCustomerDataErasedIE(ReservationFactsRepository reservations, ReportRepository reports) {
+    public HandleCustomerDataErasedIE(
+            ReservationFactsRepository reservations, ReportRepository reports, MediaStore media) {
         this.reservations = reservations;
         this.reports = reports;
+        this.media = media;
     }
 
     @Override
@@ -28,7 +33,10 @@ public final class HandleCustomerDataErasedIE implements CustomerDataErasedIEHan
         for (ReservationFacts reservation : reservations.findOfCustomer(new CustomerId(event.customerId()))) {
             reservations.save(reservation.withDeletedCustomer());
             for (Report report : reports.findAbout(reservation.reservationId())) {
-                report.anonymiseForDeletedCustomer();
+                List<String> photos = report.photos();
+                if (report.anonymiseForDeletedCustomer()) {
+                    photos.forEach(media::delete);
+                }
                 reports.save(report);
             }
         }

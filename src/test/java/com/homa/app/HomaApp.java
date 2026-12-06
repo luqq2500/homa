@@ -155,11 +155,14 @@ final class HomaApp implements AutoCloseable {
 
     /** Azman asks where to upload an after-photo of the job and sends one there. Gives the key to quote when completing. */
     String azmanUploadsAnAfterPhoto(String reservationId) {
+        return uploadsAPhoto("/reservations/" + reservationId + "/after-photos", azman());
+    }
+
+    /** Asks the application at {@code slotPath} where to upload a photo, sends one there, and gives the key to quote. */
+    String uploadsAPhoto(String slotPath, String token) {
         byte[] photo = new byte[2048];
         Response slot = homa.post(
-                "/reservations/" + reservationId + "/after-photos",
-                azman(),
-                "{\"contentType\": \"image/jpeg\", \"sizeBytes\": " + photo.length + "}");
+                slotPath, token, "{\"contentType\": \"image/jpeg\", \"sizeBytes\": " + photo.length + "}");
         if (slot.status() != 201) {
             throw new IllegalStateException("No place to upload: " + slot.status() + " " + slot.body());
         }

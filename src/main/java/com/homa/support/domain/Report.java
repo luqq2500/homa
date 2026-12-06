@@ -232,6 +232,14 @@ public final class Report {
         return media;
     }
 
+    /** Every photo the report and its answers still hold. */
+    public List<String> photos() {
+        List<String> held = new ArrayList<>();
+        media.map(Evidence::photo).ifPresent(held::add);
+        answers.forEach(answer -> answer.evidence().map(Evidence::photo).ifPresent(held::add));
+        return held;
+    }
+
     public List<Answer> answers() {
         return List.copyOf(answers);
     }

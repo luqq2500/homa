@@ -161,7 +161,9 @@ class ReportAndSuspensionTest {
         String reportId = aReportIsFiled(
                 app.aisyah(),
                 reservationId,
-                "{\"category\": \"PROPERTY_DAMAGE\", \"description\": \"A vase was cracked\", \"photo\": \"photos/vase.jpg\"}");
+                "{\"category\": \"PROPERTY_DAMAGE\", \"description\": \"A vase was cracked\", \"photo\": \""
+                        + app.uploadsAPhoto("/reservations/" + reservationId + "/report-photos", app.aisyah())
+                        + "\"}");
         azmanCompletesTheJob(reservationId);
         Eventually.within(Duration.ofSeconds(10), () -> assertThat(openReportsOnThePayout()).isEqualTo(1));
         app.clock.moveTo(protectionWindowEnd);
@@ -185,6 +187,35 @@ class ReportAndSuspensionTest {
     }
 
     @Test
+    @Tag("REPORT-3")
+    void onlyThePartiesAreGivenAPlaceToUploadAReportPhotoAndAPhotoNeverSentIsRefused() {
+        String reservationId = aReservedJob();
+        app.clock.moveTo(jobStart.plus(Duration.ofMinutes(10)));
+        String path = "/reservations/" + reservationId + "/report-photos";
+        String body = "{\"contentType\": \"image/jpeg\", \"sizeBytes\": 2048}";
+
+        Response forCustomer = app.homa.post(path, app.aisyah(), body);
+        Response forStranger = app.homa.post(path, app.farid(), body);
+        Response notAPhoto = app.homa.post(path, app.azman(), "{\"contentType\": \"application/pdf\", \"sizeBytes\": 2048}");
+        Response unsent = app.homa.post(
+                "/reservations/" + reservationId + "/reports",
+                app.aisyah(),
+                "{\"category\": \"OTHER\", \"description\": \"Vase cracked\", \"photo\": \""
+                        + forCustomer.json().get("key").asString() + "\"}");
+        Response made = app.homa.post(
+                "/reservations/" + reservationId + "/reports",
+                app.aisyah(),
+                "{\"category\": \"OTHER\", \"description\": \"Vase cracked\", \"photo\": \"photos/made-up.jpg\"}");
+
+        assertThat(forCustomer.status()).isEqualTo(201);
+        assertThat(forStranger.status()).isEqualTo(404);
+        assertThat(notAPhoto.status()).isEqualTo(400);
+        assertThat(unsent.status()).isEqualTo(422);
+        assertThat(made.status()).isEqualTo(422);
+        assertThat(jdbc().sql("SELECT count(*) FROM report").query(Integer.class).single()).isZero();
+    }
+
+    @Test
     @Tag("REPORT-8")
     @Tag("PAID-3")
     void aConfirmedCustomerNoShowPaysTheProviderRm70AndRefundsRm150() {
@@ -195,7 +226,8 @@ class ReportAndSuspensionTest {
                 reservationId,
                 """
                 {"category": "CUSTOMER_NO_SHOW", "description": "Nobody answered the door",
-                 "photo": "photos/door.jpg", "latitude": 3.05, "longitude": 101.78}""");
+                 "photo": "%s", "latitude": 3.05, "longitude": 101.78}"""
+                        .formatted(app.uploadsAPhoto("/reservations/" + reservationId + "/report-photos", app.azman())));
 
         Response confirmed = app.homa.post("/support/reports/" + reportId + "/no-show", support, null);
 

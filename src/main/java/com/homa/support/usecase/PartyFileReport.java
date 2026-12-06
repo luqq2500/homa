@@ -8,8 +8,10 @@ import com.homa.support.domain.ReservationFacts;
 import com.homa.support.domain.ReservationId;
 import com.homa.support.usecase.dto.FileReportRequest;
 import com.homa.support.usecase.dto.FileReportResponse;
+import com.homa.support.usecase.exception.PhotoNotUploaded;
 import com.homa.support.usecase.exception.ReservationNotFound;
 import com.homa.support.usecase.port.in.ReportFiler;
+import com.homa.support.usecase.port.out.MediaStore;
 import com.homa.support.usecase.port.out.ReportRepository;
 import com.homa.support.usecase.port.out.ReservationFactsRepository;
 import com.homa.support.usecase.port.out.SupportIEPublisher;
@@ -26,13 +28,19 @@ public final class PartyFileReport implements ReportFiler {
     private final ReservationFactsRepository facts;
     private final ReportRepository reports;
     private final SupportIEPublisher publisher;
+    private final MediaStore media;
     private final Clock clock;
 
     public PartyFileReport(
-            ReservationFactsRepository facts, ReportRepository reports, SupportIEPublisher publisher, Clock clock) {
+            ReservationFactsRepository facts,
+            ReportRepository reports,
+            SupportIEPublisher publisher,
+            MediaStore media,
+            Clock clock) {
         this.facts = facts;
         this.reports = reports;
         this.publisher = publisher;
+        this.media = media;
         this.clock = clock;
     }
 
@@ -49,6 +57,7 @@ public final class PartyFileReport implements ReportFiler {
                 request.description(),
                 PhotoEvidence.of(request.photo(), request.latitude(), request.longitude()),
                 clock.instant());
+        PhotoEvidence.requireUploaded(media, reservation.reservationId().value(), request.photo());
         reports.save(report);
         publisher.publish(new ReportOpenedIE(
                 UUID.randomUUID().toString(), clock.instant(), report.id().value(), report.reservationId().value()));

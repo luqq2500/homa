@@ -3,6 +3,7 @@ package com.homa.support.infra.transport;
 import com.homa.shared.persistence.ConcurrentChange;
 import com.homa.support.domain.exception.SupportRuleViolation;
 import com.homa.support.infra.security.SupportAccessDenied;
+import com.homa.support.usecase.exception.PhotoNotUploaded;
 import com.homa.support.usecase.exception.ProviderAlreadySuspended;
 import com.homa.support.usecase.exception.ProviderNotFound;
 import com.homa.support.usecase.exception.ReportNotFound;
@@ -29,8 +30,8 @@ public class SupportExceptionHandler {
         return reply(HttpStatus.FORBIDDEN, e.getMessage());
     }
 
-    @ExceptionHandler(SupportRuleViolation.class)
-    ResponseEntity<Problem> ruleViolated(SupportRuleViolation e) {
+    @ExceptionHandler({SupportRuleViolation.class, PhotoNotUploaded.class})
+    ResponseEntity<Problem> ruleViolated(RuntimeException e) {
         return reply(HttpStatus.UNPROCESSABLE_ENTITY, e.getMessage());
     }
 

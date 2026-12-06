@@ -27,6 +27,33 @@ class ReportRetentionTest {
     }
 
     @Test
+    void aReportListsEveryPhotoItsWordsAndAnswersHold() {
+        assertThat(resolvedReport().photos()).containsExactly("photos/vase", "photos/crack");
+    }
+
+    @Test
+    void aReportWithoutPhotosListsNone() {
+        Report report = Report.file(
+                theReservation(),
+                Party.CUSTOMER,
+                ReportCategory.PROPERTY_DAMAGE,
+                "Vase cracked during cleaning",
+                Optional.empty(),
+                saturdayAt(11, 0));
+        report.answer(Party.PROVIDER, "It was cracked already", Optional.empty(), saturdayAt(12, 0));
+
+        assertThat(report.photos()).isEmpty();
+    }
+
+    @Test
+    void aReportThatWasClearedHoldsNoPhotos() {
+        Report report = resolvedReport();
+        report.anonymise(TWELVE_MONTHS_LATER, theReservation().personalDataExpiresAt());
+
+        assertThat(report.photos()).isEmpty();
+    }
+
+    @Test
     void personalDataExpiresTwelveMonthsAfterTheProtectionWindowEnds() {
         assertThat(theReservation().personalDataExpiresAt()).isEqualTo(TWELVE_MONTHS_LATER);
     }

@@ -8,6 +8,7 @@ import com.homa.support.usecase.dto.AnswerReportRequest;
 import com.homa.support.usecase.dto.AnswerReportResponse;
 import com.homa.support.usecase.exception.ReportNotFound;
 import com.homa.support.usecase.port.in.ReportAnswerer;
+import com.homa.support.usecase.port.out.MediaStore;
 import com.homa.support.usecase.port.out.ReportRepository;
 import com.homa.support.usecase.port.out.ReservationFactsRepository;
 import java.time.Clock;
@@ -20,11 +21,14 @@ public final class PartyAnswerReport implements ReportAnswerer {
 
     private final ReportRepository reports;
     private final ReservationFactsRepository facts;
+    private final MediaStore media;
     private final Clock clock;
 
-    public PartyAnswerReport(ReportRepository reports, ReservationFactsRepository facts, Clock clock) {
+    public PartyAnswerReport(
+            ReportRepository reports, ReservationFactsRepository facts, MediaStore media, Clock clock) {
         this.reports = reports;
         this.facts = facts;
+        this.media = media;
         this.clock = clock;
     }
 
@@ -39,6 +43,7 @@ public final class PartyAnswerReport implements ReportAnswerer {
                 request.text(),
                 PhotoEvidence.of(request.photo(), request.latitude(), request.longitude()),
                 clock.instant());
+        PhotoEvidence.requireUploaded(media, report.reservationId().value(), request.photo());
         reports.save(report);
         return new AnswerReportResponse(report.id().value(), report.answers().size());
     }

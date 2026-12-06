@@ -40,8 +40,9 @@ class SupportDecisionsTest {
     }
 
     private FileReportResponse theProviderReportsTheCustomerWasNotHome() {
+        String photo = world.uploadsAPhoto(PROVIDER, RESERVATION);
         return world.fileReport.file(new FileReportRequest(
-                PROVIDER, RESERVATION, "CUSTOMER_NO_SHOW", "Nobody answered", "photos/door.jpg", 2.9, 101.7));
+                PROVIDER, RESERVATION, "CUSTOMER_NO_SHOW", "Nobody answered", photo, 2.9, 101.7));
     }
 
     @Test

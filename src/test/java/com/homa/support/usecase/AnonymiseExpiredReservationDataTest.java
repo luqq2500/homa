@@ -9,6 +9,7 @@ import com.homa.support.domain.ReportStatus;
 import com.homa.support.domain.ReservationFacts;
 import com.homa.support.domain.ReservationId;
 import com.homa.support.usecase.dto.AnswerReportRequest;
+import com.homa.support.usecase.dto.FileReportRequest;
 import com.homa.support.usecase.dto.ResolveReportRequest;
 import java.time.Instant;
 import java.util.UUID;
@@ -22,12 +23,20 @@ class AnonymiseExpiredReservationDataTest {
 
     private final SupportWorld world = new SupportWorld();
 
+    private String filedPhoto;
+    private String answeredPhoto;
+
     private String aReportWithAnAnswer() {
         world.theSaturdayJobIsRequested();
         world.clockMovesTo(SupportWorld.SATURDAY_10_10);
-        String reportId = world.theCustomerReportsTheProviderDidNotCome().reportId();
+        filedPhoto = world.uploadsAPhoto(SupportWorld.CUSTOMER, SupportWorld.RESERVATION);
+        String reportId = world.fileReport
+                .file(new FileReportRequest(
+                        SupportWorld.CUSTOMER, SupportWorld.RESERVATION, "PROVIDER_NO_SHOW", "Nobody came", filedPhoto, null, null))
+                .reportId();
+        answeredPhoto = world.uploadsAPhoto(SupportWorld.PROVIDER, SupportWorld.RESERVATION);
         world.answerReport.answer(new AnswerReportRequest(
-                SupportWorld.PROVIDER, reportId, "We were at the door", "photos/door.jpg", 2.9, 101.7));
+                SupportWorld.PROVIDER, reportId, "We were at the door", answeredPhoto, 2.9, 101.7));
         return reportId;
     }
 
@@ -61,6 +70,8 @@ class AnonymiseExpiredReservationDataTest {
         });
         assertThat(report.status()).isEqualTo(ReportStatus.RESOLVED);
         assertThat(report.resolution()).contains("Settled");
+        assertThat(world.media.has(filedPhoto)).isFalse();
+        assertThat(world.media.has(answeredPhoto)).isFalse();
     }
 
     @Test
@@ -71,6 +82,8 @@ class AnonymiseExpiredReservationDataTest {
 
         assertThat(world.anonymise.anonymise()).isZero();
         assertThat(report(reportId).isAnonymised()).isFalse();
+        assertThat(world.media.has(filedPhoto)).isTrue();
+        assertThat(world.media.has(answeredPhoto)).isTrue();
     }
 
     @Test
@@ -80,6 +93,7 @@ class AnonymiseExpiredReservationDataTest {
 
         assertThat(world.anonymise.anonymise()).isZero();
         assertThat(report(reportId).description()).isEqualTo("Nobody came");
+        assertThat(world.media.has(filedPhoto)).isTrue();
 
         resolve(reportId);
 
@@ -107,6 +121,8 @@ class AnonymiseExpiredReservationDataTest {
         assertThat(facts.customerAccount()).isEqualTo(ReservationFacts.ERASED_ACCOUNT);
         assertThat(facts.providerAccount()).isEqualTo(SupportWorld.PROVIDER);
         assertThat(report(reportId).isAnonymised()).isTrue();
+        assertThat(world.media.has(filedPhoto)).isFalse();
+        assertThat(world.media.has(answeredPhoto)).isFalse();
     }
 
     @Test
@@ -116,6 +132,8 @@ class AnonymiseExpiredReservationDataTest {
         theCustomerIsDeleted();
 
         assertThat(report(reportId).isAnonymised()).isFalse();
+        assertThat(world.media.has(filedPhoto)).isTrue();
+        assertThat(world.media.has(answeredPhoto)).isTrue();
         assertThat(world.facts.find(new ReservationId(SupportWorld.RESERVATION)).orElseThrow().customerAccount())
                 .isEqualTo(ReservationFacts.ERASED_ACCOUNT);
     }

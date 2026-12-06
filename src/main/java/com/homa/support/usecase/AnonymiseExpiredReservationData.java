@@ -3,11 +3,13 @@ package com.homa.support.usecase;
 import com.homa.support.domain.Report;
 import com.homa.support.domain.ReservationFacts;
 import com.homa.support.usecase.port.in.ReservationDataAnonymiser;
+import com.homa.support.usecase.port.out.MediaStore;
 import com.homa.support.usecase.port.out.ReportRepository;
 import com.homa.support.usecase.port.out.ReservationFactsRepository;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 
 /**
  * Twelve months after a reservation's Protection Window ends, what its resolved reports say, and their photos, are
@@ -20,11 +22,14 @@ public final class AnonymiseExpiredReservationData implements ReservationDataAno
 
     private final ReportRepository reports;
     private final ReservationFactsRepository reservations;
+    private final MediaStore media;
     private final Clock clock;
 
-    public AnonymiseExpiredReservationData(ReportRepository reports, ReservationFactsRepository reservations, Clock clock) {
+    public AnonymiseExpiredReservationData(
+            ReportRepository reports, ReservationFactsRepository reservations, MediaStore media, Clock clock) {
         this.reports = reports;
         this.reservations = reservations;
+        this.media = media;
         this.clock = clock;
     }
 
@@ -34,7 +39,9 @@ public final class AnonymiseExpiredReservationData implements ReservationDataAno
         int cleared = 0;
         for (Report report : reports.findResolvedHoldingContentFiledBy(now.minus(SHORTEST_RETENTION))) {
             ReservationFacts reservation = reservations.find(report.reservationId()).orElse(null);
+            List<String> photos = report.photos();
             if (reservation != null && report.anonymise(now, reservation.personalDataExpiresAt())) {
+                photos.forEach(media::delete);
                 reports.save(report);
                 cleared++;
             }

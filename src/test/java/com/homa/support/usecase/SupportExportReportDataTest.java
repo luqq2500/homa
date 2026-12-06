@@ -13,15 +13,16 @@ import org.junit.jupiter.api.Test;
 class SupportExportReportDataTest {
 
     private final SupportWorld world = new SupportWorld();
-    private final SupportExportReportData export = new SupportExportReportData(world.facts, world.reports);
+    private final SupportExportReportData export = new SupportExportReportData(world.facts, world.reports, world.media);
 
     @Test
     void aReservationOfTheCustomerIsExportedWithItsReportsAndAnswers() {
         world.theSaturdayJobIsRequested();
         world.clockMovesTo(SupportWorld.SATURDAY_10_10);
         String reportId = world.theCustomerReportsTheProviderDidNotCome().reportId();
+        String photo = world.uploadsAPhoto(SupportWorld.PROVIDER, SupportWorld.RESERVATION);
         world.answerReport.answer(new AnswerReportRequest(
-                SupportWorld.PROVIDER, reportId, "We were at the door", "photos/door.jpg", 2.9, 101.7));
+                SupportWorld.PROVIDER, reportId, "We were at the door", photo, 2.9, 101.7));
 
         Map<String, Object> data = export.export(new ExportPersonalDataRequest("customer-1")).data();
 
@@ -48,7 +49,7 @@ class SupportExportReportDataTest {
         assertThat(answer)
                 .containsEntry("by", "PROVIDER")
                 .containsEntry("text", "We were at the door")
-                .containsEntry("photo", "photos/door.jpg")
+                .containsEntry("photo", "https://files.example/view/" + photo)
                 .containsEntry("at", world.clock.instant().toString());
     }
 
