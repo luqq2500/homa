@@ -78,7 +78,8 @@ public final class HandlePaymentConfirmedIE implements PaymentConfirmedIEHandler
         reservations.save(reservation);
         boolean reservedAtOnce = checkout.terms().policy() == AcceptancePolicy.INSTANT;
         publisher.publish(new ReservationRequestedIE(
-                UUID.randomUUID(), now, reservation.id(), customerId, checkout.terms().providerId(), checkout.jobTime(), reservedAtOnce));
+                UUID.randomUUID(), now, reservation.id(), customerId, checkout.terms().providerId(), checkout.jobTime(), reservation.protectionWindow().end(),
+                reservedAtOnce));
         if (reservedAtOnce) {
             notifier.customerToldReserved(reservation);
         } else {

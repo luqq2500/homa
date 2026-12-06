@@ -226,6 +226,7 @@ class CheckoutUseCasesTest {
         assertThat(event.customerId()).isEqualTo("aisyah");
         assertThat(event.providerId()).isEqualTo("kemas-home");
         assertThat(event.jobTime()).isEqualTo(SATURDAY_10_TO_14);
+        assertThat(event.protectionWindowEnd()).isEqualTo(at(13, 14, 0));
         assertThat(event.reservedAtOnce()).isFalse();
         assertThat(event.occurredAt()).isEqualTo(at(7, 20, 0));
     }
