@@ -103,6 +103,20 @@ than the plan's L column says:
 | `eventIsWrittenInTheSameTransactionAsTheChange` | I (as planned), in `shared/outbox` | It runs against Postgres in Testcontainers, as the plan says. It lives with the shared outbox code rather than one context's `infra/event`. |
 | `coldStartIsWithinBudget` | A → I | A start-up time can only be measured by starting the app. |
 
+## 6a. Decisions that change or settle the plan
+
+Taken by the product owner after the audit (6 December 2026).
+
+| Decision | Plan says | Now |
+| --- | --- | --- |
+| Identity verification vendor | Kenal or Persona | **Innov8tif** |
+| External calendars | "Calendar providers", not named | **Google Calendar only** |
+| Infrastructure as code | `deploy/aws`, tool not named | **AWS SAM / CloudFormation** |
+| How EventBridge reaches the app | "EventBridge schedules for the scheduled ports" | A **second Lambda function from the same jar** runs the named job; only EventBridge can invoke it |
+| G4: a failed refund to a customer | Proposal: one retry, then Support | **Decided**: retried once, then Support releases it manually |
+| Personal data export for providers and helpers | One export per context that holds personal data | Decided: it **includes the actual identity number**, and each export is audited |
+| Consent version for providers and helpers | A versioned notice accepted with the terms | **Accepted as it is**: the time of agreement is kept, not the version |
+
 ## 7. What the plan says that is not built yet
 
 | Gap | Effect | Why it is still open |

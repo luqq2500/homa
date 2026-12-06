@@ -273,6 +273,20 @@ gives the item to slices 0 to 7.
 - **The source pages.** The features page and the plan are snapshots of Notion pages. They were not re-checked against Notion.
 - **Clients.** There is no mobile or web client, so no usability or accessibility check.
 
+## 10. Decisions taken after the audit
+
+Recorded on 6 December 2026, after the audit was read. The findings register above is left as it was found.
+
+| Finding | Decision |
+| --- | --- |
+| F-01, F-02, F-03 | To be resolved first, as slices 8 (media storage), 9 (vendor adapters) and 10 (AWS deployment) |
+| F-04 | A provider's and a helper's data can be exported, **including their actual identity number**. Each export is audited, as a reveal of the number is (SETUP-6) |
+| F-05 | Suggestions requested. Until a push vendor is chosen, notifications are logged by kind only, with no message text and no account |
+| F-06 | Accepted as it is: a provider's or helper's consent keeps its time but not a notice version |
+| F-07 | G4 is decided: a failed refund is **retried once, then Support releases it manually**, as a failed transfer is under PAID-6 |
+| Tooling | Infrastructure as code is AWS SAM / CloudFormation. The ten scheduled jobs run from a second Lambda function built from the same jar |
+| Vendors | Payment: Stripe Connect, as the plan says. Identity: **Innov8tif** (the plan says Kenal or Persona). Calendar: Google Calendar only |
+
 ## Appendix A: rule traceability
 
 Every rule of the features page: its slice, how many tagged tests prove it, and the layers they run at.
