@@ -123,8 +123,8 @@ Each aggregate enforces its own rules. A rule listed against an aggregate is tes
 
 **Support**
 - `Report`: filed in the Protection Window (RPT-1), with a category allowed for the filer (RPT-2), one description and optional media (RPT-3), and answers from the other side. A no-show report is filed after the job start (RPT-5, RPT-9). A Customer No Show needs live media (RPT-9).
-- `SupportCase`: its type (report, suspension review, failed refund, failed transfer, data request), status, outcome and note. Closed is final (SUP-7).
-- `Suspension`: Support can suspend a provider at any time, with no precondition, and lift it at any time. It lasts until lifted (RPT-12, SUP-6). Lifting makes the provider reservable again at once, as long as PRV-8 still holds; nothing waits.
+- `SupportCase`: its type (report, failed refund, failed transfer, data request), status, outcome and note. Closed is final (SUP-7).
+- `Suspension`: Support can suspend a provider only when there's a report against it, that is, a report a customer made on one of its reservations (RPT-12, RPT-2). It's done from that report's case, and the suspension records the report. Support can lift it at any time, and it lasts until lifted (RPT-12, SUP-6). Lifting makes the provider reservable again at once, as long as PRV-8 still holds; nothing waits.
 - `SupportUser`: an allow-list of the people Homa adds as Support (SUP-1).
 
 **Rating**
@@ -143,7 +143,7 @@ Events carry primitives and kernel types only, plus `eventId` and `occurredAt`. 
 | Reservation | `CheckoutStartedIE` | Payment | RES-6, RES-24 snapshot |
 | Reservation | `CheckoutRejectedIE` | Payment | RES-10 refund |
 | Reservation | `ReservationRequestedIE` | Chat, Provider | CHAT-2, PRV-10 |
-| Reservation | `ReservationEndedIE` (status, cause, MoneyOutcome, ended before start) | Payment, Chat, Provider, Support | CNL-2–10, RES-15, RES-16, RPT-6–13, CHAT-5, RPT-12 counts |
+| Reservation | `ReservationEndedIE` (status, cause, MoneyOutcome, ended before start) | Payment, Chat, Provider, Support | CNL-2–10, RES-15, RES-16, RPT-6–13, CHAT-5 |
 | Reservation | `ReservationCompletedIE` | Payment, Rating | RES-23, RATE-1 |
 | Payment | `PaymentConfirmedIE` | Reservation | RES-7 |
 | Payment | `RefundFailedIE`, `TransferFailedIE` | Support | CNL-9, RES-27 cases |
@@ -228,7 +228,7 @@ app/src/
 
 ### 4.3 `console/` (Support)
 
-A small web app for F12. Sign-in is with Google, and only allow-listed Support users get in (SUP-1). Screens: the case list (SUP-3), the case view (SUP-4), resolving a report (SUP-5), a provider list with Suspend and Lift on each provider, usable at any time and not only from a case (RPT-12, SUP-6), and closing with a note (SUP-7).
+A small web app for F12. Sign-in is with Google, and only allow-listed Support users get in (SUP-1). Screens: the case list (SUP-3), the case view (SUP-4), resolving a report (SUP-5), Suspend on a report case against a provider, and a list of suspended providers with Lift, usable at any time (RPT-12, SUP-6), and closing with a note (SUP-7).
 
 ### 4.4 Rules for every screen
 
@@ -253,7 +253,7 @@ The screen list comes from each feature's journey. No screen is coded until its 
 | 4 Job done and paid | Completed with media | Mark Completed with completion media, reminders, Earnings | Sign-in, case list, case view, close with a note (first case type: failed transfer) |
 | 5 Cancellation | Cancel with its cost now | Cancel a Reserved reservation | Failed refund case |
 | 6 Chat | Enquiry, reservation chat, read-only state | Same | Chat in the case view |
-| 7 Report and suspension | Report, answer, outcome | Report with live media, answer, outcome | Report cases, resolve, suspension review, provider list with Suspend and Lift at any time |
+| 7 Report and suspension | Report, answer, outcome | Report with live media, answer, outcome | Report cases, resolve, Suspend from a report against a provider, suspended providers with Lift at any time |
 | 8 Rate and compliance | Rate Homa, privacy notice (BM and EN) | Rate Homa | Data request case |
 
 ---
@@ -284,7 +284,7 @@ Each slice ships end to end: domain, then use cases, then infra, then the regene
 | 4 | Job done and paid | RES-17–27, ERN-1–3, SUP-1–4, SUP-7 | Marked Completed at 14:00 with a photo; Aisyah told at 14:01; Earnings shows "Waiting: Protection Window ends Sunday 14:00", then RM185.90 paid; a transfer failing twice opens a case in the Console and an email |
 | 5 | Cancellation | CNL-4–10 | Every row of *Money outcomes* for cancellations: free on Wednesday, RM50/RM170 on Friday 22:00, RM70/RM150 at 10:30, refused at 15:00; a failed refund opens a case |
 | 6 | Chat | CHAT-1–5 | The ladder Enquiry stays open; the reservation chat opens on Monday and is read-only after Sunday 14:00; Support reads it in the case view |
-| 7 | Report and suspension | RPT-1–13, SUP-5, SUP-6 | Aisyah reports a Provider No Show at 10:10 and gets RM220 once Support confirms; a Customer No Show with live media pays Kemas Home RM70, with RM150 back to Aisyah; the payout waits on an open report; a suspension cancels Saturday's reservation with a full refund Support suspends Kemas Home on Thursday, lifts it on Friday, and Kemas Home shows in search again straight away. |
+| 7 | Report and suspension | RPT-1–13, SUP-5, SUP-6 | Aisyah reports a Provider No Show at 10:10 and gets RM220 once Support confirms; a Customer No Show with live media pays Kemas Home RM70, with RM150 back to Aisyah; the payout waits on an open report; Aisyah reports Kemas Home for Safety & Misconduct, Support suspends it from that report on Thursday, and Saturday's reservation is cancelled with a full refund; Support lifts it on Friday and Kemas Home shows in search again straight away; Suspend isn't offered for a provider with no report against it. |
 | 8 | Rate and compliance | RATE-1–2, *Compliance list* | Both rate Homa after Completed; a data request is answered through a Support case; anonymisation and identity purges run on schedule |
 
 All 107 rules appear in exactly one slice.
@@ -345,7 +345,7 @@ The Features page doesn't settle these, and the build needs them. Each has a pro
 
 | # | Question | Proposal | Blocks |
 | --- | --- | --- | --- |
-| Q1 | **"Repeated" cancellations or no-shows** (*Support cases*). Support can now suspend at any time (RPT-12), so this no longer limits suspension. It only decides when Homa opens a suspension review case on its own. | Open a case on a provider's 2nd provider cancellation or confirmed Provider No Show within 30 days (the RPT-12 case says "twice in a month"). Or drop this row from *Support cases* and let Support suspend from the provider list when it sees fit. | Slice 7 |
+| Q1 | **Which report allows a suspension** (RPT-12): does "a report against it" mean any report a customer has made against the provider, or only one still open? | Any report a customer made on one of the provider's reservations, open or closed, so Support can still suspend after resolving it. | Slice 7 |
 | Q2 | **How a data request reaches Support** (*Support cases*, SUP-2): there's no screen or rule for it | The customer emails Support, and Support opens the case in the Console | Slice 8 |
 | Q3 | **"The order they're confirmed"** (RES-10): the payment provider's confirmation time, or the order Homa records them? Confirmations can arrive out of order. | The order Homa records them | Slice 3 |
 | Q4 | **Completion media** (RES-19): at least one item? Must it be live media, or can it come from the photo library? | At least one item of live media | Slice 4 |
