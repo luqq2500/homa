@@ -2,7 +2,7 @@
 
 How we build the whole Homa MVP: backend, homeowner app, provider app and Support console, from an empty repo to the first live reservations.
 
-**Status:** Draft for the founder · 6 December 2026
+**Status:** Final · 6 December 2026 · Changes when the Features page changes; open rule questions are in §8.
 
 **Built on:**
 
@@ -79,7 +79,7 @@ This plan adds three things on the backend side:
 | Choice | Decision | Why |
 | --- | --- | --- |
 | Framework | Next.js, TypeScript, pages router with **static export** | The store build must be static output with client-side fetching. A static export also hosts cheaply on S3 + CloudFront next to the backend. |
-| Store shell | **Capacitor** wrapping the static export | One codebase for web, iOS and Android. Native plugins cover push, secure storage, camera and Google/Apple sign-in. *Proposed, needs founder OK.* |
+| Store shell | **Capacitor** wrapping the static export | One codebase for web, iOS and Android. Native plugins cover push, secure storage, camera and Google/Apple sign-in. |
 | Server state | TanStack Query over a typed fetch client | Loading, error, retry and cache in one place. No global store until something truly shared needs one. |
 | API types | `openapi-typescript` generates `app/src/types/api.ts` from `docs/openapi.yaml` | Never hand-edited. A backend change shows up as type errors on the screens that use it. |
 | Styling | CSS modules with tokens in `styles/` | Breakpoints, spacing and touch targets are tokens. |
@@ -143,7 +143,7 @@ Screens come from the User Journey hand-off (§12). No screen is coded before it
 
 | Slice | Homeowner | Provider | Support console |
 | --- | --- | --- | --- |
-| 1 Provider ready | City choice, provider list with job and time filters, provider page | Sign-in, onboarding checklist, owner verification, payout account, add and manage helpers, offering, reservation settings, availability and calendar sync, "you're live" | — |
+| 1 Provider ready | City choice (R1), provider list with job and time filters, provider page | Sign-in, onboarding checklist, owner verification, payout account, add and manage helpers, offering, reservation settings, availability and calendar sync, "you're live" | — |
 | 2 Reserve and pay | Reservation builder (valid times only, live total), sign-in and register, review and pay, status Requested / Reserved / Declined / Expired, withdraw | Request inbox with deadline and **his payout**, accept, decline, reservation detail with arrival note | — |
 | 3 Job done and paid | Completion with after-photo, Protection Window end shown | Mark Completed with photo, reminders, payouts list (line by line, why it's waiting) | Payouts needing Support (PAID-6) |
 | 4 Change or cancel | Cancel with exact cost now and next cut-off, refund with expected arrival | Cancel Reserved (with the suspension warning), close provider | — |
@@ -161,6 +161,7 @@ Each slice ships end to end: backend first, then the regenerated contract, then 
 - **Backend:** slice 0 as in the backend plan (kernel, outbox and relay, ArchUnit, PIT, CRAP, rule-tag check, health endpoint), plus the springdoc contract check.
 - **Frontend:** Next.js static export, Capacitor shell, generated API types, `ApiClient` with the app-version header, design tokens, shared state components, `TokenStore` and `SignInService` interfaces.
 - **Infra:** `deploy/aws` for a test and a production environment (Lambda, API Gateway, RDS, EventBridge, S3, and CloudFront for the web build). Build once, promote the same artifact.
+- **Decisions:** choose the identity vendor, set up FCM and Stripe (cards and FPX) test accounts, and update the `uiux-discipline` skill to Features v1.0 (§8).
 - **Design:** UI/UX for slices 1–2 screens, starting with the Discover → Pay → Wait prototype test with 5 homeowners (Journey §11).
 - **Exit:** both pipelines green on empty contexts; the web build is deployed and calls `/health`.
 
@@ -197,20 +198,33 @@ Slices 5 (Chat) and 7 (Rate Homa) depend only on events from slice 2 and slice 3
 | Accessibility | — | axe check in Playwright; touch targets from tokens |
 | Language | No "booking" or "pros" in code, API or UI copy (a grep check in CI) | Same |
 
-## 8. Decisions needed from the founder
+## 8. Decisions
+
+### Settled
+
+| # | Decision | Basis |
+| --- | --- | --- |
+| 1 | **Platform fee is 15.5%** of every payout (PAID-3). The older "12% to 10%" commit on `main` is superseded. | The Features page is the source of truth |
+| 2 | **A homeowner's address includes its city.** The city decides which providers they can find (FIND-1, RES-1, *Address* in Definitions). | Features v1.0, updated 6 December 2026 |
+| 3 | **Store shell: Capacitor** around the Next.js static export | One codebase for web and both stores (§4) |
+| 4 | **Push: Firebase Cloud Messaging** for Android and web, with APNs through FCM for iOS, behind `PushService` and the backend `Notifier` ports | Needed by slice 2; one vendor for every target |
+| 5 | **Payment methods: cards and FPX** through Stripe. Each refund screen shows the expected arrival time for its method. | Journey Q6; both are supported by Stripe in Malaysia |
+| 6 | **Identity vendor: chosen in Phase 0**, between Kenal and Persona. It must run a MyKad/MyPR check and face photo on the owner's phone, record the helper's own privacy consent, and keep document images on its side (SETUP-5, TEAM-1). | Backend plan; blocks slice 1 |
+| 7 | **Existing code on `main` is reference only.** This branch starts empty, and code is rebuilt slice by slice under the new language. | Backend plan |
+| 8 | **The `uiux-discipline` skill is updated to Features v1.0 in Phase 0**, before any screen is designed. It still describes a 15% homeowner service fee, foreign helpers and check-in. | Journey Q7 |
+
+### Rule questions for the Features page
+
+These are business rules, so the code doesn't guess them. Each must be on the Features page before the slice it blocks starts. The proposals come from the backend plan and the journey.
 
 | # | Question | Proposal | Blocks |
 | --- | --- | --- | --- |
-| 1 | **Platform fee.** Features v1.0 says 15.5% (PAID-3), and the backend plan and journey use it. The latest commit on `main` is "Change platform fee from 12% to 10%". | Treat 15.5% as current unless the Features page changes. | Slice 3 |
-| 2 | Rule gaps G1–G4 from the backend plan (cancel after job end, provider under its own minimum helpers, Customer No Show after Completed, failed refunds) | Accept the backend plan's proposals and add them to the Features page | Slices 2, 3, 4, 6 |
-| 3 | City before sign-in (Journey Q1): browsing happens before an address exists | Ask the city on first open; confirm it when the address is entered | Slice 1 |
-| 4 | Sign-in to send an Enquiry (Journey Q2) | Keep it: an Enquiry needs a sign-in | Slice 5 |
-| 5 | Identity vendor: Kenal or Persona | Pick the one with a MyKad/MyPR flow that runs on the owner's phone and records the helper's own consent | Slice 1 |
-| 6 | Push vendor (not chosen) | Firebase Cloud Messaging for Android and web, APNs through it for iOS | Slice 2 (the owner must hear about a new request) |
-| 7 | Store shell: Capacitor | Approve | Phase 0 |
-| 8 | Payment methods and refund arrival times (Journey Q6) | Cards and FPX through Stripe; show the expected arrival time per method | Slices 2 and 4 |
-| 9 | The `uiux-discipline` skill still describes a 15% homeowner service fee, foreign helpers and check-in (Journey Q7) | Update the skill to Features v1.0 before designing screens | Design for slice 1 |
-| 10 | Existing code on `main` | Reference only, as the backend plan says. This branch starts empty, and code is rebuilt slice by slice under the new language. | — |
+| R1 | **City before sign-in.** Homeowners browse before they have an address. | Ask the city on first open; it becomes the city of the address entered at registration. | Slice 1 |
+| R2 | **G1:** cancelling after the job end but before Completed | A homeowner can cancel only before the job end; after it, problems go through a report. | Slice 4 |
+| R3 | **G2:** a provider with fewer active helpers than its own minimum | It can't be reserved until it has enough active helpers. | Slice 2 |
+| R4 | **G3:** Customer No Show on a reservation already marked Completed | Support can confirm a Customer No Show only while the reservation is Reserved. | Slice 6 |
+| R5 | **G4:** a refund to a homeowner that fails | Refunds follow PAID-6: one retry, then Support. | Slice 3 |
+| R6 | **Sign-in to send an Enquiry** (Journey Q2) | Keep it: an Enquiry needs a sign-in. | Slice 5 |
 
 ## 9. Not in this plan
 
