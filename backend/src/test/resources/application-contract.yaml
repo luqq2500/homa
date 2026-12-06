@@ -1,4 +1,8 @@
 # The contract check starts the web layer only: no database is needed to describe the controllers.
+homa:
+  outbox:
+    enabled: false
+
 spring:
   autoconfigure:
     exclude:

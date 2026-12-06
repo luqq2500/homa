@@ -41,7 +41,7 @@ class RuleTagCheckTest {
     @Test
     void aPendingRuleThatNowHasATestMustLeavePendingRules() {
         assertThat(RuleTagCheck.violations(RULES, NAMES, Set.of("CUS-1", "CUS-2", "RES-26"), Set.of("CUS-1", "RES-26")))
-                .containsExactly(
+                .containsExactlyInAnyOrder(
                         "CUS-1 has a test: remove it from pending-rules.txt",
                         "RES-26 has a test: remove it from pending-rules.txt");
     }

@@ -24,6 +24,7 @@
     <jacoco.version>0.8.16</jacoco.version>
     <pitest.version>1.30.2</pitest.version>
     <pitest-junit5-plugin.version>1.2.3</pitest-junit5-plugin.version>
+    <ratchet.update>false</ratchet.update>
   </properties>
 
   <dependencies>
@@ -65,6 +66,11 @@
       <scope>test</scope>
     </dependency>
     <dependency>
+      <groupId>org.testcontainers</groupId>
+      <artifactId>testcontainers-postgresql</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
       <groupId>com.tngtech.archunit</groupId>
       <artifactId>archunit-junit5</artifactId>
       <version>${archunit.version}</version>
@@ -80,6 +86,22 @@
         <configuration>
           <argLine>@{argLine}</argLine>
         </configuration>
+      </plugin>
+      <!-- Integration tests (*IT) need Postgres: Docker for Testcontainers, or HOMA_TEST_DB_URL (see README). -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-failsafe-plugin</artifactId>
+        <configuration>
+          <argLine>@{argLine}</argLine>
+        </configuration>
+        <executions>
+          <execution>
+            <goals>
+              <goal>integration-test</goal>
+              <goal>verify</goal>
+            </goals>
+          </execution>
+        </executions>
       </plugin>
       <plugin>
         <groupId>org.jacoco</groupId>
@@ -117,6 +139,10 @@
             <outputFormat>HTML</outputFormat>
           </outputFormats>
           <timestampedReports>false</timestampedReports>
+          <!-- STRONGER also replaces each condition with true and false, so a test must prove both outcomes. -->
+          <mutators>
+            <mutator>STRONGER</mutator>
+          </mutators>
           <excludedTestClasses>
             <param>*IT</param>
             <param>com.homa.architecture.*</param>
@@ -155,6 +181,31 @@
               <mutationThreshold>80</mutationThreshold>
               <failWhenNoMutations>false</failWhenNoMutations>
               <reportsDirectory>${project.build.directory}/pit-reports/usecase</reportsDirectory>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+
+      <!-- CRAP below 6 for every method, and no mutation score below quality/ratchet.properties. Runs last in verify. -->
+      <plugin>
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>exec-maven-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>quality-gates</id>
+            <phase>verify</phase>
+            <goals><goal>exec</goal></goals>
+            <configuration>
+              <executable>${java.home}/bin/java</executable>
+              <classpathScope>test</classpathScope>
+              <arguments>
+                <argument>-cp</argument>
+                <classpath/>
+                <argument>com.homa.quality.QualityGatesMain</argument>
+                <argument>${project.build.directory}</argument>
+                <argument>${project.basedir}/quality/ratchet.properties</argument>
+                <argument>${ratchet.update}</argument>
+              </arguments>
             </configuration>
           </execution>
         </executions>
