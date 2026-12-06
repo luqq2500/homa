@@ -273,7 +273,28 @@ The screen list comes from each feature's journey. No screen is coded until its 
 
 Slices follow the features' *Comes from · Leads to* chain: providers must exist before anyone can search, and a reservation must exist before it can be cancelled, chatted about, reported or rated.
 
-Each slice ships end to end: domain, then use cases, then infra, then the regenerated contract, then screens. A slice is done when every rule it lists has a passing tagged test, and its exit check passes as one Playwright journey on the test environment.
+Each slice ships end to end, built by two tracks that meet at the API contract (*How a slice is built*, below). A slice is done when every rule it lists has a passing tagged test on the side that shows it, and its exit check passes as one Playwright journey on the test environment.
+
+### How a slice is built
+
+Backend and frontend each settle what they own, without infra, meet at the contract, then connect to the real thing. Both work from the same slice rows: the rules and exit check in §6, the screens in §5 and the test cases in §12. All of them come from the Features page, so both sides use the same rule IDs and the same *Example setup* numbers.
+
+| Step | Backend | Frontend (`app/` or `console/`) |
+| --- | --- | --- |
+| **1. Settle** (in parallel, no infra) | Domain, then the use case ports and DTOs, then the use cases and IE handlers. Tests need no framework and use in-memory fakes of `port/out`. Gates: ArchUnit, PIT, CRAP, rule tags. | Once the slice's designs are agreed: components and their props, state hooks, and the loading, error, offline and empty states. Tests use fakes of the service interfaces, fixtures from the *Example setup*, queries by role, an axe check and the rule ID in the `describe` name. |
+| **2. Meet at the contract** | Thin controllers over `port/in` and its DTOs only, then `docs/openapi.yaml` regenerated. The contract test mocks `port/in`, so it needs no database. | `api:generate`. `tsc` flags every hook, prop and fake that disagrees with the API; fix those, and add a mapper only where the screen really needs another shape. Fixtures are retyped from the generated types, so a fake can't drift from the API. |
+| **3. Connect** (in parallel) | Infra: persistence with Testcontainers, security, event publisher and listeners, adapters for the outside services with WireMock, and the wiring in `app`. | The real services over `ApiClient`, the `platform/` adapters (camera, location, push, sign-in, payment sheet, identity check), and the wiring in `pages/`. |
+| **4. Exit** | The slice's Playwright journey, from the Features page's cases, on the test environment. | |
+
+Rules that keep both sides on the same requirement:
+
+- **The shape is read before it is used.** The use case ports and DTOs are the backend's first pull request in a slice, so the frontend reads them before it fixes its props. The contract in step 2 then proves them.
+- **One contract change, one pull request.** After step 2, a change to a use case or DTO is made backend first, then `openapi.yaml`, then the types, then the screens the type checker flags.
+- **Fakes never ship.** They live in tests and fixtures. The production build holds only the real services.
+- **Each rule is proven on the side that shows it.** The backend proves every rule in its aggregate. The frontend proves only what a screen shows of a rule, never its maths: totals, costs, deadlines and windows come from the API (§4.4).
+- **Each wait is placed where it bites.** The AWS environments and the vendor accounts are needed only from step 3, and the designs only for the frontend's step 1. A slice's backend can therefore be settled and its contract published before either exists.
+
+One engineer runs the tracks one after the other, backend first; two run them side by side.
 
 ### Phase 0 — Foundations
 
@@ -321,7 +342,7 @@ Chat (slice 6) and Rate (slice 8) depend only on slice 3, so they can run in par
 | Architecture | ArchUnit: domain imports only `kernel`; no context imports another; controllers use only `port/in` and DTOs | Lint: no deep imports past `index.ts`, no `features/` import from globals, no vendor SDK outside `platform/` |
 | Mutation and complexity | PIT: kernel and domain ≥ 90%, use cases ≥ 80%, ratcheted; CRAP < 6 | — |
 | Integration | Testcontainers (Postgres) for persistence and events; WireMock for every external service | Fakes of service interfaces |
-| Contract | `openapi.yaml` matches the controllers | Generated types match `openapi.yaml`; `tsc` clean |
+| Contract | `openapi.yaml` matches the controllers | Generated types match `openapi.yaml`; `tsc` clean; fixtures use the generated types |
 | Language | A CI check for "pros" in code and copy | Same |
 
 Test fixtures follow the Features page's *Example setup* (Aisyah, Kemas Home, Azman, Siti, Nurul, the standard Saturday reservation), so every test number matches a rule's case.
