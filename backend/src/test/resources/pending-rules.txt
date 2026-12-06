@@ -2,11 +2,6 @@
 # Delete a line when the rule's first test lands: RulesAreTaggedTest fails if a rule listed here has a test,
 # and if a rule with no test is missing from here. Launch readiness (plan phase 9): this file is empty.
 
-CUS-1
-CUS-2
-CUS-4
-CUS-6
-
 RES-22
 
 CHAT-1
