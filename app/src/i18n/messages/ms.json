@@ -1,0 +1,24 @@
+{
+  "app": {
+    "name": "Homa"
+  },
+  "status": {
+    "up": "API sedia digunakan.",
+    "reported": "Status dilaporkan: {status}"
+  },
+  "states": {
+    "loading": {
+      "label": "Memuatkan"
+    },
+    "error": {
+      "title": "Maaf, berlaku masalah",
+      "description": "Kami tidak dapat memuatkan ini. Semak sambungan anda dan cuba lagi.",
+      "retry": "Cuba lagi"
+    },
+    "offline": {
+      "title": "Anda di luar talian",
+      "description": "Ini akan dimuatkan apabila anda kembali dalam talian. Anda juga boleh cuba lagi sekarang.",
+      "retry": "Cuba lagi"
+    }
+  }
+}

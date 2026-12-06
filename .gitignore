@@ -14,3 +14,9 @@ app/android/
 .vscode/
 *.iml
 .DS_Store
+
+# Next.js generates this on dev, build and typegen
+next-env.d.ts
+# Playwright
+playwright-report/
+test-results/
