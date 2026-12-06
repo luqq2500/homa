@@ -1,6 +1,6 @@
 # 🏠 Homa MVP Features
 
-> Source: [Homa MVP Features](https://app.notion.com/p/42d8436ade40812297fee81db079b576) in Notion, fetched 6 December 2026 (last edited 10:52). Notion is the source of truth; this file is a copy.
+> Source: [Homa MVP Features](https://app.notion.com/p/42d8436ade40812297fee81db079b576) in Notion, fetched 6 December 2026 (last edited 11:08). Notion is the source of truth; this file is a copy.
 
 Homa is a marketplace that helps busy customers get their homecare chores done by local providers. This page is the single source for what the MVP does: its principles, its features, and the journey and rules of each feature.
 
@@ -123,7 +123,7 @@ Each case opens in the Support Console (F12), and Homa emails it to Support at h
 | Case | What Support does | Rules |
 | --- | --- | --- |
 | A report is opened | Checks the evidence and resolves it | RPT-5, RPT-9, RPT-11 |
-| A provider has an open report, or a resolved one against it | Decides on suspension | RPT-12, RPT-13 |
+| A customer's report on a provider is resolved | Decides on suspension | RPT-12, RPT-13 |
 | A refund fails | Retries it in the payment provider's console | CNL-9 |
 | A transfer fails twice | Retries it in the payment provider's console | RES-27 |
 | A customer asks to see, correct or delete their data | Handles it | Compliance list |
@@ -429,7 +429,7 @@ Every notification, in one place.
 | RPT-9 | Support confirms a Customer No Show from the provider's report, made after the job start, with live media taken at the address. | M2 | At 10:10 Azman reports with Siti's photo of the door. Support confirms. |
 | RPT-10 | For a Customer No Show, the reservation becomes Cancelled, and the customer pays the provider the Base Cancellation Fee + the travel fee. | M2 | Aisyah pays RM70 and gets RM150 back. |
 | RPT-11 | Other reports are resolved by Support case by case. Homa doesn't pay for property damage; Support helps the customer and provider settle it. | M1, M3 | Support helps Aisyah and Azman agree on the vase. |
-| RPT-12 | Support can suspend a provider only when it has an open report, or a resolved report that went against it. Support can lift it at any time, and the provider can be reserved again at once. | M1 | Aisyah reports Kemas Home for Safety & Misconduct, and Support suspends it on Thursday. Azman explains on Friday, Support lifts it, and Kemas Home shows in search again straight away. |
+| RPT-12 | Support can suspend a provider only after a customer reports it and Support resolves the report. Support can lift it at any time, and the provider can be reserved again at once. | M1 | Aisyah reports Kemas Home for Safety & Misconduct. Support resolves the report and suspends Kemas Home on Thursday. Azman explains on Friday, Support lifts it, and Kemas Home shows in search again straight away. |
 | RPT-13 | When a provider is suspended, its reservations that haven't started are cancelled with a full refund. A job in progress stops, and the customer is refunded in full. | M1 | Kemas Home is suspended on Thursday. Aisyah's Saturday reservation is cancelled and she gets RM220 back. |
 
 ### F10 · Rate to Homa
