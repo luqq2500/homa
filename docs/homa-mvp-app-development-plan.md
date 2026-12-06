@@ -311,7 +311,7 @@ Chat (slice 6) and Rate (slice 8) depend only on slice 3, so they can run in par
 | Gate | Backend | `app/` and `console/` |
 | --- | --- | --- |
 | Rules | Every one of the 110 rule IDs appears in at least one `@Tag`, and no tag names an unknown ID (build step) | Rule ID in the `describe` name of every screen test that shows a rule's outcome |
-| Where a rule is proven | In the aggregate that enforces it, with no framework; use case tests prove only orchestration | — |
+| Where a rule is proven | In the aggregate that enforces it, with no framework; use case tests prove only orchestration. The full list of domain and use case tests is §12, and each slice starts by writing its tests from there. | — |
 | Architecture | ArchUnit: domain imports only `kernel`; no context imports another; controllers use only `port/in` and DTOs | Lint: no deep imports past `index.ts`, no `features/` import from globals, no vendor SDK outside `platform/` |
 | Mutation and complexity | PIT: kernel and domain ≥ 90%, use cases ≥ 80%, ratcheted; CRAP < 6 | — |
 | Integration | Testcontainers (Postgres) for persistence and events; WireMock for every external service | Fakes of service interfaces |
@@ -364,4 +364,338 @@ Decisions the build needed that the Features page didn't settle at first. The fo
 
 ## 11. Keeping this plan current
 
-This plan follows the Features page. When a rule changes there, update the repo copy (`docs/homa-mvp-features.md`) and this plan in the same change: the owning context in §3.1, the slice in §6, and any decision above. The rule-tag check in §7 then shows every test that has to change.
+This plan follows the Features page. When a rule changes there, update the repo copy (`docs/homa-mvp-features.md`) and this plan in the same change: the owning context in §3.1, the slice in §6, the tests in §12, and any decision above. The rule-tag check in §7 then shows every test that has to change.
+
+---
+
+## 12. Intent-focused test cases
+
+Every test below states one intent in the Features page's language, and carries the rule ID it proves as its `@Tag`. Numbers come from the *Example setup* (Aisyah, Kemas Home, the standard Saturday reservation: Total RM220, Base RM50). Domain and kernel tests run with no framework. Use case tests use in-memory fakes of their `port/out` and check what the use case orchestrates: what it loads, which domain behaviour it calls, what it saves, which event it publishes and who it notifies. A rule is proven once, in the layer that owns it: a domain rule is never re-tested in a use case, only its orchestration.
+
+### 12.1 Kernel
+
+| Test | Rule |
+| --- | --- |
+| `moneyRoundsEachLineOnceToNearestSenHalfUp` (7.94375 → RM7.94) | RES-26 |
+| `moneyRoundsHalfSenUp` (RM0.005 → RM0.01) | RES-26 |
+| `timeIntervalExcludesItsEnd` (a limit until Friday 10:00 has ended at 10:00 exactly) | *Until* |
+| `timeIntervalsTouchingAtOneInstantDoNotOverlap` | *Until*, CAL-3 |
+
+### 12.2 Customer
+
+**Domain**
+
+| Aggregate | Test | Rule |
+| --- | --- | --- |
+| `Customer` | `registersWithNamePhoneAddressWithCityArrivalNoteAndAcceptedTerms` | CUS-1 |
+| `Customer` | `refusesRegistrationWithoutCity` | CUS-1 |
+| `Customer` | `refusesRegistrationWithoutAcceptingTermsOfService` | CUS-1 |
+| `Customer` | `registersWithoutProfilePhoto` | CUS-1 |
+| `Customer` | `phoneIsVerifiedOnlyWithItsOneTimeCode` | CUS-3 |
+| `Customer` | `keepsOldPhoneUntilNewPhoneIsVerified` | CUS-3 |
+| `Customer` | `holdsExactlyOneAddress` (a new address replaces the old one) | CUS-4 |
+| `Customer` | `changesNamePhotoAddressAndArrivalNote` | CUS-5 |
+| `Customer` | `erasesPersonalDataOnlyAfterItsReservationsAreClosed` | CUS-7 |
+| `Customer` | `deletedCustomerHoldsNoPersonalData` | CUS-7 |
+
+**Use cases**
+
+| Use case | Test | Rule |
+| --- | --- | --- |
+| `CustomerSignIn` | `signsInExistingCustomerByGoogleOrAppleSubject` | CUS-2 |
+| `CustomerSignIn` | `unknownSubjectIsAskedToRegister` | CUS-2 |
+| `CustomerRegistrator` | `registersAndSendsOneTimeCodeBySms` | CUS-1, CUS-3 |
+| `CustomerRegistrator` | `refusesSecondCustomerAccountForSameSubject` | CUS-2 |
+| `PhoneVerifier` | `verifiedPhonePublishesProfileChanged` | CUS-3 |
+| `MyAccountChanger` | `changedAddressPublishesProfileChanged` (Saturday's reservation keeps Salak Tinggi, see RES-8) | CUS-5 |
+| `MyAccountChanger` | `changedPhoneSendsNewOneTimeCode` | CUS-3, CUS-5 |
+| `MyDataRequester` | `dataRequestPublishesCustomerDataRequested` | CUS-6 |
+| `MyAccountDeleter` | `deletionMarksCustomerPendingAndPublishesDeletionRequested` | CUS-7 |
+| `CustomerReservationsClosedIEHandler` | `erasesAccountKeepsNoPaymentDetailsAndPublishesCustomerDeleted` | CUS-7 |
+
+### 12.3 Provider
+
+**Domain**
+
+| Aggregate | Test | Rule |
+| --- | --- | --- |
+| `Provider` | `ownerMustBeMalaysianCitizenOrPermanentResident` | PRV-1 |
+| `Provider` | `ownerMustBeAged18OrAbove` | PRV-1 |
+| `Provider` | `ownerCanAlsoJoinTeamAsHelper` | PRV-12 |
+| `Provider` | `reservableWithVerifiedPayoutAccountInOwnersNameAndOneActiveHelper` | PRV-8 |
+| `Provider` | `notReservableWithoutActiveHelper` | PRV-8 |
+| `Provider` | `payoutAccountMustBeInOwnersName` | PRV-5, PRV-8 |
+| `Provider` | `changedPayoutAccountStaysPendingUntilVerified` | PRV-9 |
+| `Provider` | `cannotCloseWhileItHasRequestedOrReservedReservations` | PRV-10 |
+| `Provider` | `notReservableWhileSuspended` | RPT-12 |
+| `Provider` | `reservableAgainAtOnceWhenSuspensionIsLifted` | RPT-12 |
+| `Person` | `newFacePhotoReplacesOldOnlyOnceVerified` | PRV-3 |
+| `Person` | `holdsOnlyNamePhotoVerificationResultAndIdentityNumber` | PRV-4 |
+| `Person` | `helperMustBeAged18OrAbove` | PRV-11 |
+| `Person` | `helperCannotBecomeActiveWithoutOwnPrivacyConsent` | PRV-11 |
+| `Team` | `onlyActiveHelpersCanBeReserved` | PRV-13 |
+| `Team` | `deactivatedHelperCanBeReactivated` | PRV-13 |
+| `Team` | `removedHelperCannotBeReactivated` (only added and verified again) | PRV-14 |
+| `Team` | `refusesDeactivationThatLeavesFewerActiveHelpersThanMinimum` | PRV-15 |
+| `Team` | `refusesRemovalThatLeavesFewerActiveHelpersThanMinimum` | PRV-15 |
+| `Offering` | `choosesJobsToolsAndCitiesOnlyFromHomaPresets` | OFR-1 |
+| `Offering` | `setsOneHourlyRatePerHelper` | OFR-3 |
+| `Offering` | `setsOneFlatTravelFee` | OFR-4 |
+| `Offering` | `choosesInstantOrRequest` | OFR-5 |
+| `Offering` | `minimumNoticeDefaultsToTwoHours` | OFR-6 |
+| `Offering` | `instantMinimumNoticeCannotBeBelowOneHour` | OFR-6 |
+| `Offering` | `requestMinimumNoticeCannotBeBelowTwoHours` | OFR-6 |
+| `Offering` | `minimumsDefaultToOneHelperAndOneHour` | OFR-7 |
+| `Offering` | `minimumDurationCannotBeBelowOneHour` | OFR-7 |
+| `Offering` | `minimumHelpersCannotExceedActiveHelpers` (2 active: 1 or 2, not 3) | OFR-8 |
+| `Calendar` | `workingDaysAndHoursAndSyncedEventsSetAvailability` | CAL-1 |
+| `Calendar` | `bufferDefaultsToThirtyMinutes` | CAL-2 |
+| `Calendar` | `failedSyncKeepsLastSyncedCalendar` | CAL-4 |
+
+**Use cases**
+
+| Use case | Test | Rule |
+| --- | --- | --- |
+| `OwnerVerifier` | `passedIdentityCheckOpensProviderWithOwner` | PRV-1 |
+| `OwnerVerifier` | `failedIdentityCheckOpensNoProvider` | PRV-1 |
+| `OwnerVerifier` | `keepsNoCopyOfIdentityDocumentOrFaceScan` | PRV-4 |
+| `ProviderSignIn` | `sameSubjectHoldsOneProviderAlongsideItsCustomerAccount` | PRV-2 |
+| `ProviderActions` | `onlyTheOwnerCanActForTheProvider` (accept, complete, report, settings) | PRV-7 |
+| `PayoutAccountSetter` | `checksAccountNameAgainstOwnersIdentityNumber` | PRV-5 |
+| `PayoutAccountSetter` | `everyChangeNotifiesProviderAndPublishesPayoutAccountChanged` | PRV-9 |
+| `HelperAdder` | `helperIsVerifiedWithOwnPrivacyConsent` | PRV-11 |
+| `HelperAdder` | `firstActiveHelperWithVerifiedAccountPublishesProviderReservable` | PRV-8 |
+| `HelperDeactivator` | `deactivationPublishesNewActiveHelperCount` | PRV-13, PRV-16 |
+| `HelperRemover` | `removalPublishesNewActiveHelperCount` | PRV-14, PRV-16 |
+| `OfferingsSetter` | `changedOfferingsPublishProviderTermsChanged` | OFR-1, OFR-3–7 |
+| `ProviderPageViewer` | `pageShowsJobsToolsRateTravelFeeAndPolicy` ("RM25 per helper per hour, RM20 travel, Request") | OFR-2 |
+| `ProviderPageViewer` | `noResponseEverContainsAnIdentityNumber` | PRV-6 |
+| `ProviderCloser` | `refusedWhileReadModelShowsOpenReservations` | PRV-10 |
+| `CalendarSetter` | `workingHoursAndBufferPublishProviderTermsChanged` | CAL-1, CAL-2 |
+| `ExternalCalendarSync` | `syncsGoogleCalendarAndICalLinksAndPublishesCalendarSynced` | CAL-1 |
+| `ExternalCalendarSync` | `failedSyncNotifiesProvider` | CAL-4 |
+| `ProviderSuspendedIEHandler` | `marksSuspendedAndPublishesNotReservable` | RPT-12 |
+| `ProviderSuspensionLiftedIEHandler` | `clearsSuspensionAndRepublishesReservableTerms` | RPT-12 |
+
+### 12.4 Reservation
+
+**Domain**
+
+| Aggregate | Test | Rule |
+| --- | --- | --- |
+| `Checkout` | `needsAtLeastOneOfTheProvidersJobs` | RES-1 |
+| `Checkout` | `refusesAddressInCityTheProviderDoesNotCover` (Shah Alam) | RES-1 |
+| `Checkout` | `refusesJobTimeOutsideWorkingHours` (Saturday 16:00 for 4 hours) | RES-2 |
+| `Checkout` | `refusesJobTimeOverlappingSyncedEvent` (Tuesday 15:00) | RES-2 |
+| `Checkout` | `refusesNoticeShorterThanMinimumNotice` (at 7:00 the earliest start is 9:00) | RES-3 |
+| `Checkout` | `refusesDurationBelowMinimumDuration` | RES-4 |
+| `Checkout` | `acceptsOnlyFifteenMinuteSteps` (1h 15m yes, 1h 10m no) | RES-4 |
+| `Checkout` | `refusesFewerHelpersThanMinimumHelpers` | RES-5 |
+| `Checkout` | `totalIsRateTimesHoursTimesHelpersPlusTravelFee` (RM220) | RES-6 |
+| `Checkout` | `keepsTermsHomaValuesAndAddressShownAtCheckout` (rate raised at 19:59 still RM220) | RES-8 |
+| `Checkout` | `refusesJobStartMoreThanThirtyDaysAhead` | RES-28 |
+| `Reservation` | `instantIsReservedAsSoonAsRequested` | RES-12 |
+| `Reservation` | `requestIsReservedWhenAcceptedByDeadline` | RES-13 |
+| `Reservation` | `cannotBeAcceptedAtOrAfterDeadline` | RES-13, *Until* |
+| `Reservation` | `acceptanceDeadlineIs24HoursAfterRequest` (Monday 20:00 → Tuesday 20:00) | RES-14 |
+| `Reservation` | `acceptanceDeadlineIsOneHourBeforeStartWhenEarlier` (7:00 request for 10:00 → 9:00) | RES-14 |
+| `Reservation` | `unacceptedRequestExpiresWithFullRefund` | RES-15 |
+| `Reservation` | `declinedRequestRefundsInFull` | RES-16 |
+| `Reservation` | `holdsTheHelperCountThatMustArriveByJobStart` | RES-17 |
+| `Reservation` | `customerPaysBookedHoursWhenTeamFinishesEarly` | RES-18 |
+| `Reservation` | `completedOnlyAfterJobEnd` | RES-19 |
+| `Reservation` | `refusesCompletionWithoutLiveMedia` | RES-19 |
+| `Reservation` | `termsCannotChangeOnceRequested` | CNL-1 |
+| `Reservation` | `withdrawnRequestRefundsInFull` | CNL-2 |
+| `Reservation` | `firstRecordedOfWithdrawalAndAcceptanceWins` (accepted 21:02:10 beats withdrawn 21:02:12) | CNL-3 |
+| `Reservation` | `cancellingMoreThan24HoursBeforeStartIsFree` | CNL-4 |
+| `Reservation` | `cancellingAtExactly24HoursBeforeStartIsNotFree` (Friday 10:00 pays RM50) | CNL-4, *Until* |
+| `Reservation` | `cancellingWithin24HoursPaysBaseCancellationFee` (RM50, RM170 back) | CNL-5 |
+| `Reservation` | `cancellingAfterStartPaysBasePlusTravelFee` (RM70, RM150 back) | CNL-6 |
+| `Reservation` | `customerCannotCancelAfterJobEnd` | CNL-8 |
+| `Reservation` | `providerCancellationRefundsInFull` | CNL-10 |
+| `Reservation` | `confirmedProviderNoShowRefundsInFull` | RPT-6 |
+| `Reservation` | `providerNoShowCancelsEvenAfterCompleted` | RPT-7 |
+| `Reservation` | `customerNoShowCancelsWithBasePlusTravelFee` (RM70, RM150 back) | RPT-10 |
+| `Reservation` | `suspensionCancelsNotStartedReservationWithFullRefund` | RPT-13 |
+| `Reservation` | `suspensionStopsJobInProgressWithFullRefund` | RPT-13 |
+| `MoneyOutcome` | `refundAndEarningAlwaysAddUpToTotal` | RES-6, CNL-5, CNL-6 |
+| `ProviderCapacity` | `holdsHelpersFromJobStartToJobEndPlusBuffer` (10:00–14:30) | CAL-3 |
+| `ProviderCapacity` | `allowsOverlappingReservationsWithinActiveHelpers` (Mei's 1 helper 11:00–13:00) | CAL-3 |
+| `ProviderCapacity` | `refusesClaimExceedingActiveHelpersAtAnyMoment` | CAL-3, RES-5 |
+| `ProviderCapacity` | `offersOnlyHelpersFreeForWholeJobTime` (1 at 10:00, 2 from 10:30) | RES-5 |
+| `ProviderCapacity` | `declineExpiryOrCancellationFreesHelpers` | CAL-3 |
+| `ProviderCapacity` | `claimsCountInOrderConfirmationsAreRecorded` (20:01 beats 20:02) | RES-10 |
+| `ProviderCapacity` | `holdsAlreadyMadeSurviveDeactivation` | PRV-16 |
+| `CustomerSchedule` | `refusesOverlappingReservationsForOneCustomer` | RES-9 |
+| `CustomerDetailsForProvider` | `requestedShowsNameAndCityOnly` | RES-31 |
+| `CustomerDetailsForProvider` | `reservedShowsFullAddressAndArrivalNote` | RES-31 |
+| `CustomerDetailsForProvider` | `neverShowsPhoneNumber` | RES-31 |
+
+**Use cases**
+
+| Use case | Test | Rule |
+| --- | --- | --- |
+| `ProviderSearch` | `requiresCity` | SRCH-1 |
+| `ProviderSearch` | `showsOnlyReservableProvidersCoveringCity` | SRCH-1 |
+| `ProviderSearch` | `showsOnlyProvidersOfferingEveryChosenJob` | SRCH-2 |
+| `ProviderSearch` | `showsOnlyProvidersThatCouldTakeTheReservation` | SRCH-3 |
+| `ProviderSearch` | `sortsByTotalWhenHoursAndHelpersAreChosen` (RM200 above RM220) | SRCH-4 |
+| `ProviderSearch` | `sortsByHourlyRateOtherwise` | SRCH-4 |
+| `ProviderSearch` | `shufflesTiesForEachSearch` | SRCH-4 |
+| `AvailabilityViewer` | `offersOnlyStartTimesHoursAndHelpersCheckoutWouldAccept` | RES-2–5, RES-28 |
+| `CheckoutStarter` | `pricesAndPublishesCheckoutStartedWithSnapshot` | RES-6, RES-8 |
+| `CheckoutStarter` | `refusesWhenCustomerHasOverlappingReservation` | RES-9 |
+| `PaymentConfirmedIEHandler` | `createsRequestedReservationHoldingHelpers` | RES-7, CAL-3 |
+| `PaymentConfirmedIEHandler` | `instantReservationIsReservedAndCustomerIsTold` | RES-12 |
+| `PaymentConfirmedIEHandler` | `requestNotifiesProviderWithAcceptanceDeadline` | RES-13, RES-14 |
+| `PaymentConfirmedIEHandler` | `paymentThatNoLongerFitsPublishesCheckoutRejected` | RES-10 |
+| `PaymentConfirmedIEHandler` | `publishesReservationRequested` | RES-7 |
+| `ReservationAcceptor` | `acceptedReservationNotifiesCustomer` | RES-13 |
+| `ReservationDecliner` | `declinePublishesEndedWithFullRefundAndNotifiesCustomer` | RES-16 |
+| `RequestExpirer` | `expiresDueRequestsAndNotifiesCustomers` | RES-15 |
+| `ReservationWithdrawer` | `withdrawalPublishesEndedAndNotifiesProvider` | CNL-2 |
+| `ReservationWithdrawer` | `withdrawalAfterRecordedAcceptanceIsRefused` | CNL-3 |
+| `CancellationCostViewer` | `showsWhatCancellingCostsNow` | CNL-4–6 |
+| `CustomerCanceller` | `cancellationPublishesEndedWithOutcomeAndNotifiesProvider` | CNL-4–6 |
+| `ProviderCanceller` | `providerCancellationPublishesFullRefundAndNotifiesCustomer` | CNL-10 |
+| `ReservationCompleter` | `completionPublishesCompletedAndTellsCustomerWithMedia` | RES-19, RES-20 |
+| `CompletionReminder` | `remindsProviderAtJobEndAndTwoHoursLater` (14:00 and 16:00) | RES-21 |
+| `CompletionReminder` | `sendsNoReminderOnceCompleted` | RES-21 |
+| `MyReservationsViewer` | `listsUpcomingFirstWithStatusProviderJobTimeAndTotal` | RES-29 |
+| `RequestInboxViewer` | `listsRequestedSoonestDeadlineFirst` ("Accept by Tuesday 20:00") | RES-30 |
+| `ProviderReservationViewer` | `showsHelperCountJobStartAndCustomerDetailsByStatus` | RES-17, RES-31 |
+| `ReportResolvedIEHandler` | `appliesConfirmedProviderNoShowOutcome` | RPT-6, RPT-7 |
+| `ReportResolvedIEHandler` | `appliesConfirmedCustomerNoShowOutcome` | RPT-10 |
+| `ProviderSuspendedIEHandler` | `cancelsEveryReservationAndNotifiesItsCustomers` | RPT-13 |
+| `ProviderTermsChangedIEHandler` | `updatesReadModelWithoutTouchingHolds` | PRV-16 |
+| `CustomerDeletionRequestedIEHandler` | `withdrawsOrCancelsEachOpenReservationWithUsualOutcome` (Friday 22:00: RM50, RM170 back) | CUS-7 |
+| `CustomerDeletionRequestedIEHandler` | `publishesReservationsClosedOnceNoneIsOpen` | CUS-7 |
+| `ReservationAnonymiser` | `clearsAddressAndArrivalNote12MonthsAfterProtectionWindow` | *Compliance list* |
+| `ReservationAnonymiser` | `skipsReservationsWithOpenReportOrCase` | *Compliance list* |
+
+### 12.5 Payment
+
+**Domain**
+
+| Aggregate | Test | Rule |
+| --- | --- | --- |
+| `Payment` | `heldFromConfirmation` | RES-7 |
+| `Payment` | `firstConfirmedPaymentCountsAndSecondIsRefundedInFull` (20:06 refunded) | RES-11 |
+| `Refund` | `isSentAtOnceWhenDecided` | CNL-7 |
+| `Refund` | `failedRefundIsNotRetried` | CNL-9 |
+| `Payout` | `releasedWhenCompletedWindowEndedAndReportsResolved` (Sunday 14:00) | RES-23 |
+| `Payout` | `waitsWhileAReportIsOpen` | RES-23 |
+| `Payout` | `waitsUntilNewPayoutAccountIsVerified` | PRV-9 |
+| `Payout` | `platformFeeIs15Point5Percent` (RM220 → fee RM34.10, net RM185.90) | RES-24 |
+| `Payout` | `feePayoutIsAlsoCharged` (RM50 → RM42.25) | RES-24 |
+| `Payout` | `feePayoutFollowsReservationPayoutTiming` | RES-25 |
+| `Payout` | `failedTransferIsRetriedOnceOnly` | RES-27 |
+| `Payout` | `showsWaitingWithReasonOrPaidWithDate` | ERN-2 |
+| `Ledger` | `totalsPaidForEachMonth` (10 × RM185.90 = RM1,859.00) | ERN-3 |
+| `Ledger` | `entriesHoldNoAddressOrIdentityNumber` | *Compliance list* |
+
+**Use cases**
+
+| Use case | Test | Rule |
+| --- | --- | --- |
+| `PaymentConfirmer` | `confirmationPublishesPaymentConfirmedOnce` | RES-7 |
+| `PaymentConfirmer` | `secondPaymentForSameCheckoutIsRefunded` | RES-11 |
+| `CheckoutRejectedIEHandler` | `refundsInFullAndTellsCustomer` | RES-10 |
+| `ReservationEndedIEHandler` | `sendsRefundAtOnce` | CNL-7 |
+| `ReservationEndedIEHandler` | `failedRefundPublishesRefundFailed` | CNL-9 |
+| `ReservationEndedIEHandler` | `createsWaitingFeePayoutForProvider` | RES-25 |
+| `ReservationCompletedIEHandler` | `createsWaitingPayout` | RES-23 |
+| `ReportOpenedIEHandler` | `holdsReservationsPayout` | RES-23 |
+| `DuePayoutReleaser` | `releasesDuePayoutsAndTellsProvider` | RES-23, ERN-2 |
+| `TransferRetrier` | `retriesOnceThenPublishesTransferFailed` | RES-27 |
+| `PayoutAccountChangedIEHandler` | `pausesPayoutsUntilAccountIsVerified` | PRV-9 |
+| `EarningsViewer` | `showsAmountFeeAndWhatProviderGets` | ERN-1 |
+| `EarningsViewer` | `showsPayoutStatus` ("Waiting: Protection Window ends Sunday 14:00") | ERN-2 |
+| `EarningsViewer` | `showsMonthlyPaidTotal` | ERN-3 |
+
+### 12.6 Chat
+
+**Domain**
+
+| Aggregate | Test | Rule |
+| --- | --- | --- |
+| `Chat` | `onlyCustomerCanStartChat` | CHAT-1 |
+| `Chat` | `enquiryStaysOpenWhenReservationChatOpens` | CHAT-1 |
+| `Chat` | `reservationChatIsOpenFromRequestedUntilProtectionWindowEnds` | CHAT-2 |
+| `Chat` | `becomesReadOnlyWhenProtectionWindowEnds` | CHAT-5 |
+| `Chat` | `becomesReadOnlyAtOnceWhenReservationEndsBeforeStart` | CHAT-5 |
+
+**Use cases**
+
+| Use case | Test | Rule |
+| --- | --- | --- |
+| `EnquiryStarter` | `signedInCustomerStartsEnquiry` | CHAT-1 |
+| `MessageSender` | `everyChatResponseCarriesOffPlatformReminder` | CHAT-3 |
+| `MessageSender` | `refusedOnReadOnlyChat` | CHAT-5 |
+| `ReservationRequestedIEHandler` | `opensReservationChat` | CHAT-2 |
+| `ReservationEndedIEHandler` | `endedBeforeStartMakesChatReadOnly` | CHAT-5 |
+| `SupportChatReader` | `onlySupportReadsReservationChatForACase` | CHAT-4 |
+| `ChatAnonymiser` | `clearsMessages12MonthsAfterProtectionWindowUnlessCaseIsOpen` | *Compliance list* |
+
+### 12.7 Support
+
+**Domain**
+
+| Aggregate | Test | Rule |
+| --- | --- | --- |
+| `Report` | `canBeMadeDuringProtectionWindow` | RPT-1 |
+| `Report` | `reportAtProtectionWindowEndIsTooLate` (Sunday 14:00) | RPT-1, *Until* |
+| `Report` | `categoryMustBeAllowedForFiler` (Provider No Show by customer, Customer No Show by provider) | RPT-2 |
+| `Report` | `hasOneCategoryAndDescriptionWithOptionalMedia` | RPT-3 |
+| `Report` | `providerNoShowCoversNotArrivingOrLeavingBeforeJobEnd` | RPT-4 |
+| `Report` | `providerNoShowIsConfirmedOnlyFromReportAfterJobStart` | RPT-5 |
+| `Report` | `providerAnswersWithLiveMediaTakenAtAddress` | RPT-5 |
+| `Report` | `customerNoShowIsReportedByProviderAfterTeamArrived` | RPT-8 |
+| `Report` | `customerNoShowNeedsLiveMediaAfterJobStart` | RPT-9 |
+| `Report` | `otherReportResolvesWithSupportsOutcomeAndNoHomaPayment` | RPT-11 |
+| `SupportCase` | `reportIsResolvedByChoosingItsOutcome` | SUP-5 |
+| `SupportCase` | `closingNeedsANote` | SUP-7 |
+| `SupportCase` | `closedCaseOutcomeAndNoteCannotChange` | SUP-7 |
+| `Suspension` | `allowedAfterCustomersReportOnProviderIsResolved` | RPT-12 |
+| `Suspension` | `refusedWhileTheReportIsOpen` | RPT-12 |
+| `Suspension` | `refusedWithoutACustomersReport` (a provider's own report doesn't count) | RPT-12 |
+| `Suspension` | `canBeLiftedAtAnyTime` | RPT-12, SUP-6 |
+
+**Use cases**
+
+| Use case | Test | Rule |
+| --- | --- | --- |
+| `SupportSignIn` | `onlyAllowListedSupportUsersSignIn` | SUP-1 |
+| `ReportFiler` | `filedReportOpensCaseAndTellsOtherSide` | RPT-1, SUP-2 |
+| `ReportAnswerer` | `otherSideAnswersOpenReport` | RPT-5 |
+| `CaseOpener` | `everyCaseIsEmailedToSupport` (report, failed refund, failed transfer, data request) | SUP-2 |
+| `OpenCasesViewer` | `listsOldestFirstWithTypeReservationAndAge` | SUP-3 |
+| `CaseViewer` | `showsReservationBothSidesChatMediaReportAndPayments` | SUP-4, CHAT-4 |
+| `CaseViewer` | `showsCompletionMediaAsEvidence` | RES-22 |
+| `ReportResolver` | `publishesReportResolvedWithOutcome` | SUP-5 |
+| `ReportResolver` | `resolvedCustomerReportOffersSuspend` | RPT-12 |
+| `ProviderSuspender` | `publishesProviderSuspended` | RPT-12, RPT-13, SUP-6 |
+| `SuspensionLifter` | `publishesSuspensionLifted` | RPT-12, SUP-6 |
+| `CaseCloser` | `closingTellsBothSides` | SUP-7 |
+| `RefundFailedIEHandler` | `opensFailedRefundCase` | CNL-9 |
+| `TransferFailedIEHandler` | `opensFailedTransferCase` | RES-27 |
+| `CustomerDataRequestedIEHandler` | `opensDataRequestCase` | CUS-6 |
+
+### 12.8 Rating
+
+**Domain**
+
+| Aggregate | Test | Rule |
+| --- | --- | --- |
+| `HomaRating` | `allowedOnlyAfterReservationIsCompleted` | RATE-1 |
+| `HomaRating` | `oncePerPartyPerReservation` | RATE-1 |
+| `HomaRating` | `starsAreOneToFiveWithOptionalComment` | RATE-1 |
+
+**Use cases**
+
+| Use case | Test | Rule |
+| --- | --- | --- |
+| `HomaRater` | `customerAndProviderEachRateCompletedReservation` | RATE-1 |
+| `ReservationCompletedIEHandler` | `asksBothSidesToRateHoma` | RATE-1 |
+| `HomaRatingsViewer` | `ratingsAreReadableOnlyByHoma` | RATE-2 |
