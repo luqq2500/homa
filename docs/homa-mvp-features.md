@@ -177,7 +177,7 @@ Homa uses a **payment provider** for payments, refunds and payouts, and an **ide
 
 **Journey**
 
-1. Aisyah starts an Enquiry from Kemas Home's page, or chats from her reservation.
+1. Aisyah starts an Enquiry from Kemas Home's page, signing in with Google or Apple first if she hasn't yet, or chats from her reservation.
 2. Azman replies from the provider app.
 3. The chat stays open until the Protection Window ends, then becomes read-only.
 

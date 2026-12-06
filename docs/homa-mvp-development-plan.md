@@ -234,7 +234,7 @@ The founder settled each one on 6 December 2026, and the Features page (still v1
 | R3 | A provider below its own minimum helpers (G2) | **TEAM-5**: a helper can be deactivated or removed only if the active helpers stay at or above the minimum (OFFER-9). |
 | R4 | Customer No Show after Completed (G3) | No new rule. REPORT-7 is the only rule that moves a Completed reservation to Cancelled, and only for a Provider No Show. So a Customer No Show can't be confirmed once the job is Completed. The backend test `endedReservationsAreFinal()` already pins this. |
 | R5 | A failed refund (G4) | **CHANGE-9**: a refund is sent once; if it fails, Support handles it manually. |
-| R6 | Sign-in to send an Enquiry | No new rule. CHAT-1 lets only a homeowner start a chat, and a homeowner is registered (Definitions), so an Enquiry needs a sign-in. |
+| R6 | Sign-in to send an Enquiry | Confirmed by the founder: an Enquiry needs a sign-in. No new rule; the F3 journey now shows the step. CHAT-1 lets only a homeowner start a chat, and a homeowner is registered (Definitions), so an Enquiry needs a sign-in. |
 
 ## 9. Not in this plan
 
