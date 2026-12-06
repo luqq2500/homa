@@ -122,14 +122,14 @@ Homa uses a **payment provider** for payments, refunds and payouts, and an **ide
 
 **Journey**
 
-1. Aisyah opens Homa and sees the providers that cover her city.
+1. Aisyah opens Homa, chooses her city and sees the providers that cover it.
 2. She narrows the list by the jobs she needs and the time she wants.
 3. She opens Kemas Home's page and sees its jobs, tools, rate, travel fee and acceptance policy.
 4. She reserves (F2), or asks a question first (F3).
 
 | ID | Rule | Serves | Case |
 | --- | --- | --- | --- |
-| FIND-1 | A homeowner can find and reserve only providers that cover the city of their address and can be reserved (SETUP-2). | M1 | Aisyah in Salak Tinggi sees Kemas Home. Her sister in Shah Alam doesn't. |
+| FIND-1 | A homeowner must choose a city to search. Only providers that cover that city and can be reserved (SETUP-2) are shown. | M1 | Aisyah chooses Salak Tinggi and sees Kemas Home. Her sister chooses Shah Alam and doesn't. |
 | FIND-2 | A provider's page shows its jobs, tools, hourly rate per helper, travel fee and acceptance policy. | M1 | Aisyah sees "RM25 per helper per hour, RM20 travel, Request" on Kemas Home's page. |
 | FIND-3 | A homeowner can filter providers by job. Only providers that offer every chosen job are shown. | M1 | Aisyah picks kitchen cleaning and laundry folding. Kemas Home offers both, so it's shown; a provider that only does laundry isn't. |
 | FIND-4 | A homeowner can filter providers by time: date, start time, hours and helpers. Only providers that could take that reservation are shown (RES-4, RES-5, RES-6, RES-18). | M1 | Aisyah picks Saturday 10:00, 4 hours, 2 helpers. A provider with another job until 11:00 isn't shown; Kemas Home is. |
@@ -152,7 +152,7 @@ Homa uses a **payment provider** for payments, refunds and payouts, and an **ide
 | --- | --- | --- | --- |
 | RES-1 | A homeowner registers with a name, an address (including its city) and an arrival note, and agrees to the Terms of Service. A profile photo is optional. | M1 | Aisyah enters her name, her address with the city Salak Tinggi, and "Guardhouse: say unit B-12-3". No phone number or ID is asked for. |
 | RES-2 | A homeowner signs in through Google or Apple. One Google or Apple account holds one homeowner account. | M1, M3 | Aisyah signs in with Google in one tap. |
-| RES-3 | A reservation has at least one of the provider's jobs, a date, a start time, hours, helpers and the homeowner's address. | M1 | Aisyah picks kitchen cleaning and laundry folding, Saturday 10:00, 4 hours, 2 helpers and her saved address. |
+| RES-3 | A reservation has at least one of the provider's jobs, a date, a start time, hours, helpers and the homeowner's address, in a city the provider covers. | M1 | Aisyah picks kitchen cleaning and laundry folding, Saturday 10:00, 4 hours, 2 helpers and her saved Salak Tinggi address. Her sister's Shah Alam address can't be used to reserve Kemas Home. |
 | RES-4 | The job time falls within the provider's working hours and free time (OFFER-4, OFFER-8). | M1, M2 | With a job elsewhere 8:00–10:00 and a 30-minute buffer, Aisyah's earliest start is 10:30. |
 | RES-5 | A reservation's Notice is at least the provider's minimum notice (OFFER-7). | M2 | At Saturday 7:00, with 2 hours' notice, the earliest start is 9:00. |
 | RES-6 | A reservation lasts at least the provider's minimum duration (OFFER-9), in 15-minute steps. | M1 | With a 1-hour minimum, Aisyah can reserve 1h 15m but not 1h 10m. |
@@ -211,6 +211,8 @@ Homa uses a **payment provider** for payments, refunds and payouts, and an **ide
 | CHANGE-5 | A homeowner who cancels within 24 hours of the job start pays the provider the Base Cancellation Fee. | M2 | Aisyah cancels on Friday 22:00, pays RM50 and gets RM170 back. |
 | CHANGE-6 | A homeowner who cancels after the job start pays the provider the Base Cancellation Fee + the travel fee. | M2 | Aisyah stops the job at 10:30, pays 50 + 20 = RM70 and gets RM150 back. |
 | CHANGE-7 | A refund is sent as soon as it's decided. | M1 | Aisyah's RM170 refund is sent at Friday 22:00, when she cancels. |
+| CHANGE-8 | A homeowner can't cancel a reservation after its job end. | M2 | At Saturday 15:00 Aisyah can no longer cancel. If something went wrong, she reports it (F6). |
+| CHANGE-9 | A refund is sent once. If it fails, Support handles it manually. | M1, M3 | Aisyah's RM170 refund fails because her card has expired. Support contacts her and sends it manually. |
 
 ### F5 · Get the job done
 
@@ -321,6 +323,7 @@ Homa uses a **payment provider** for payments, refunds and payouts, and an **ide
 | TEAM-2 | The owner can also work as a helper in their own team. | M2 | Azman sometimes joins jobs as a helper when Nurul is on leave. |
 | TEAM-3 | The owner can deactivate a helper and reactivate them. Only active helpers can be sent to jobs. | M2 | Nurul is deactivated for two weeks' leave and reactivated when she's back. |
 | TEAM-4 | The owner removes a helper who no longer works for the provider. A removed helper can only come back by being added and verified again. | M1 | Nurul resigns and Azman removes her the same day. |
+| TEAM-5 | The owner can deactivate or remove a helper only if the active helpers stay at or above the provider's minimum helpers (OFFER-9). | M1 | If Kemas Home's minimum were 2 helpers, Azman couldn't deactivate Nurul until he lowered it to 1. |
 
 ### F10 · Set my offering and availability
 
@@ -402,7 +405,7 @@ Amounts use the standard reservation (Total RM220, Base RM50).
 | Provider declines, or request expires | — | Full refund | Gets RM220 |
 | Homeowner cancels more than 24h before the job start | — | Full refund | Gets RM220 |
 | Homeowner cancels within 24h of the job start | Base | Refund minus fee | Pays RM50, gets RM170 |
-| Homeowner cancels after the job start | Base + travel | Refund minus fee | Pays RM70, gets RM150 |
+| Homeowner cancels after the job start, before the job end | Base + travel | Refund minus fee | Pays RM70, gets RM150 |
 | Customer no show | Base + travel | Refund minus fee | Pays RM70, gets RM150 |
 | Provider cancels, or provider no show | — | Full refund | Gets RM220 |
 | Provider suspended | — | Full refund | Gets RM220 |

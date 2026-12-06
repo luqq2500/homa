@@ -2,13 +2,13 @@
 
 How we build the whole Homa MVP: backend, homeowner app, provider app and Support console, from an empty repo to the first live reservations.
 
-**Status:** Final · 6 December 2026 · Changes when the Features page changes; open rule questions are in §8.
+**Status:** Final · 6 December 2026 · Changes when the Features page changes.
 
 **Built on:**
 
 | Source | What it owns |
 | --- | --- |
-| [Homa MVP Features](homa-mvp-features.md) v1.0 ([Notion](https://app.notion.com/p/42d8436ade40812297fee81db079b576)) | Every rule (81) and journey. Code follows it. |
+| [Homa MVP Features](homa-mvp-features.md) v1.0 ([Notion](https://app.notion.com/p/42d8436ade40812297fee81db079b576)) | Every rule (84) and journey. Code follows it. |
 | [Homa MVP Backend Development Plan](https://app.notion.com/p/42c8436ade4081168c5cf7217fd91a32) (Final, Notion) | Contexts, aggregates, events, use cases, backend tests per rule. This plan doesn't repeat it. |
 | [Homa MVP User Journey 101](https://app.notion.com/p/42e8436ade4081f1bc89d1715837322a) (Draft, Notion) | Screens, what each person needs to see, what to test first. |
 
@@ -143,7 +143,7 @@ Screens come from the User Journey hand-off (§12). No screen is coded before it
 
 | Slice | Homeowner | Provider | Support console |
 | --- | --- | --- | --- |
-| 1 Provider ready | City choice (R1), provider list with job and time filters, provider page | Sign-in, onboarding checklist, owner verification, payout account, add and manage helpers, offering, reservation settings, availability and calendar sync, "you're live" | — |
+| 1 Provider ready | City choice (FIND-1), provider list with job and time filters, provider page | Sign-in, onboarding checklist, owner verification, payout account, add and manage helpers, offering, reservation settings, availability and calendar sync, "you're live" | — |
 | 2 Reserve and pay | Reservation builder (valid times only, live total), sign-in and register, review and pay, status Requested / Reserved / Declined / Expired, withdraw | Request inbox with deadline and **his payout**, accept, decline, reservation detail with arrival note | — |
 | 3 Job done and paid | Completion with after-photo, Protection Window end shown | Mark Completed with photo, reminders, payouts list (line by line, why it's waiting) | Payouts needing Support (PAID-6) |
 | 4 Change or cancel | Cancel with exact cost now and next cut-off, refund with expected arrival | Cancel Reserved (with the suspension warning), close provider | — |
@@ -213,18 +213,18 @@ Slices 5 (Chat) and 7 (Rate Homa) depend only on events from slice 2 and slice 3
 | 7 | **Existing code on `main` is reference only.** This branch starts empty, and code is rebuilt slice by slice under the new language. | Backend plan |
 | 8 | **The `uiux-discipline` skill is updated to Features v1.0 in Phase 0**, before any screen is designed. It still describes a 15% homeowner service fee, foreign helpers and check-in. | Journey Q7 |
 
-### Rule questions for the Features page
+### Rule questions, settled on the Features page
 
-These are business rules, so the code doesn't guess them. Each must be on the Features page before the slice it blocks starts. The proposals come from the backend plan and the journey.
+The founder settled each one on 6 December 2026, and the Features page (still v1.0) now holds the answers as rules.
 
-| # | Question | Proposal | Blocks |
-| --- | --- | --- | --- |
-| R1 | **City before sign-in.** Homeowners browse before they have an address. | Ask the city on first open; it becomes the city of the address entered at registration. | Slice 1 |
-| R2 | **G1:** cancelling after the job end but before Completed | A homeowner can cancel only before the job end; after it, problems go through a report. | Slice 4 |
-| R3 | **G2:** a provider with fewer active helpers than its own minimum | It can't be reserved until it has enough active helpers. | Slice 2 |
-| R4 | **G3:** Customer No Show on a reservation already marked Completed | Support can confirm a Customer No Show only while the reservation is Reserved. | Slice 6 |
-| R5 | **G4:** a refund to a homeowner that fails | Refunds follow PAID-6: one retry, then Support. | Slice 3 |
-| R6 | **Sign-in to send an Enquiry** (Journey Q2) | Keep it: an Enquiry needs a sign-in. | Slice 5 |
+| # | Question | Settled by |
+| --- | --- | --- |
+| R1 | City before sign-in | **FIND-1**: a homeowner must choose a city to search. **RES-3**: the reservation's address must be in a city the provider covers. |
+| R2 | Cancelling after the job end (G1) | **CHANGE-8**: a homeowner can't cancel after the job end; problems go through a report. |
+| R3 | A provider below its own minimum helpers (G2) | **TEAM-5**: a helper can be deactivated or removed only if the active helpers stay at or above the minimum (OFFER-9). |
+| R4 | Customer No Show after Completed (G3) | No new rule. REPORT-7 is the only rule that moves a Completed reservation to Cancelled, and only for a Provider No Show. So a Customer No Show can't be confirmed once the job is Completed. The backend test `endedReservationsAreFinal()` already pins this. |
+| R5 | A failed refund (G4) | **CHANGE-9**: a refund is sent once; if it fails, Support handles it manually. |
+| R6 | Sign-in to send an Enquiry | No new rule. CHAT-1 lets only a homeowner start a chat, and a homeowner is registered (Definitions), so an Enquiry needs a sign-in. |
 
 ## 9. Not in this plan
 
