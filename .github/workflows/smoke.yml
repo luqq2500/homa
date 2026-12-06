@@ -1,0 +1,92 @@
+name: Smoke
+
+# Plan section 6, Phase 0 exit, on a throwaway stack: the backend runs on a real Postgres, the two web builds are served
+# as static files, and a browser in each one reaches /health. The same journeys run against the test environment once
+# it exists (E2E_BASE_URL).
+on:
+  push:
+    branches: [main]
+    paths: ['backend/**', 'app/**', 'console/**', 'docs/openapi.yaml', '.github/workflows/smoke.yml']
+  pull_request:
+    paths: ['backend/**', 'app/**', 'console/**', 'docs/openapi.yaml', '.github/workflows/smoke.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: homa
+          POSTGRES_USER: homa
+          POSTGRES_PASSWORD: homa
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U homa"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      NEXT_PUBLIC_API_URL: http://localhost:8080
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            app/package-lock.json
+            console/package-lock.json
+
+      - name: Build the backend
+        run: ./mvnw -B -ntp -DskipTests package
+        working-directory: backend
+      - name: Start the backend, allowing both web builds
+        run: |
+          nohup java -jar backend/target/homa-backend-0.1.0-SNAPSHOT.jar > backend.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf localhost:8080/health && break; sleep 1; done
+          curl -sf localhost:8080/health
+        env:
+          PORT: '8080'
+          HOMA_DB_URL: jdbc:postgresql://localhost:5432/homa
+          HOMA_DB_USER: homa
+          HOMA_DB_PASSWORD: homa
+          HOMA_CORS_ALLOWED_ORIGINS: http://localhost:3000,http://localhost:3001
+
+      - name: Build the app
+        run: npm ci && npm run build
+        working-directory: app
+      - name: Build the console
+        run: npm ci && npm run build
+        working-directory: console
+      - name: Install the browser
+        run: npx playwright install --with-deps chromium
+        working-directory: app
+
+      - name: The app reaches /health
+        run: npx playwright test
+        working-directory: app
+        env:
+          CI: 'true'
+      - name: The console reaches /health
+        run: npx playwright test
+        working-directory: console
+        env:
+          CI: 'true'
+
+      - name: Backend log
+        if: failure()
+        run: cat backend.log

@@ -1,0 +1,38 @@
+name: Console
+
+on:
+  push:
+    branches: [main]
+    paths: ['console/**', 'docs/openapi.yaml', '.github/workflows/console.yml']
+  pull_request:
+    paths: ['console/**', 'docs/openapi.yaml', '.github/workflows/console.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: console-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: console
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: console/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run api:check
+      - run: npm run build
+        env:
+          NEXT_PUBLIC_API_URL: https://api.homa.invalid

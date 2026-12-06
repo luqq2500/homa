@@ -80,6 +80,11 @@
 
   <build>
     <plugins>
+      <!-- One executable jar: the same artifact runs locally, in CI and in the environments (plan section 6) -->
+      <plugin>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-maven-plugin</artifactId>
+      </plugin>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-surefire-plugin</artifactId>

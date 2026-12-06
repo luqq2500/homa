@@ -34,9 +34,10 @@ homa/
 │   │   ├── kernel/           Money, TimeInterval
 │   │   ├── ie/{port,events}/ integration event contracts
 │   │   ├── shared/notify/    push, SMS and email adapters (infra only)
+│   │   ├── shared/outbox/    the outbox: appender, relay and processed-events ledger (infra only)
 │   │   ├── customer/  provider/  reservation/  payment/  chat/  support/  rating/
 │   │   │   └── {domain, usecase, infra}/
-│   │   └── app/              composition root, outbox relay, scheduler wiring
+│   │   └── app/              composition root: wires the outbox, the scheduler and the use case beans
 │   ├── src/test/java/com/homa/…
 │   └── deploy/aws/
 ├── app/                      Next.js + TypeScript: customer and provider app (web + stores)
@@ -136,7 +137,7 @@ Each aggregate enforces its own rules. A rule listed against an aggregate is tes
 
 ### 3.3 Integration events
 
-Events carry primitives and kernel types only, plus `eventId` and `occurredAt`. They're written to an outbox in the same transaction as the change, and every handler ignores an `eventId` it has already processed.
+Events carry primitives and kernel types only, plus `eventId` and `occurredAt`. They're written to an outbox in the same transaction as the change, and every handler ignores an `eventId` it has already processed. After the change commits, one dispatcher at a time delivers each event in the order it was written, in its own transaction. A handler that fails rolls back its own database work, and the event stays pending with its attempts and last error recorded, so the sweep retries it (every 5 seconds by default). An adapter that calls an outside service (push, SMS, email) therefore sends after commit, never inside a handler's transaction.
 
 | Publisher | Event | Consumers | Why |
 | --- | --- | --- | --- |
@@ -160,7 +161,7 @@ Events carry primitives and kernel types only, plus `eventId` and `occurredAt`. 
 
 ### 3.4 Use cases and scheduled work
 
-Each use case has one `port/in` interface, one implementation and its own request and response DTOs. Query use cases back the lists the rules describe: search results (SRCH-4), My reservations (RES-29), the request inbox (RES-30), Earnings (ERN-1–3) and the Console case list (SUP-3).
+Each use case has one `port/in` interface, one implementation and its own request and response DTOs. Use cases carry no Spring annotations, because `usecase` may import only the JDK, the kernel, `ie` and its own context (ArchUnit). `app` registers each one as a bean and puts a transaction around it, so controllers only ever see the `port/in` interface; the first use case in slice 1 settles the pattern. Query use cases back the lists the rules describe: search results (SRCH-4), My reservations (RES-29), the request inbox (RES-30), Earnings (ERN-1–3) and the Console case list (SUP-3).
 
 Scheduled work enters through `infra/transport/messaging` from EventBridge and calls ordinary use case ports:
 
@@ -307,6 +308,7 @@ Chat (slice 6) and Rate (slice 8) depend only on slice 3, so they can run in par
 - Alarms on outbox backlog, expiring requests, failed refunds and transfers, and payment webhook errors.
 - A load test of concurrent payments for the same provider time (RES-10).
 - A Support runbook for each case type in *Support cases*.
+- `pending-rules.txt` is empty: every rule has a tagged test.
 
 ---
 
@@ -314,7 +316,7 @@ Chat (slice 6) and Rate (slice 8) depend only on slice 3, so they can run in par
 
 | Gate | Backend | `app/` and `console/` |
 | --- | --- | --- |
-| Rules | Every one of the 115 rule IDs appears in at least one `@Tag`, and no tag names an unknown ID (build step) | Rule ID in the `describe` name of every screen test that shows a rule's outcome |
+| Rules | Every one of the 115 rule IDs appears in at least one `@Tag`, or in `pending-rules.txt` while it has no test; a rule with a test can't stay listed, and no tag names an unknown ID (build step) | Rule ID in the `describe` name of every screen test that shows a rule's outcome |
 | Where a rule is proven | In the aggregate that enforces it, with no framework; use case tests prove only orchestration. The full list of domain and use case tests is §12, and each slice starts by writing its tests from there. | — |
 | Architecture | ArchUnit: domain imports only `kernel`; no context imports another; controllers use only `port/in` and DTOs | Lint: no deep imports past `index.ts`, no `features/` import from globals, no vendor SDK outside `platform/` |
 | Mutation and complexity | PIT: kernel and domain ≥ 90%, use cases ≥ 80%, ratcheted; CRAP < 6 | — |
@@ -391,6 +393,12 @@ Every test below states one intent in the Features page's language, and carries 
 | `moneyRoundsHalfSenUp` (RM0.005 → RM0.01) | RES-26 |
 | `timeIntervalExcludesItsEnd` (a limit until Friday 10:00 has ended at 10:00 exactly) | *Until* |
 | `timeIntervalsTouchingAtOneInstantDoNotOverlap` | *Until*, CAL-3 |
+| `moneyKeepsWholeSenAsTheyAre` | RES-26 |
+| `moneyHoldsItsAmountInSen` | RES-26 |
+| `timeIntervalIncludesItsStart` | *Until* |
+| `timeIntervalsSharingAnyTimeOverlap` | CAL-3 |
+| `timeIntervalsSeparatedByAGapDoNotOverlap` | CAL-3 |
+| `timeIntervalMustEndAfterItStarts` | — |
 
 ### 12.2 Customer
 

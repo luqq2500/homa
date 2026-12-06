@@ -1,0 +1,47 @@
+name: Backend
+
+# Plan section 6, Phase 0: each project has its own pipeline, triggered by path.
+on:
+  push:
+    branches: [main]
+    paths: ['backend/**', 'docs/openapi.yaml', 'docs/homa-mvp-features.md', '.github/workflows/backend.yml']
+  pull_request:
+    paths: ['backend/**', 'docs/openapi.yaml', 'docs/homa-mvp-features.md', '.github/workflows/backend.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      # Docker is available on the runner: a missing database is a failure here, never a skipped test.
+      HOMA_REQUIRE_DATABASE: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      # Unit tests, integration tests (Testcontainers), PIT, CRAP, the mutation ratchet, the rule-tag check
+      # and the OpenAPI contract check: the whole of plan section 7.
+      - run: ./mvnw -B -ntp clean verify
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: backend-reports
+          path: |
+            backend/target/pit-reports
+            backend/target/site/jacoco
+            backend/target/surefire-reports
+            backend/target/failsafe-reports
+          if-no-files-found: ignore
