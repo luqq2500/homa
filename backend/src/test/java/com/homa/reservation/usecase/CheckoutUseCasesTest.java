@@ -274,7 +274,7 @@ class CheckoutUseCasesTest {
         assertThat(rejected.checkoutId()).isEqualTo("mei-checkout");
         assertThat(rejected.customerId()).isEqualTo("mei");
         assertThat(rejected.reason()).contains("CAL-3");
-        assertThat(world.notices).contains("customer told payment refunded mei-checkout");
+        assertThat(world.notices).as("Payment, not Reservation, tells the customer about the refund").containsExactly("provider told of request aisyah-checkout");
         assertThat(world.published(ReservationRequestedIE.class)).hasSize(1);
         assertThat(world.capacities.get("kemas-home").holds()).hasSize(1);
         assertThat(world.schedules).doesNotContainKey("mei");

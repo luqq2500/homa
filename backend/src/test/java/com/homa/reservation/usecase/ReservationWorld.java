@@ -191,11 +191,6 @@ public final class ReservationWorld {
         }
 
         @Override
-        public void customerToldPaymentRefunded(String checkoutId, String customerId) {
-            notices.add("customer told payment refunded " + checkoutId);
-        }
-
-        @Override
         public void providerToldCustomerEnded(Reservation r) {
             notices.add("provider told " + r.status() + " " + r.id());
         }

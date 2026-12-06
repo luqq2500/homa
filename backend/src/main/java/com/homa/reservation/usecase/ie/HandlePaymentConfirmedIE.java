@@ -70,7 +70,6 @@ public final class HandlePaymentConfirmedIE implements PaymentConfirmedIEHandler
             schedule = schedules.of(customerId).add(checkout.id(), checkout.jobTime());
         } catch (RuleViolation noLongerFits) {
             publisher.publish(new CheckoutRejectedIE(UUID.randomUUID(), now, checkout.id(), customerId, noLongerFits.getMessage()));
-            notifier.customerToldPaymentRefunded(checkout.id(), customerId);
             return;
         }
         Reservation reservation = Reservation.requested(checkout, now);

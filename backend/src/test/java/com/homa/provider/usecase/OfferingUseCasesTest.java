@@ -209,6 +209,13 @@ class OfferingUseCasesTest {
     }
 
     @Test
+    @Tag("PRV-8")
+    void theTermsOfAnUnknownProviderAreNotPublished() {
+        assertThatThrownBy(() -> world.terms.publish("nobody")).isInstanceOf(ProviderNotFound.class);
+        assertThat(world.events).isEmpty();
+    }
+
+    @Test
     @Tag("PRV-10")
     void refusedWhileReadModelShowsOpenReservations() {
         world.kemasHome();
