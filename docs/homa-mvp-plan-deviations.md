@@ -2,7 +2,7 @@
 
 The backend follows [`homa-mvp-backend-development-plan.md`](homa-mvp-backend-development-plan.md) and
 [`homa-mvp-features.md`](homa-mvp-features.md). This page records every place the code goes beyond the plan, differs from
-it, or doesn't yet do what it says, with the reason for each. If the plan changes to absorb an item, remove it from here.
+it, or doesn't yet do what it says, with the reason for each. If the plan changes to absorb an item, remove it from here. The [post-development audit](homa-mvp-post-development-audit.md) checks the whole build against the plan and the features, and lists every open finding.
 
 Domain types the plan does not name, such as IDs, statuses and exceptions, are not repeated here. Each one is declared with
 its reason in [`quality/plan-additions.json`](../quality/plan-additions.json) (62 entries), and `tools/plan_check.py`
@@ -84,6 +84,7 @@ reservable from that event, so a second handler would duplicate it.
 | --- | --- |
 | **No `deploy/aws`.** The app runs as one Spring Boot deployable. Lambda, API Gateway, RDS and EventBridge are not set up. | No slice in the build table produces deployment code. Every slice's exit check runs against the app and a Postgres in Testcontainers. Moving to AWS changes only `app/` and `deploy/`, as the plan says. |
 | **Scheduled work runs on Spring `@Scheduled` for now. EventBridge is still needed and is not built.** | Each schedule is an `infra/transport/messaging` class that calls an ordinary use case port, as the plan requires. On AWS, an EventBridge rule replaces the timer and the port stays the same. The timers only run while the process stays up, so they cannot stand in for EventBridge on Lambda. |
+| **Payment, identity and calendar are reached through a vendor-neutral HTTP gateway contract, not Stripe Connect, Kenal or Persona, or Google Calendar or Outlook directly.** The plan names the vendors. The adapters exist in `infra/transport/client` (`PaymentGatewayClient`, `IdentityVerificationClient`, `CalendarGatewayClient`) but speak a small JSON contract defined in this repository. | No vendor was chosen in the work so far, and each port needed a defined contract to be built and tested ("the vendors are not chosen yet" in the config). The contract has not been checked against a real vendor's API. A vendor needs a thin gateway service in front of it, or a new adapter behind the same port. |
 | **Outside services are faked in tests by `StubGateway`, a small local HTTP server, not WireMock.** | WireMock is not in the offline Maven repository the build runs from. `StubGateway` does what the tests need: it answers each path as the test says and records what it was sent, over real HTTP. |
 
 ## 6. Plan tests built at a different layer
@@ -109,6 +110,8 @@ than the plan's L column says:
 | **No `MediaStore`.** Photos are references, the keys of files uploaded elsewhere. | The anonymiser and customer deletion clear the photo keys, but the stored files are never deleted. | The plan puts object storage in `infra/persistent` with S3. There is no S3 in the test setup yet. It belongs with the `deploy/aws` work. |
 | **A provider's or helper's privacy consent is stored as a time with no version.** `Person.privacyNoticeAgreedAt` records when they agreed. | It doesn't say which notice version they agreed to. A customer's agreement does name its version. | The identity verification service reports only "agreed" or "not agreed". Recording the version needs that service to say which notice it showed. |
 | **EventBridge schedules.** | Scheduled work (expiry, reminders, calendar sync, payout release, transfer retry, anonymiser, purge) runs on in-app Spring timers, which a Lambda deployment would not run. | The plan wants EventBridge rules calling the same use case ports. It belongs with the `deploy/aws` work, which no slice covers yet. |
-| **G2** (a provider with fewer active helpers than its own minimum) and **G4** (a failed refund to a customer). | Neither is handled. | The plan lists both as proposals for the features page to decide. Unlike G1 and G3, the right behaviour isn't clear yet. |
+| **Providers' and helpers' personal data cannot be exported.** | The Provider context holds their name, encrypted identity number and face photo, but has no `PersonalDataExporter`, and the export endpoint is `/support/customers/{id}/personal-data` only. | The plan says each context that holds personal data gets one, but its only test is for a customer, and slice 7 was built to that test. |
+| **G2** (a provider with fewer active helpers than its own minimum). | Not handled: such a provider is listed but no checkout can pass RES-18. | The plan lists it as a proposal for the features page to decide. Unlike G1 and G3, the right behaviour isn't clear yet. |
+| **G4** (a failed refund to a customer). | Partly handled: a failed refund rolls back and the outbox relay retries it every minute, for as long as it fails. There is no limit and no hand-off to Support, and no test fails a refund end to end. | The plan proposes one retry, then Support, and asks the features page to decide. |
 
 Nothing in the plan's "Not in the MVP" list is built.
