@@ -4,7 +4,7 @@ How we build the Homa MVP end to end: backend, the customer and provider app, an
 
 **Status:** Final · 6 December 2026
 
-**Built only on:** [Homa MVP Features](https://app.notion.com/p/42d8436ade40812297fee81db079b576) v1.0, as last edited at 12:05 on 6 December 2026 (repo copy: [`docs/homa-mvp-features.md`](homa-mvp-features.md)). It has 12 features and 110 rules. Every product decision here traces to a rule ID. The decisions the build needed beyond the page are in §10, and each one that sets a rule is now on the page.
+**Built only on:** [Homa MVP Features](https://app.notion.com/p/42d8436ade40812297fee81db079b576) v1.0, as fetched at 13:24 UTC on 6 December 2026, after F13 Provider Gallery was added (repo copy: [`docs/homa-mvp-features.md`](homa-mvp-features.md)). It has 13 features and 115 rules. Every product decision here traces to a rule ID. The decisions the build needed beyond the page are in §10, and each one that sets a rule is now on the page.
 
 Engineering conventions (monorepo, Java + Spring backend, Next.js frontend, layering, tests and quality gates) come from Homa's engineering skills, not from any product document.
 
@@ -58,18 +58,18 @@ homa/
 
 ### 3.1 Bounded contexts and rule ownership
 
-Each of the 110 rules has exactly one owning context: the one whose aggregate enforces it. Other contexts react to its events.
+Each of the 115 rules has exactly one owning context: the one whose aggregate enforces it. Other contexts react to its events.
 
 | Context | Owns | Rules | Count |
 | --- | --- | --- | --- |
 | **Customer** | F1 | CUS-1–7 | 7 |
-| **Provider** | F2, F3, and F4 except helper holds | PRV-1–16, OFR-1–8, CAL-1, CAL-2, CAL-4 | 27 |
+| **Provider** | F2, F3, F4 except helper holds, and F13 | PRV-1–16, OFR-1–8, CAL-1, CAL-2, CAL-4, GAL-1–4, SUP-8 | 32 |
 | **Reservation** (core) | F5, F6's reservation lifecycle, F8's outcomes, helper holds, outcomes of confirmed reports | CAL-3, SRCH-1–4, RES-1–6, RES-8–10, RES-12–22, RES-28–31, CNL-1–6, CNL-8, CNL-10, RPT-6, RPT-7, RPT-10, RPT-13 | 41 |
 | **Payment** | Holding money, refunds, payouts, F11 | RES-7, RES-11, RES-23–27, CNL-7, CNL-9, ERN-1–3 | 12 |
 | **Chat** | F7 | CHAT-1–5 | 5 |
 | **Support** | F9 reports and suspensions, F12 cases and Console | RPT-1–5, RPT-8, RPT-9, RPT-11, RPT-12, SUP-1–7 | 16 |
 | **Rating** | F10 | RATE-1–2 | 2 |
-| | | **Total** | **110** |
+| | | **Total** | **115** |
 
 How the split rules divide:
 
@@ -78,6 +78,7 @@ How the split rules divide:
 - **No-shows and suspensions:** Support confirms no-shows (RPT-5, RPT-9) and decides suspensions (RPT-12). Reservation applies the outcome: the refund or fee, and the move to Cancelled (RPT-6, RPT-7, RPT-10, RPT-13).
 - **Account deletion:** Customer owns CUS-7 and erases the account last. Reservation withdraws or cancels the open reservations first, with the usual money outcomes (CNL-2, CNL-4–6), so a deletion never skips a fee.
 - **Payment confirmation:** Payment records the confirmation and holds the money (RES-7). Reservation then creates the Requested reservation.
+- **Gallery:** Provider owns the gallery and its photos (GAL-1–4). Support's removal of a photo (SUP-8) is Provider's rule too, because the gallery is what enforces it: the Console calls a Provider use case that only a Support user can reach (SUP-1), so no event is needed. Only the provider's page shows the gallery (OFR-2), and Provider serves that page.
 
 Sign-in isn't a context. Google and Apple tokens are verified in `infra/security` and mapped to a Customer, an Owner or a Support user. Notifications aren't a context either. Each context has a `Notifier` port, and the shared adapters in `shared/notify` deliver push, SMS and email.
 
@@ -98,6 +99,7 @@ Each aggregate enforces its own rules. A rule listed against an aggregate is tes
 - `Team`: helpers that are Active, Inactive or Removed (PRV-11–14). The owner can also be a helper (PRV-12). Deactivating or removing is refused if it would leave fewer active helpers than the minimum (PRV-15).
 - `Offering`: jobs, tools and cities from Homa's presets (OFR-1), rate (OFR-3), travel fee (OFR-4), Instant or Request (OFR-5), minimum notice with its floors (OFR-6), and minimum helpers and duration (OFR-7). Minimum helpers can't exceed the active helpers (OFR-8).
 - `Calendar`: working days and hours (CAL-1), buffer (CAL-2), last synced busy blocks and sync status (CAL-4).
+- `Gallery`: up to 15 photos, the *Gallery photos* value (GAL-1), in the order the provider sets (GAL-2). The provider adds, removes, replaces and reorders photos at any time, and Support can remove any photo (GAL-3, SUP-8). Whether a photo follows the Terms of Service (GAL-4) is a judgement Homa can't make in code, so the add screen states the rule and Support enforces it by removing the photo. A photo is a file in `MediaStore` plus its ID and place in the gallery. Gallery photos aren't live media: no time or location is attached.
 
 **Reservation**
 - `Checkout`: what the customer picked, priced and checked before payment (RES-1–6, RES-28), with a snapshot of the provider's terms, Homa's values and the customer's address (RES-8). The Reservation ID is the Checkout ID.
@@ -184,7 +186,7 @@ Every service sits behind a `port/out` in the context that needs it, with its ad
 | Email | Support case emails (SUP-2) | `SupportMailer` | Amazon SES (D8) |
 | External calendars | CAL-1 sync | `ExternalCalendarReader` | Google Calendar API, and iCal links (CAL-1) |
 | Google, Apple | Sign-in (CUS-2, PRV-2, SUP-1) | `SignInTokenVerifier` | — |
-| Object storage | Completion, report and live media; profile photos | `MediaStore` | S3 |
+| Object storage | Completion, report and live media; profile photos; gallery photos | `MediaStore` | S3 |
 
 ### 3.6 Homa-set values
 
@@ -215,32 +217,34 @@ app/src/
 ├── features/
 │   ├── customer/
 │   │   ├── account/          F1: sign-in, register, phone code, My account, Request my data, Delete my account
-│   │   ├── search/           F5: city, jobs, time, results, provider page
+│   │   ├── search/           F5: city, jobs, time, results, provider page with its gallery
 │   │   └── reservations/     F6, F8: reserve and pay, My reservations, withdraw, cancel with its cost
 │   ├── provider/
 │   │   ├── account/          F2: owner check, payout account, team
 │   │   ├── offerings/        F3
 │   │   ├── calendar/         F4
+│   │   ├── gallery/          F13: add, order, replace and remove photos; the gallery view the provider page shows
 │   │   ├── reservations/     F6, F8: request inbox, accept, decline, cancel, mark Completed
 │   │   └── earnings/         F11
 │   ├── chat/                 F7, both sides
 │   ├── report/               F9, both sides
 │   └── rate-homa/            F10, both sides
 ├── components/  layouts/  hooks/  styles/  utils/
-├── services/                 ApiClient; PushService, TokenStore, SignInService, CameraService, LocationService, PaymentSheet, IdentityCheck
+├── services/                 ApiClient; PushService, TokenStore, SignInService, CameraService, LocationService, PhotoPicker, PaymentSheet, IdentityCheck
 ├── platform/{web,native}/    one implementation per interface per target
 └── types/api.ts              generated
 ```
 
 ### 4.3 `console/` (Support)
 
-A small web app for F12. Sign-in is with Google, and only allow-listed Support users get in (SUP-1). Screens: the case list (SUP-3), the case view (SUP-4), resolving a report (SUP-5), Suspend on a resolved customer report about a provider, and a list of suspended providers with Lift, usable at any time (RPT-12, SUP-6), and closing with a note (SUP-7).
+A small web app for F12. Sign-in is with Google, and only allow-listed Support users get in (SUP-1). Screens: the case list (SUP-3), the case view (SUP-4), resolving a report (SUP-5), Suspend on a resolved customer report about a provider, and a list of suspended providers with Lift, usable at any time (RPT-12, SUP-6), and closing with a note (SUP-7). A provider's gallery shows a Remove on each photo for Support (SUP-8).
 
 ### 4.4 Rules for every screen
 
 - **No money or time maths in the client.** Totals, cancellation costs, deadlines, payouts and windows come from the API. The client formats sen as RM and shows times in Asia/Kuala_Lumpur.
 - **Only valid choices.** Start times, hours and helper counts come from the backend's availability (RES-2–5, RES-28), so the app never offers something the checkout will refuse.
 - **Live media is captured in the app.** The camera and location come through `CameraService` and `LocationService`, never from the photo library. Time and location are attached at capture (*Live media*).
+- **Gallery photos aren't live media.** The provider can pick them from the photo library through `PhotoPicker` (F13), and no time or location is attached. The add screen states that photos must not show a customer's face, home address or personal details (GAL-4).
 - **Vendor SDKs** (payment, identity, push, SMS) live only in `platform/`, behind `services/` interfaces.
 - Every data screen has loading, error, offline and empty states.
 - **Language:** the Features page's names in code and UI: Customer, Provider, Owner, Helper, Reservation, its statuses, Protection Window. Never "pros". "Booking" names only the action of booking a reservation; the thing booked is always a "Reservation" (D9).
@@ -253,13 +257,13 @@ The screen list comes from each feature's journey. No screen is coded until its 
 
 | Slice | Customer | Provider | Support Console |
 | --- | --- | --- | --- |
-| 1 Provider ready | — | Sign-in, owner check, payout account, add, deactivate and remove helpers, offerings, preview of the provider page, calendar and sync | — |
-| 2 Search | City, jobs, time, results (cheapest first), provider page | — | — |
+| 1 Provider ready | — | Sign-in, owner check, payout account, add, deactivate and remove helpers, offerings, gallery (add, order, replace, remove), preview of the provider page, calendar and sync | — |
+| 2 Search | City, jobs, time, results (cheapest first), provider page with its gallery | — | — |
 | 3 Reserve and pay | Sign-in, register, phone code, reserve and pay, My reservations, withdraw, My account | Request inbox, accept, decline, reservation detail | — |
 | 4 Job done and paid | Completed with media | Mark Completed with completion media, reminders, Earnings | Sign-in, case list, case view, close with a note (first case type: failed transfer) |
 | 5 Cancellation | Cancel with its cost now | Cancel a Reserved reservation | Failed refund case |
 | 6 Chat | Enquiry, reservation chat, read-only state | Same | Chat in the case view |
-| 7 Report and suspension | Report, answer, outcome | Report with live media, answer, outcome | Report cases, resolve, Suspend once a customer's report is resolved, suspended providers with Lift at any time |
+| 7 Report and suspension | Report, answer, outcome | Report with live media, answer, outcome | Report cases, resolve, Suspend once a customer's report is resolved, suspended providers with Lift at any time, remove a gallery photo |
 | 8 Rate and compliance | Rate Homa, privacy notice (BM and EN), Request my data, Delete my account | Rate Homa | Data request case |
 
 ---
@@ -284,16 +288,16 @@ Each slice ships end to end: domain, then use cases, then infra, then the regene
 
 | # | Slice | Rules | Exit check (from the Features page's cases) |
 | --- | --- | --- | --- |
-| 1 | Provider ready | PRV-1–9, PRV-11–15, OFR-1–8, CAL-1, CAL-2, CAL-4 | Azman verifies with his MyKad, his bank account is verified, Siti and Nurul are added, Kemas Home sets RM25, RM20 travel, Request and Mon–Sat 8:00–18:00, and it becomes reservable |
+| 1 | Provider ready | PRV-1–9, PRV-11–15, OFR-1–8, CAL-1, CAL-2, CAL-4, GAL-1–4 | Azman verifies with his MyKad, his bank account is verified, Siti and Nurul are added, Kemas Home sets RM25, RM20 travel, Request and Mon–Sat 8:00–18:00, and it becomes reservable; with 12 photos in its gallery, Azman moves his best kitchen photo to the front, adds 3 more and is refused a 16th, and the page shows them in his order |
 | 2 | Search | SRCH-1–4, CAL-3, RES-2–6, RES-28 | Aisyah chooses Salak Tinggi, kitchen cleaning and laundry folding, Saturday 10:00, 4 hours, 2 helpers, and sees Kemas Home at RM220, below a RM200 provider; Shah Alam shows nothing |
 | 3 | Reserve and pay | CUS-1–5, RES-1, RES-7–16, RES-29–31, CNL-1–3, PRV-10, PRV-16 | Aisyah signs in, verifies 012-345 6789, pays RM220 by FPX on Monday 20:00, and Azman accepts at 22:00 from his inbox. Tests for paying in confirmation order (RES-10), the double payment (RES-11) and accept-versus-withdraw (CNL-3) pass. |
 | 4 | Job done and paid | RES-17–27, ERN-1–3, SUP-1–4, SUP-7 | Marked Completed at 14:00 with a photo; Aisyah told at 14:01; Earnings shows "Waiting: Protection Window ends Sunday 14:00", then RM185.90 paid; a transfer failing twice opens a case in the Console and an email |
 | 5 | Cancellation | CNL-4–10 | Every row of *Money outcomes* for cancellations: free on Wednesday, RM50/RM170 on Friday 22:00, RM70/RM150 at 10:30, refused at 15:00; a failed refund opens a case |
 | 6 | Chat | CHAT-1–5 | The ladder Enquiry stays open; the reservation chat opens on Monday and is read-only after Sunday 14:00; Support reads it in the case view |
-| 7 | Report and suspension | RPT-1–13, SUP-5, SUP-6 | Aisyah reports a Provider No Show at 10:10 and gets RM220 once Support confirms; a Customer No Show with live media pays Kemas Home RM70, with RM150 back to Aisyah; the payout waits on an open report; Aisyah reports Kemas Home for Safety & Misconduct, Support resolves the report and suspends Kemas Home on Thursday, and Saturday's reservation is cancelled with a full refund; Support lifts it on Friday and Kemas Home shows in search again straight away; Suspend isn't offered while the report is still open, or for a provider no customer has reported. |
+| 7 | Report and suspension | RPT-1–13, SUP-5, SUP-6, SUP-8 | Aisyah reports a Provider No Show at 10:10 and gets RM220 once Support confirms; a Customer No Show with live media pays Kemas Home RM70, with RM150 back to Aisyah; the payout waits on an open report; Aisyah reports Kemas Home for Safety & Misconduct, Support resolves the report and suspends Kemas Home on Thursday, and Saturday's reservation is cancelled with a full refund; Support lifts it on Friday and Kemas Home shows in search again straight away; Suspend isn't offered while the report is still open, or for a provider no customer has reported; Support removes a Kemas Home photo that shows a house number, and the provider's page no longer shows it. |
 | 8 | Rate and compliance | RATE-1–2, CUS-6, CUS-7, *Compliance list* | Both rate Homa after Completed; a data request made in the app opens a Support case and is answered; Aisyah deletes her account in the app, and her open reservation is cancelled under the usual rules first; anonymisation and identity purges run on schedule |
 
-All 110 rules appear in exactly one slice.
+All 115 rules appear in exactly one slice.
 
 Chat (slice 6) and Rate (slice 8) depend only on slice 3, so they can run in parallel with slices 4–5 if there's more than one engineer.
 
@@ -310,7 +314,7 @@ Chat (slice 6) and Rate (slice 8) depend only on slice 3, so they can run in par
 
 | Gate | Backend | `app/` and `console/` |
 | --- | --- | --- |
-| Rules | Every one of the 110 rule IDs appears in at least one `@Tag`, and no tag names an unknown ID (build step) | Rule ID in the `describe` name of every screen test that shows a rule's outcome |
+| Rules | Every one of the 115 rule IDs appears in at least one `@Tag`, and no tag names an unknown ID (build step) | Rule ID in the `describe` name of every screen test that shows a rule's outcome |
 | Where a rule is proven | In the aggregate that enforces it, with no framework; use case tests prove only orchestration. The full list of domain and use case tests is §12, and each slice starts by writing its tests from there. | — |
 | Architecture | ArchUnit: domain imports only `kernel`; no context imports another; controllers use only `port/in` and DTOs | Lint: no deep imports past `index.ts`, no `features/` import from globals, no vendor SDK outside `platform/` |
 | Mutation and complexity | PIT: kernel and domain ≥ 90%, use cases ≥ 80%, ratcheted; CRAP < 6 | — |
@@ -347,7 +351,7 @@ Everything under *Not in the MVP* on the Features page stays out of the backend,
 
 ## 10. Founder decisions
 
-Decisions the build needed that the Features page didn't settle at first. The founder made them on 6 December 2026, and each one that sets a rule is now on the Features page. Nothing in this plan is left open.
+Decisions the build needed that the Features page didn't settle at first. The founder made them on 6 December 2026, and each one that sets a rule is now on the Features page. Two questions on the Provider Gallery (F13), added to the Features page later the same day, are still open. They follow the table, each with the default this plan builds until the founder answers.
 
 | # | Decision | On the Features page | Affects |
 | --- | --- | --- | --- |
@@ -361,6 +365,13 @@ Decisions the build needed that the Features page didn't settle at first. The fo
 | D8 | Vendors: Stripe Connect (cards and FPX), innov8tif (identity), an SMS provider with Malaysian delivery, Firebase Cloud Messaging, Amazon SES and Capacitor. | — (engineering choice) | Phase 0 |
 | D9 | "Reservation Booking" keeps its name. "Booking" names only the action; the thing booked is always a Reservation. | F6 | Language gate |
 | D10 | Every time limit is half-open: at the cut-off instant it has already ended. Cancelling at Friday 10:00 costs RM50, and a report at Sunday 14:00 is refused. | *Until* definition, CNL-4 and RPT-1 cases | Slices 5, 7 |
+
+### Open questions
+
+| # | Question | Default until answered | Affects |
+| --- | --- | --- | --- |
+| Q1 | Where does a photo go when it's added or replaced? GAL-2 says the provider sets the order, and GAL-3 says a photo can be added or replaced. | A new photo goes last and the provider moves it. A replacing photo takes the place of the one it replaces. | GAL-2, GAL-3 · Slice 1 |
+| Q2 | Is the provider told when Support removes a photo (SUP-8)? The *Notifications* table has no entry for it. | No. No rule asks for a notification, so the plan builds none: the photo is gone from the gallery. | SUP-8 · Slice 7 |
 
 ## 11. Keeping this plan current
 
@@ -451,6 +462,15 @@ Every test below states one intent in the Features page's language, and carries 
 | `Calendar` | `workingDaysAndHoursAndSyncedEventsSetAvailability` | CAL-1 |
 | `Calendar` | `bufferDefaultsToThirtyMinutes` | CAL-2 |
 | `Calendar` | `failedSyncKeepsLastSyncedCalendar` | CAL-4 |
+| `Gallery` | `holdsUpToFifteenPhotos` (12 photos, and 3 more fit) | GAL-1 |
+| `Gallery` | `refusesA16thPhoto` | GAL-1 |
+| `Gallery` | `showsPhotosInTheOrderTheProviderSet` | GAL-2 |
+| `Gallery` | `movesAPhotoToTheFront` | GAL-2 |
+| `Gallery` | `aNewPhotoGoesLastUntilTheProviderMovesIt` (Q1) | GAL-2 |
+| `Gallery` | `removesAPhotoAndKeepsTheOrderOfTheRest` | GAL-3 |
+| `Gallery` | `replacesAPhotoInItsPlace` (Q1) | GAL-3 |
+| `Gallery` | `replacesAPhotoWhenFull` (15 photos stay 15) | GAL-1, GAL-3 |
+| `Gallery` | `refusesToRemoveOrMoveAPhotoThatIsNotInTheGallery` | GAL-3 |
 
 **Use cases**
 
@@ -470,12 +490,22 @@ Every test below states one intent in the Features page's language, and carries 
 | `OfferingsSetter` | `changedOfferingsPublishProviderTermsChanged` | OFR-1, OFR-3–7 |
 | `ProviderPageViewer` | `pageShowsJobsToolsRateTravelFeeAndPolicy` ("RM25 per helper per hour, RM20 travel, Request") | OFR-2 |
 | `ProviderPageViewer` | `noResponseEverContainsAnIdentityNumber` | PRV-6 |
+| `ProviderPageViewer` | `pageShowsTheGalleryInTheProvidersOrder` | OFR-2, GAL-2 |
+| `GalleryPhotoAdder` | `storesThePhotoInMediaStoreAndAddsItToTheGallery` | GAL-1, GAL-3 |
+| `GalleryPhotoAdder` | `refusesA16thPhotoAndStoresNothing` | GAL-1 |
+| `GalleryPhotoAdder` | `addsWhileTheProviderIsSuspended` ("at any time") | GAL-3 |
+| `GalleryPhotoReplacer` | `storesTheNewPhotoTakesTheOldOnesPlaceAndDeletesTheOldFile` (Q1) | GAL-3 |
+| `GalleryPhotoRemover` | `removesThePhotoAndDeletesItsFile` | GAL-3 |
+| `GalleryPhotosOrderer` | `savesTheOrderTheProviderSet` | GAL-2 |
+| `SupportPhotoRemover` | `removesAPhotoFromAnyProvidersGallery` (a Kemas Home photo that shows a house number) | SUP-8, GAL-4 |
 | `ProviderCloser` | `refusedWhileReadModelShowsOpenReservations` | PRV-10 |
 | `CalendarSetter` | `workingHoursAndBufferPublishProviderTermsChanged` | CAL-1, CAL-2 |
 | `ExternalCalendarSync` | `syncsGoogleCalendarAndICalLinksAndPublishesCalendarSynced` | CAL-1 |
 | `ExternalCalendarSync` | `failedSyncNotifiesProvider` | CAL-4 |
 | `ProviderSuspendedIEHandler` | `marksSuspendedAndPublishesNotReservable` | RPT-12 |
 | `ProviderSuspensionLiftedIEHandler` | `clearsSuspensionAndRepublishesReservableTerms` | RPT-12 |
+
+GAL-4 is a content rule that code can't check. It is proven where it's enforced: Support removes a photo that breaks it (SUP-8), and the add screen states it (§4.4).
 
 ### 12.4 Reservation
 

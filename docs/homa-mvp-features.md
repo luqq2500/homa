@@ -1,6 +1,6 @@
 # 🏠 Homa MVP Features
 
-> Source: [Homa MVP Features](https://app.notion.com/p/42d8436ade40812297fee81db079b576) in Notion, fetched 6 December 2026 (last edited 12:05; unchanged at finalisation). Notion is the source of truth; this file is a copy.
+> Source: [Homa MVP Features](https://app.notion.com/p/42d8436ade40812297fee81db079b576) in Notion, fetched 6 December 2026 at 13:24 UTC, after F13 Provider Gallery was added. Notion is the source of truth; this file is a copy.
 
 Homa is a marketplace that helps busy customers get their homecare chores done by local providers. This page is the single source for what the MVP does: its principles, its features, and the journey and rules of each feature.
 
@@ -119,7 +119,7 @@ Customers and providers use one app, in Bahasa Malaysia and English. A user with
 
 ### Support cases
 
-Each case opens in the Support Console (F12), and Homa emails it to Support at homa.helpsupport@gmail.com.
+Each case opens in the Support Console (F12), and Homa emails it to Support at [homa.helpsupport@gmail.com](mailto:homa.helpsupport@gmail.com).
 
 | Case | What Support does | Rules |
 | --- | --- | --- |
@@ -168,6 +168,7 @@ Every notification, in one place.
 | F10 | Rate to Homa | Customer and provider | M3 |
 | F11 | Provider Earnings | Provider | M2 |
 | F12 | Support Console | Support | M1, M2 |
+| F13 | Provider Gallery | Provider | M1, M2 |
 
 ### F1 · Customer Account
 
@@ -251,7 +252,7 @@ Every notification, in one place.
 | ID | Rule | Serves | Case |
 | --- | --- | --- | --- |
 | OFR-1 | A provider chooses its jobs, tools and cities from Homa's presets. | M1, M3 | Kemas Home picks kitchen cleaning, laundry folding and bathroom cleaning, and Salak Tinggi, Cyberjaya and Putrajaya. |
-| OFR-2 | A provider's page shows its jobs, tools, hourly rate per helper, travel fee and acceptance policy. | M1 | Aisyah sees "RM25 per helper per hour, RM20 travel, Request" on Kemas Home's page. |
+| OFR-2 | A provider's page shows its jobs, tools, hourly rate per helper, travel fee, acceptance policy and gallery (F13). | M1 | Aisyah sees "RM25 per helper per hour, RM20 travel, Request" on Kemas Home's page. |
 | OFR-3 | A provider sets one hourly rate per helper. | M2 | Kemas Home sets RM25. A 2-hour, 2-helper job is RM100 before travel. |
 | OFR-4 | A provider can set one flat travel fee. | M2 | Kemas Home sets RM20 for every job. |
 | OFR-5 | A provider chooses one acceptance policy: Instant or Request (RES-12, RES-13). | M1, M2 | Kemas Home chooses Request. |
@@ -493,13 +494,36 @@ Every notification, in one place.
 
 | ID | Rule | Serves | Case |
 | --- | --- | --- | --- |
-| SUP-1 | Only people Homa adds as Support can sign in to the console. | M1 | Support signs in with homa.helpsupport@gmail.com. Azman's account can't open the console. |
-| SUP-2 | Every Support case opens in the console and is emailed to Support. | M1, M3 | Aisyah reports a Provider No Show at 10:10. A case opens, and an email arrives at homa.helpsupport@gmail.com. |
+| SUP-1 | Only people Homa adds as Support can sign in to the console. | M1 | Support signs in with [homa.helpsupport@gmail.com](mailto:homa.helpsupport@gmail.com). Azman's account can't open the console. |
+| SUP-2 | Every Support case opens in the console and is emailed to Support. | M1, M3 | Aisyah reports a Provider No Show at 10:10. A case opens, and an email arrives at [homa.helpsupport@gmail.com](mailto:homa.helpsupport@gmail.com). |
 | SUP-3 | Open cases are listed oldest first, each with its type, reservation and how long it's been open. | M1 | Aisyah's 10:10 report is above a refund that failed at 11:00. |
 | SUP-4 | A case shows its reservation, both sides' details, the chat, completion and live media, any report, and the status of its payments and refunds. | M1 | Support reads Saturday's chat and sees Kemas Home has no live media from 10:00. |
 | SUP-5 | Support resolves a report by choosing its outcome. Homa then applies the refund or fee it sets (Money outcomes). | M1 | Support confirms the Provider No Show, and Homa refunds Aisyah RM220. |
 | SUP-6 | Support suspends a provider and lifts a suspension (RPT-12, RPT-13). | M1 | Support suspends Kemas Home on Thursday and lifts it a week later. |
 | SUP-7 | Support closes a case with a note. A closed case's outcome and note can't be changed. | M1 | Support closes Aisyah's case: "No live media at 10:00; full refund." |
+| SUP-8 | Support can remove a photo from any provider's gallery (GAL-4). | M1 | Support removes a Kemas Home photo that shows a customer's house number. |
+
+### F13 · Provider Gallery
+
+**For:** Provider · **Serves:** M1, M2
+
+**Value:** Show customers the quality of my work before they reserve.
+
+**Comes from:** F2 · **Leads to:** F5
+
+**Journey**
+
+1. Azman takes or picks photos of Kemas Home's past work on his phone.
+2. He adds up to 15 to Kemas Home's gallery and puts the best one first.
+3. Customers see the gallery on Kemas Home's page.
+4. As Kemas Home does more jobs, he swaps old photos for new ones.
+
+| ID | Rule | Serves | Case |
+| --- | --- | --- | --- |
+| GAL-1 | A provider can show up to 15 photos in its gallery. | M1, M2 | Kemas Home has 12 photos of kitchens and bathrooms it has cleaned. Azman can add 3 more, but not a 16th. |
+| GAL-2 | The provider sets the order of its photos. The first one is shown first on its page. | M2 | Azman moves his best kitchen photo to the front. |
+| GAL-3 | A provider can add, remove or replace a photo at any time. | M2 | Azman replaces an old bathroom photo with one from last Saturday. |
+| GAL-4 | Gallery photos must follow Homa's Terms of Service, and must not show a customer's face, home address or personal details. | M1 | Azman blurs the house number in a photo before adding it. |
 
 ---
 
@@ -540,6 +564,7 @@ Every value Homa sets, in one place. A reservation keeps the values shown at che
 | Rounding | Once per line, to the nearest sen, half up | RES-26 |
 | Transfer retries | 1, then Support | RES-27 |
 | Homa rating | 1–5 stars, optional comment | RATE-1 |
+| Gallery photos | Up to 15 per provider | GAL-1 |
 
 ---
 
