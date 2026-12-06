@@ -1,0 +1,41 @@
+/*
+ * Design tokens (plan §4.4). The values are provisional until the brand and the screens for slices 1–3 are agreed
+ * through uiux-discipline; styles/tokens.test.ts keeps every pair meeting WCAG 2.2 AA whatever the values become.
+ */
+:root {
+  --color-text: #1b1f23;
+  --color-text-muted: #4b5563;
+  --color-background: #ffffff;
+  --color-surface: #f3f4f6;
+  --color-border: #6b7280;
+  --color-primary: #0b6b5d;
+  --color-on-primary: #ffffff;
+  --color-danger: #b42318;
+  --color-focus: #1d4ed8;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+
+  --radius-sm: 0.375rem;
+  --radius-md: 0.75rem;
+
+  --font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-size-body: 1rem;
+  --font-size-title: 1.5rem;
+  --line-height: 1.5;
+
+  /* 44 px at the default text size: the smallest comfortable touch target. */
+  --touch-target: 2.75rem;
+  --focus-ring-width: 3px;
+  --motion-fast: 150ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0ms;
+  }
+}

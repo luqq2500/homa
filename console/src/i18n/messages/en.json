@@ -1,0 +1,24 @@
+{
+  "app": {
+    "name": "Homa Support Console"
+  },
+  "status": {
+    "up": "The API is up.",
+    "reported": "Status reported: {status}"
+  },
+  "states": {
+    "loading": {
+      "label": "Loading"
+    },
+    "error": {
+      "title": "Something went wrong",
+      "description": "We couldn't load this. Check your connection and try again.",
+      "retry": "Try again"
+    },
+    "offline": {
+      "title": "You're offline",
+      "description": "This will load when you're back online. You can also try again now.",
+      "retry": "Try again"
+    }
+  }
+}
