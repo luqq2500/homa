@@ -20,7 +20,7 @@ Engineering conventions (monorepo, Java + Spring backend, Next.js frontend, laye
 
 ### Who does what in the MVP
 
-- **Customer:** searches without signing in, then signs in with Google or Apple and verifies a phone number to reserve or ask (F1, F5).
+- **Customer:** searches without signing in, then signs in with Google and verifies a phone number to reserve or ask (F1, F5).
 - **Owner:** does everything for the provider in the app (PRV-7). Helpers have no accounts.
 - **Support:** works in the Console, and uses the payment provider's and the identity verification service's own consoles for what they already handle: retrying refunds and transfers, verifying payout accounts, checking identities (*External services*).
 
@@ -78,7 +78,7 @@ How the split rules divide:
 - **No-shows and suspensions:** Support confirms no-shows (RPT-5, RPT-9) and decides suspensions (RPT-12). Reservation applies the outcome: the refund or fee, and the move to Cancelled (RPT-6, RPT-7, RPT-10, RPT-13).
 - **Payment confirmation:** Payment records the confirmation and holds the money (RES-7). Reservation then creates the Requested reservation.
 
-Sign-in isn't a context. Google and Apple tokens are verified in `infra/security` and mapped to a Customer, an Owner or a Support user. Notifications aren't a context either. Each context has a `Notifier` port, and the shared adapters in `shared/notify` deliver push, SMS and email.
+Sign-in isn't a context. Google tokens are verified in `infra/security` and mapped to a Customer, an Owner or a Support user. Notifications aren't a context either. Each context has a `Notifier` port, and the shared adapters in `shared/notify` deliver push, SMS and email.
 
 ### 3.2 Domain model
 
@@ -89,7 +89,7 @@ Each aggregate enforces its own rules. A rule listed against an aggregate is tes
 - `TimeInterval`: a start and an end, half-open, used for job time, holds, the Protection Window and working hours.
 
 **Customer**
-- `Customer`: Google or Apple subject (one customer per subject, CUS-2); name; optional photo; verified phone plus a pending phone (CUS-3); one address with its city (CUS-4); arrival note; accepted Terms version (CUS-1). It can be changed (CUS-5).
+- `Customer`: Google subject (one customer per subject, CUS-2); name; optional photo; verified phone plus a pending phone (CUS-3); one address with its city (CUS-4); arrival note; accepted Terms version (CUS-1). It can be changed (CUS-5). It can be deleted in the app: open reservations are first withdrawn or cancelled under the usual rules and fees, then personal data is erased and payment records are kept (Q7).
 
 **Provider**
 - `Provider`: owner, sign-in subject (one provider per subject, PRV-2), status, payout account (Pending or Verified, PRV-9), suspended flag. Reservable only with a verified payout account in the owner's name and at least one active helper, and while not suspended (PRV-8, RPT-12). It can't close while it has Requested or Reserved reservations (PRV-10), counted from a read model.
@@ -171,13 +171,13 @@ Every service sits behind a `port/out` in the context that needs it, with its ad
 
 | Service | Needed for | Port | Vendor |
 | --- | --- | --- | --- |
-| Payment provider | Payments by card and FPX, holding, refunds, payouts, payout account checks | `PaymentGateway`, `RefundSender`, `PayoutTransferer`, `PayoutAccountVerifier` | Stripe Connect (Homa's engineering default) — Q8 |
+| Payment provider | Payments by card and FPX, holding, refunds, payouts, payout account checks | `PaymentGateway`, `RefundSender`, `PayoutTransferer`, `PayoutAccountVerifier` | Stripe Connect (Q8) |
 | Identity verification service | MyKad/MyPR checks and face photos for owners and helpers | `IdentityVerificationService` | innov8tif (founder's choice) |
-| SMS | One-time codes (CUS-3) | `PhoneVerifier` | Open — Q8 |
-| Push | The *Notifications* table | `Notifier` per context | Open — Q8 |
-| Email | Support case emails (SUP-2) | `SupportMailer` | Open — Q8 |
-| External calendars | CAL-1 sync | `ExternalCalendarReader` | Depends on Q6 |
-| Google, Apple | Sign-in (CUS-2, PRV-2, SUP-1) | `SignInTokenVerifier` | — |
+| SMS | One-time codes (CUS-3) | `PhoneVerifier` | An SMS provider with Malaysian delivery (Q8) |
+| Push | The *Notifications* table | `Notifier` per context | Firebase Cloud Messaging (Q8) |
+| Email | Support case emails (SUP-2) | `SupportMailer` | Amazon SES (Q8) |
+| External calendars | CAL-1 sync | `ExternalCalendarReader` | Google Calendar only (Q6) |
+| Google | Sign-in (CUS-2, PRV-2, SUP-1); Google only (Q7) | `SignInTokenVerifier` | — |
 | Object storage | Completion, report and live media; profile photos | `MediaStore` | S3 |
 
 ### 3.6 Homa-set values
@@ -193,7 +193,7 @@ Each value on the Features page's *Homa-set values* table is defined once, under
 | Choice | Decision | Why |
 | --- | --- | --- |
 | Framework | Next.js + TypeScript with **static export**, in both `app/` and `console/` | The store build must be static output with client-side fetching |
-| Store shell | A native shell around `app/`'s static export (proposal: Capacitor — Q8) | One codebase for web, iOS and Android |
+| Store shell | A native shell around `app/`'s static export (Capacitor, Q8) | One codebase for web, iOS and Android |
 | Languages | Bahasa Malaysia and English from the first screen, with every string in message files | *App* |
 | Server state | TanStack Query over a typed fetch client | Loading, error, retry and cache in one place |
 | API types | Generated from `docs/openapi.yaml` | Never hand-edited |
@@ -237,7 +237,7 @@ A small web app for F12. Sign-in is with Google, and only allow-listed Support u
 - **Live media is captured in the app.** The camera and location come through `CameraService` and `LocationService`, never from the photo library. Time and location are attached at capture (*Live media*).
 - **Vendor SDKs** (payment, identity, push, SMS) live only in `platform/`, behind `services/` interfaces.
 - Every data screen has loading, error, offline and empty states.
-- **Language:** the Features page's names in code and UI: Customer, Provider, Owner, Helper, Reservation, its statuses, Protection Window. Never "pros". In code, "Reservation", not "booking" (see Q9).
+- **Language:** the Features page's names in code and UI: Customer, Provider, Owner, Helper, Reservation, its statuses, Protection Window. Never "pros". "Booking" names only the action of booking a reservation; the thing booked is always a "Reservation" (Q9).
 
 ---
 
@@ -254,7 +254,7 @@ The screen list comes from each feature's journey. No screen is coded until its 
 | 5 Cancellation | Cancel with its cost now | Cancel a Reserved reservation | Failed refund case |
 | 6 Chat | Enquiry, reservation chat, read-only state | Same | Chat in the case view |
 | 7 Report and suspension | Report, answer, outcome | Report with live media, answer, outcome | Report cases, resolve, Suspend once a customer's report is resolved, suspended providers with Lift at any time |
-| 8 Rate and compliance | Rate Homa, privacy notice (BM and EN) | Rate Homa | Data request case |
+| 8 Rate and compliance | Rate Homa, privacy notice (BM and EN), Request my data, Delete my account | Rate Homa | Data request case |
 
 ---
 
@@ -270,7 +270,7 @@ Each slice ships end to end: domain, then use cases, then infra, then the regene
 - **Backend:** kernel (`Money`, `TimeInterval`), outbox and relay, ArchUnit rules, PIT and CRAP gates, the rule-tag check, a health endpoint, and the OpenAPI contract check.
 - **Frontend:** static export, the native shell, generated API types, `ApiClient`, BM and EN message files, design tokens, and the shared loading, error, offline and empty states.
 - **AWS:** test and production environments; the same artifact is promoted from one to the other.
-- **Vendors:** test accounts for the services in §3.5, once Q8 is settled.
+- **Vendors:** test accounts for the services in §3.5.
 - **Design:** screens for slices 1–3.
 - **Exit:** all pipelines green on empty contexts, and the web builds deployed and calling `/health`.
 
@@ -285,7 +285,7 @@ Each slice ships end to end: domain, then use cases, then infra, then the regene
 | 5 | Cancellation | CNL-4–10 | Every row of *Money outcomes* for cancellations: free on Wednesday, RM50/RM170 on Friday 22:00, RM70/RM150 at 10:30, refused at 15:00; a failed refund opens a case |
 | 6 | Chat | CHAT-1–5 | The ladder Enquiry stays open; the reservation chat opens on Monday and is read-only after Sunday 14:00; Support reads it in the case view |
 | 7 | Report and suspension | RPT-1–13, SUP-5, SUP-6 | Aisyah reports a Provider No Show at 10:10 and gets RM220 once Support confirms; a Customer No Show with live media pays Kemas Home RM70, with RM150 back to Aisyah; the payout waits on an open report; Aisyah reports Kemas Home for Safety & Misconduct, Support resolves the report and suspends Kemas Home on Thursday, and Saturday's reservation is cancelled with a full refund; Support lifts it on Friday and Kemas Home shows in search again straight away; Suspend isn't offered while the report is still open, or for a provider no customer has reported. |
-| 8 | Rate and compliance | RATE-1–2, *Compliance list* | Both rate Homa after Completed; a data request is answered through a Support case; anonymisation and identity purges run on schedule |
+| 8 | Rate and compliance | RATE-1–2, *Compliance list* | Both rate Homa after Completed; a data request made in the app opens a Support case and is answered; Aisyah deletes her account in the app, and her open reservation is cancelled under the usual rules first; anonymisation and identity purges run on schedule |
 
 All 107 rules appear in exactly one slice.
 
@@ -293,7 +293,7 @@ Chat (slice 6) and Rate (slice 8) depend only on slice 3, so they can run in par
 
 ### Phase 9 — Launch readiness
 
-- Store submissions for Apple and Google (see Q7 on account deletion).
+- Store submissions for Apple and Google, with in-app account deletion (Q7). Sign-in is Google only; App Store Review Guideline 4.8 may require Sign in with Apple or another privacy-focused option alongside it, so check before submitting (see Q7).
 - Alarms on outbox backlog, expiring requests, failed refunds and transfers, and payment webhook errors.
 - A load test of concurrent payments for the same provider time (RES-10).
 - A Support runbook for each case type in *Support cases*.
@@ -310,7 +310,7 @@ Chat (slice 6) and Rate (slice 8) depend only on slice 3, so they can run in par
 | Mutation and complexity | PIT: kernel and domain ≥ 90%, use cases ≥ 80%, ratcheted; CRAP < 6 | — |
 | Integration | Testcontainers (Postgres) for persistence and events; WireMock for every external service | Fakes of service interfaces |
 | Contract | `openapi.yaml` matches the controllers | Generated types match `openapi.yaml`; `tsc` clean |
-| Language | A CI check for "pros" and for "booking" in code and copy | Same |
+| Language | A CI check for "pros" in code and copy | Same |
 
 Test fixtures follow the Features page's *Example setup* (Aisyah, Kemas Home, Azman, Siti, Nurul, the standard Saturday reservation), so every test number matches a rule's case.
 
@@ -323,11 +323,11 @@ Each duty on the *Compliance list* has one owner:
 | Duty | How | Owner |
 | --- | --- | --- |
 | Payment records for 7 years | Append-only Ledger with no address or identity number | Payment |
-| Requests to see or correct data within 21 days | A data request case in the Console, and an export from each context that holds personal data | Support, each context |
+| Requests to see or correct data within 21 days | The customer requests it in the app, which opens a data request case in the Console; each context that holds personal data provides an export | Support, each context |
 | Anonymise reservation data after 12 months | Scheduled job clears the address, arrival note, chat and media, and keeps IDs and money | Reservation, Chat, Support |
 | Keep anything in an open case | The anonymiser skips reservations with an open report or case | Support, Reservation, Chat |
 | Owner and helper identity data | Scheduled purge 12 months after removal or closure | Provider |
-| Delete a customer's account on request, except payment records | Handled as a data request case | Customer, each context |
+| Delete a customer's account on request, except payment records | Delete my account in the app, at once: open reservations are withdrawn or cancelled under the usual rules first | Customer, each context |
 | Privacy notice in BM and EN | Versioned, shown at registration and during helper checks | Customer, Provider |
 | Each helper's own consent | Recorded in the identity check; a helper can't become active without it | Provider |
 
@@ -341,17 +341,17 @@ Everything under *Not in the MVP* on the Features page stays out of the backend,
 
 ## 10. Questions for the founder
 
-The Features page doesn't settle these, and the build needs them. Each has a proposal, but nothing is built on it until the answer is on the Features page.
+The Features page didn't settle these, and the build needs them. The founder answered all of them on 6 December 2026. Nothing is built on an answer that changes a rule until that change is on the Features page.
 
 | # | Question | Proposal | Blocks |
 | --- | --- | --- | --- |
 | Q1 | ~~**Which report allows a suspension** (RPT-12)~~ | **Settled on the Features page (11:08):** a customer's report on the provider, once Support has resolved it. | — |
-| Q2 | **How a data request reaches Support** (*Support cases*, SUP-2): there's no screen or rule for it | The customer emails Support, and Support opens the case in the Console | Slice 8 |
-| Q3 | **"The order they're confirmed"** (RES-10): the payment provider's confirmation time, or the order Homa records them? Confirmations can arrive out of order. | The order Homa records them | Slice 3 |
-| Q4 | **Completion media** (RES-19): at least one item? Must it be live media, or can it come from the photo library? | At least one item of live media | Slice 4 |
-| Q5 | **What the provider sees about the customer**, and from when: name, phone, address, arrival note? (RPT-8's case has the team phoning the customer.) | Name and address area from Requested; full address, arrival note and phone from Reserved | Slice 3 |
-| Q6 | **Which external calendars** can be synced (CAL-1)? | Google Calendar and any calendar with an iCal link | Slice 1 |
-| Q7 | **Account deletion in the app.** The Features page keeps in-app deletion out of the MVP, but Apple requires an app with sign-up to let users start deleting their account in the app. | A "Delete my account" button that opens a data request case | Launch |
-| Q8 | **Vendors not yet named:** payment provider, SMS, push, Support email, and the store shell | Stripe Connect (cards and FPX), an SMS provider with Malaysian delivery, Firebase Cloud Messaging, Amazon SES, and Capacitor | Phase 0 |
-| Q9 | **The feature name "Reservation Booking"** uses "booking", which Homa's code language avoids | Rename it "Reservations" on the Features page, or keep the name and use "Reservation" everywhere in code | — |
-| Q10 | **Exact cut-off instants:** is Friday 10:00 itself free to cancel (CNL-4) or within 24 hours (CNL-5)? Is a report at Sunday 14:00 itself inside the Protection Window (RPT-1)? | Every window is half-open: the cut-off instant belongs to what comes after it. Friday 10:00 pays RM50, and a report at Sunday 14:00 is refused. | Slices 5, 7 |
+| Q2 | **How a data request reaches Support** (*Support cases*, SUP-2) | **Answered:** the customer requests their data in the app (My account), which opens a data request case in the Console. | Slice 8 |
+| Q3 | **"The order they're confirmed"** (RES-10) | **Answered:** the order Homa records the confirmations. | Slice 3 |
+| Q4 | **Completion media** (RES-19) | **Answered:** at least one item of live media. | Slice 4 |
+| Q5 | **What the provider sees about the customer**, and from when | **Answered:** name and city from Requested; full address and arrival note from Reserved; never the phone number. The team reaches the customer through Homa chat. Note: RPT-8's case says no one answers "the door or the phone", so the case wording needs to change. | Slice 3 |
+| Q6 | **Which external calendars** can be synced (CAL-1) | **Answered:** Google Calendar only. | Slice 1 |
+| Q7 | **Sign-in and account deletion** | **Answered:** sign-in is Google only (Apple removed from CUS-2 and PRV-2). A customer can delete their account in the app at once; open reservations are withdrawn or cancelled under the usual rules and fees first, and payment records are kept. Risk: App Store Review Guideline 4.8 may require Sign in with Apple (or another privacy-focused login) in an iOS app that offers Google sign-in. | Slice 3, Slice 8, Launch |
+| Q8 | **Vendors** | **Answered:** Stripe Connect (cards and FPX), an SMS provider with Malaysian delivery, Firebase Cloud Messaging, Amazon SES and Capacitor. innov8tif for identity. | Phase 0 |
+| Q9 | **The word "booking"** | **Answered:** keep "Reservation Booking". "Booking" names the action of booking a reservation; the thing itself is always a Reservation. | — |
+| Q10 | **Exact cut-off instants** | **Answered:** every window is half-open: the cut-off instant belongs to what comes after it. Cancelling at Friday 10:00 costs RM50, and a report at Sunday 14:00 is refused. | Slices 5, 7 |
