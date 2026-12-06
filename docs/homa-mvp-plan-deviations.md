@@ -82,8 +82,8 @@ reservable from that event, so a second handler would duplicate it.
 
 | Difference | Why |
 | --- | --- |
-| **No `deploy/aws`.** The app runs as one Spring Boot deployable. Lambda, API Gateway and RDS are not set up. | No slice in the build table produces deployment code. Every slice's exit check runs against the app and a Postgres in Testcontainers. Moving to AWS changes only `app/` and `deploy/`, as the plan says. |
-| **Scheduled work runs on Spring `@Scheduled`. There is no EventBridge.** This is a decision, not a gap: the plan's EventBridge schedules are not needed. | Each schedule is an `infra/transport/messaging` class that calls an ordinary use case port, as the plan requires. The timers live inside the app, so scheduled work needs no AWS service of its own. It does need a process that stays running, so a deployment that scales to zero between requests would not run them. |
+| **No `deploy/aws`.** The app runs as one Spring Boot deployable. Lambda, API Gateway, RDS and EventBridge are not set up. | No slice in the build table produces deployment code. Every slice's exit check runs against the app and a Postgres in Testcontainers. Moving to AWS changes only `app/` and `deploy/`, as the plan says. |
+| **Scheduled work runs on Spring `@Scheduled` for now. EventBridge is still needed and is not built.** | Each schedule is an `infra/transport/messaging` class that calls an ordinary use case port, as the plan requires. On AWS, an EventBridge rule replaces the timer and the port stays the same. The timers only run while the process stays up, so they cannot stand in for EventBridge on Lambda. |
 | **Outside services are faked in tests by `StubGateway`, a small local HTTP server, not WireMock.** | WireMock is not in the offline Maven repository the build runs from. `StubGateway` does what the tests need: it answers each path as the test says and records what it was sent, over real HTTP. |
 
 ## 6. Plan tests built at a different layer
@@ -108,6 +108,7 @@ than the plan's L column says:
 | --- | --- | --- |
 | **No `MediaStore`.** Photos are references, the keys of files uploaded elsewhere. | The anonymiser and customer deletion clear the photo keys, but the stored files are never deleted. | The plan puts object storage in `infra/persistent` with S3. There is no S3 in the test setup yet. It belongs with the `deploy/aws` work. |
 | **A provider's or helper's privacy consent is stored as a time with no version.** `Person.privacyNoticeAgreedAt` records when they agreed. | It doesn't say which notice version they agreed to. A customer's agreement does name its version. | The identity verification service reports only "agreed" or "not agreed". Recording the version needs that service to say which notice it showed. |
+| **EventBridge schedules.** | Scheduled work (expiry, reminders, calendar sync, payout release, transfer retry, anonymiser, purge) runs on in-app Spring timers, which a Lambda deployment would not run. | The plan wants EventBridge rules calling the same use case ports. It belongs with the `deploy/aws` work, which no slice covers yet. |
 | **G2** (a provider with fewer active helpers than its own minimum) and **G4** (a failed refund to a customer). | Neither is handled. | The plan lists both as proposals for the features page to decide. Unlike G1 and G3, the right behaviour isn't clear yet. |
 
 Nothing in the plan's "Not in the MVP" list is built.
